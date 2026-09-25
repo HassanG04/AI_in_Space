@@ -6,7 +6,7 @@ The NASA Visual Intelligence Platform (NVIP) is a proposed cloud-native platform
 
 The project combines two modules, the **Visual Intelligence Explorer** and the **Exoplanet Candidate Explorer**, on a shared data and AI infrastructure.
 
-> **Project status:** Proposal and planning stage. This repository currently contains project documentation. The capabilities, architecture, and deliverables below describe the planned implementation.
+> **Project status:** Proposal and planning stage. This repository currently contains project documentation and initial datasets. The capabilities, architecture, and deliverables below describe the planned implementation.
 
 Read the full [NASA Visual Intelligence Platform Proposal](NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf).
 
@@ -94,6 +94,11 @@ Evaluation will account for class imbalance in exoplanet data rather than relyin
 
 - [README.md](README.md): Project overview, objectives, proposed architecture, and roadmap.
 - [NASA Visual Intelligence Platform Proposal.pdf](NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf): Full project proposal, including use cases, data design, product direction, and risks.
+- [data/](data/): Initial CSV datasets and a document containing data links.
+  - [Kepler_OoI.csv](data/OBJ_INTERESTS/Kepler_OoI.csv)
+  - [TESS_OoI.csv](data/OBJ_INTERESTS/TESS_OoI.csv)
+  - [K2_Planets.csv](data/PLANETS/K2_Planets.csv)
+  - [data_links.docx](data/data_links.docx)
 
 Setup and usage instructions will be added as the implementation becomes available.
 
