@@ -137,6 +137,7 @@ Both agents are **assistants, not privileged maintainers**. They collaborate thr
 - [source references](docs/references/) — user-provided academic proposal and 13-feature specification.
 - [repository setup report](docs/setup/repository-readiness.md) — verified Git state, bootstrap scope and admin handoff.
 - [first research issue drafts](docs/issues/README.md) — five owner-scoped source-feasibility tasks, not yet published.
+- [branch synchronization and protection status](docs/setup/branch-sync.md) — automatic updates from main, conflict handling and verified protection limits.
 
 ## Scientific integrity and project scope
 
