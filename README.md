@@ -1,111 +1,148 @@
-# AI in Space: NASA Visual Intelligence Platform
+# NASA Visual Intelligence Platform (NVIP)
 
-**From raw NASA data to research intelligence.**
+> **From Raw NASA Data to Research Intelligence**  
+> A proposed cloud-native, reproducible research platform for exploring NASA imagery, investigating exoplanet candidates, and learning from scientific datasets.
 
-The NASA Visual Intelligence Platform (NVIP) is a proposed cloud-native platform that brings NASA imagery, mission metadata, astronomical catalogs, and exoplanet light curves into one scientific analysis workflow. It aims to help students and researchers explore observations, understand changes, and identify promising candidates for further investigation.
+![Status](https://img.shields.io/badge/status-planning%20%26%20source%20validation-2563eb) ![Project](https://img.shields.io/badge/project-academic%20MVP-64748b) ![Features](https://img.shields.io/badge/features-13-0f766e) ![Data](https://img.shields.io/badge/data-NASA%20%2F%20MAST-475569)
 
-The project combines two modules, the **Visual Intelligence Explorer** and the **Exoplanet Candidate Explorer**, on a shared data and AI infrastructure.
+**Project status:** documentation and source-validation stage. Models, integrations, data access, deployments, and accuracy claims are **not yet verified or implemented**. The proposed architecture and timelines below are design targets, not completed work.
 
-> **Project status:** Proposal and planning stage. This repository currently contains project documentation and initial datasets. The capabilities, architecture, and deliverables below describe the planned implementation.
+**Repository:** [HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space).
+The repository already has an initial history and sample catalog files. The current
+local preparation, verified state, validation commands and publication steps are
+recorded in [the repository setup report](docs/setup/repository-readiness.md).
+The [existing data folder](https://github.com/HassanG04/AI_in_Space/tree/main/data)
+contains `Kepler_OoI.csv`, `TESS_OoI.csv`, `K2_Planets.csv` and `data_links.docx`.
+These supplied samples still need source, units and suitability checks before use.
 
-Read the full [NASA Visual Intelligence Platform Proposal](NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf).
+## Why NVIP?
 
-## Why this project?
+NASA science data is spread across imagery archives, mission catalogs, and telescope observations, with different identifiers, formats, metadata and processing needs. NVIP aims to make selected data discoverable, comparable, traceable, and explainable in one workflow. It has **two main research experiences** supported by a **shared lakehouse and ML infrastructure**.
 
-NASA observations vary across missions, instruments, formats, resolutions, and timestamps. Large images can be expensive to process, while exoplanet light curves require careful handling of noise, missing values, instrumental effects, and rare planetary signals.
+| Visual Intelligence Explorer | Exoplanet Candidate Explorer |
+|---|---|
+| Browse NASA observations by mission, instrument, location and date. | Explore Kepler/TESS planet candidates and host-star metadata. |
+| Zoom, pan, compare images across time, and annotate regions. | Visualize light curves and evaluate planet-like transit signals. |
+| Use computer vision to flag *possible* changes for review. | Show **candidate confidence** separately from **research priority**, with evidence and limitations. |
 
-NVIP aims to connect data discovery, preparation, AI analysis, and scientific interpretation in a reproducible workflow. Its central objective is to help users understand what changed, what is scientifically interesting, and what deserves investigation next.
+For learners and research teams, the concept also includes dataset preparation, a source-grounded assistant, guided education, collaborative workspaces, exports, accessibility, and a lunar mission simulation.
 
-## Project objectives
-
-1. **Build a reusable Azure lakehouse** that supports imagery and exoplanet analysis through shared ingestion, storage, processing, metadata, and serving services.
-2. **Prepare trustworthy scientific datasets** by converting raw imagery, catalogs, and light curves into validated, standardized, analysis-ready data while preserving source lineage.
-3. **Enable interactive visual exploration** with search, efficient navigation of large images, comparison across timestamps, and annotations linked to the original observations.
-4. **Apply computer vision** to detect changes, segment regions, recognize features, discover similar imagery, and highlight anomalies.
-5. **Identify promising exoplanet candidates** using machine learning on Kepler/TESS light curves and catalog features.
-6. **Provide explainable research prioritization** by keeping candidate confidence separate from research-priority scores based on habitability proxies, observation quality, novelty, and missing evidence.
-7. **Make results accessible** through a unified web application, APIs, Power BI dashboards, and a natural-language assistant grounded in source data and generated analytics.
-8. **Support reproducible research** with versioned datasets, tracked experiments, registered models, and traceable inference outputs.
-9. **Support education and research access** through a proposed Students (Free) and Researchers (Pro) product model.
-10. **Encourage collaboration** through research communities and dedicated workspaces for universities and research centers, with institution-specific licensing.
-
-## Planned platform modules
-
-| Module | Purpose | Planned capabilities |
-| --- | --- | --- |
-| **Visual Intelligence Explorer** | Explore and analyze NASA imagery across missions and time. | Mission/date/instrument filters; tiled image navigation; side-by-side, swipe, and overlay comparisons; change detection; annotations; saved analysis sessions. |
-| **Exoplanet Candidate Explorer** | Support candidate assessment and follow-up prioritization. | Searchable candidate catalog; raw and processed light curves; planetary and stellar attributes; candidate confidence; research-priority scores; explanations and missing-evidence indicators. |
-| **AI Research Assistant** | Help users ask questions about observations and analysis results. | Natural-language queries, source-grounded summaries, candidate comparisons, and explanations linked to data provenance. |
-
-Candidate confidence describes how strongly a signal appears planet-like. Research priority describes the value of further study. A high score does not establish that a candidate is a confirmed exoplanet or that it is habitable; the platform is intended to support expert review and follow-up observations.
-
-## Proposed architecture
-
-Both scientific modules will reuse the same platform services, with domain-specific processing where needed.
+## System at a glance
 
 ```mermaid
-flowchart TD
-    A["NASA / MAST sources"] --> B["Azure Data Factory: ingestion"]
-    B --> C["ADLS Gen2 Bronze: raw data"]
-    C --> D["Databricks / PySpark: validation and processing"]
-    D --> E["ADLS Gen2 Silver: standardized data"]
-    E --> F["Feature engineering and unified metadata catalog"]
-    F --> G["ADLS Gen2 Gold / Delta: analysis-ready outputs"]
-    G --> H["MLflow: experiments and model registry"]
-    H --> I["Inference and serving"]
-    I --> J["Synapse / SQL: analytical marts"]
-    J --> K["Power BI and NVIP web application"]
+flowchart LR
+    A[Selected NASA / MAST sources] --> B[Azure Data Factory ingestion]
+    B --> C[(ADLS Gen2 Bronze: raw + provenance)]
+    C --> D[Databricks / PySpark validation & preparation]
+    D --> E[(ADLS Gen2 Silver: standardized)]
+    E --> F[Feature engineering + metadata catalog]
+    F --> G[(ADLS Gen2 Gold / Delta: analysis-ready)]
+    G --> H[MLflow-tracked CV / exoplanet models]
+    G --> I[SQL / Synapse analytical serving]
+    H --> I
+    I --> J[Unified NVIP web app / API]
+    I --> K[Power BI dashboards]
+    J --> L[Visual Explorer]
+    J --> M[Candidate Explorer]
+    J --> N[Student & research tools]
 ```
 
-The lakehouse will organize data into three layers:
+This is the **target** Azure architecture described in the proposal, not a claim that infrastructure has been provisioned. See [pipeline.md](pipeline.md) for the local-first validation path, contracts and testing gates.
 
-| Layer | Role | Example data |
-| --- | --- | --- |
-| **Bronze** | Preserve immutable source products and metadata. | Original imagery, FITS files, catalogs, and light curves. |
-| **Silver** | Validate, clean, and standardize scientific data. | Normalized light curves, imagery metadata, stellar attributes, and consistent identifiers. |
-| **Gold** | Serve analytics, model features, and research outputs. | Image embeddings, change detections, candidate predictions, research-priority scores, and mission statistics. |
+## The 13 features and owners
 
-The metadata catalog will connect source identifiers, observation times, targets, processing history, dataset versions, and model outputs. Planned MLflow tracking will make training and inference reproducible.
+The **13 feature IDs** below come from the team's detailed feature notes. The proposal uses a different, higher-level numbering system for its two primary modules; these IDs are the canonical IDs for implementation planning.
 
-## Minimum viable product
+| # | Feature | Owner | MVP treatment |
+|---|---|---|---|
+| 1 | Data Discovery & Profiling | **Fares Hesham** | Core |
+| 2 | Automatic Data Preparation & Visualization | **Fares Hesham** | Core, controlled datasets |
+| 3 | Visual Intelligence Explorer & Image Comparison | **Hassan Gebril** | Core |
+| 4 | AI Change Detection | **Hassan Gebril** | Baseline + review disclaimer |
+| 5 | Image Annotations | **Hassan Gebril** | Core |
+| 6 | Exoplanet Candidate Explorer | **Fares Ahmed** | Core |
+| 7 | Light Curve Analysis & Candidate Confidence | **Zeina Emad** | Core, measured baseline |
+| 8 | Research Priority Scoring | **Fares Ahmed** | Core, transparent prototype |
+| 9 | AI Research Assistant | **Shahd Usama** | Limited, grounded prototype |
+| 10 | Student Experience + Lunar Mission Simulator | **Shahd Usama** | Guided learning first; simulator stretch |
+| 11 | Research Workspace | **Shahd Usama** | Basic save/reopen first |
+| 12 | Reports & Export | **Shahd Usama** | Basic CSV/JSON/PDF design; advanced later |
+| 13 | Accessibility | **Shahd Usama** | Baseline requirement from day one |
 
-The initial implementation will demonstrate two complete workflows using controlled datasets:
+**Owner instructions:** [FaresAhmed.md](FaresAhmed.md) · [Fareshesham.md](Fareshesham.md) · [Hassan.md](Hassan.md) · [Zeina.md](Zeina.md) · [Shahd.md](Shahd.md)
 
-- **Visual intelligence:** Ingest a NASA imagery subset, standardize metadata, compare an area at two timestamps, run alignment and change detection, display highlighted regions, and save an annotation with source and model lineage.
-- **Exoplanet intelligence:** Ingest Kepler/TESS light curves and catalog labels, preprocess observations, create features, train and track models, score unseen candidates, and display explained research priorities in the Candidate Explorer and Power BI.
+## Team and branch ownership
 
-Both demonstrations will reuse the shared ingestion, lakehouse, processing, model tracking, analytics, and serving infrastructure.
+| Engineer | Git branch | Focus |
+|---|---|---|
+| Fares Ahmed | `fares-ahmed` | Exoplanet candidate metadata, ranking |
+| Fares Hesham | `fares-hesham` | General NASA datasets, profiling, preparation |
+| Hassan Gebril | `hassan-gebril` | Imagery sources, comparison, changes, annotations |
+| Shahd Usama | `shahd-usama` | AI knowledge, student UX, workspace, exports, accessibility |
+| Zeina Emad | `zeina-emad` | Kepler/TESS light curves, labels, confidence model |
 
-## Implementation roadmap
+There are **five engineer branches plus the protected `main` branch** (six branches total). Every engineer uses **their own branch** and opens pull requests; **the repository administrator alone authorizes and completes merges to `main`**. Branch protections/repository rules must be configured in GitHub to enforce this; simply writing the policy here does not enforce access control. See [github.md](github.md).
 
-| Phase | Planned outcome |
-| --- | --- |
-| **1. Foundation** | Inventory sources, define schemas, establish lakehouse storage, and build ingestion, lineage, and data-quality checks. |
-| **2. Domain processing** | Standardize and tile imagery; preprocess light curves and engineer features. |
-| **3. AI models** | Develop visual change detection, candidate classification, explainable priority scoring, and MLflow model tracking. |
-| **4. Serving and analytics** | Build analytical marts, APIs, Power BI dashboards, and the two explorer workspaces. |
-| **5. Integration and validation** | Demonstrate end-to-end lineage, test workflows, tune performance, and complete documentation and the final presentation. |
+## MVP demonstration paths
 
-Expected deliverables include data pipelines, curated Delta tables, a unified metadata store, AI models, reproducible training and inference workflows, application interfaces, dashboards, tests, CI/CD, and operational documentation.
+**Visual path:** choose a trusted NASA image source → load two images of the *same area* at different dates → validate and align → compare → highlight possible changes → annotate and save with source/model provenance.
 
-Evaluation will account for class imbalance in exoplanet data rather than relying on accuracy alone. Research ranking will be assessed against expert-curated judgments, with numerical targets refined after dataset profiling and baseline evaluation.
+**Exoplanet path:** ingest a small Kepler/TESS sample and catalog labels → standardize light curves → train/evaluate an honest baseline → show candidate confidence (only as a probability if calibrated) → compute a **separate** explainable research-priority score → display limitations and next steps.
 
-## Repository contents
+Both paths must reuse the core source registry, provenance model, Bronze/Silver/Gold conventions, quality checks, and serving interface. **A candidate is not a confirmed planet; a priority score is not proof of habitability.**
 
-- [README.md](README.md): Project overview, objectives, proposed architecture, and roadmap.
-- [NASA Visual Intelligence Platform Proposal.pdf](NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf): Full project proposal, including use cases, data design, product direction, and risks.
-- [data/](data/): Initial CSV datasets and a document containing data links.
-  - [Kepler_OoI.csv](data/OBJ_INTERESTS/Kepler_OoI.csv)
-  - [TESS_OoI.csv](data/OBJ_INTERESTS/TESS_OoI.csv)
-  - [K2_Planets.csv](data/PLANETS/K2_Planets.csv)
-  - [data_links.docx](data/data_links.docx)
+## Getting started (engineers)
 
-Setup and usage instructions will be added as the implementation becomes available.
+1. Read [the proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf) and [the detailed feature notes](docs/references/Nasa%20Features.md), then your assigned `.md` file.
+2. Read [roadmap.md](roadmap.md), [pipeline.md](pipeline.md), [github.md](github.md), and [AGENTS.md](AGENTS.md).
+3. Ask the admin to complete GitHub branch protection and assign your GitHub username before pushing code.
+4. Clone the initialized repository, then check out your assigned branch:
 
-## Team
+   ```bash
+   git clone https://github.com/HassanG04/AI_in_Space.git
+   cd AI_in_Space
+   git fetch origin
+   git switch --track origin/<YOUR_ASSIGNED_BRANCH>
+   ```
 
-- Shahd Usama Kassem Awad
-- Fares Ahmed Lotfy Salem
-- Fares Hesham Mohammed Taghian
-- Hassan Mohammed Mohammed Gebril
-- Zeina Emad Hamza Mohamed Hussein
+5. Create a source investigation record from [the research template](docs/templates/source-investigation.md) and put it under `research/<your-branch>/`. Validate real sample downloads and metadata rather than relying on a landing-page link.
+6. Commit evidence, tests and documentation to your own branch; open a **draft pull request** to `main` when ready for technical feedback.
+
+There is **no production application to run yet**. The runtime, environment configuration, dependency locks and automated scientific tests will be added after source suitability and interface contracts are accepted; do not invent setup commands or green test badges before they exist. Documentation structure can be checked with `python scripts/validate_docs.py`.
+
+## Proposed delivery checkpoints
+
+| Checkpoint | Proposed deadline | Evidence |
+|---|---|---|
+| All members review proposal and 13 features | **16 Oct 2026** | Questions, understanding and agreed split |
+| Source and schema feasibility gate | **22 Oct 2026** | Tested sample + metadata + source investigation for every lane |
+| End-to-end controlled-data MVP | **3 Dec 2026** | Reproducible visual + candidate demos |
+| Demo, documentation, review and freeze | **24 Dec 2026** | Admin-accepted PRs, provenance, tests and presentation |
+
+Dates are **planning proposals** beginning 16 Oct 2026; the admin should confirm the team's availability, data access and Azure budget before freezing dates. The full week-by-week plan is in [roadmap.md](roadmap.md).
+
+## Collaboration with Codex and Antigravity
+
+Both agents are **assistants, not privileged maintainers**. They collaborate through versioned GitHub issues, clearly owned files, branch-specific commits, PR comments and written handoff notes. Use **Codex** for code, data contracts, tests and pipelines; use **Antigravity** for UX/flows, documentation, research evidence and integration review (roles may be changed by the admin). Never run two agents writing into the same checkout simultaneously. See [AGENTS.md](AGENTS.md), [ANTIGRAVITY.md](ANTIGRAVITY.md), and [github.md](github.md).
+
+## Docs index
+
+- [pipeline.md](pipeline.md) — ingestion, lakehouse, metadata, ML, QA, contracts, dependencies.
+- [roadmap.md](roadmap.md) — phases, milestone dates, critical dependencies, release criteria.
+- [github.md](github.md) — repo setup, five branches, security, PR and admin-only merge policy.
+- [AGENTS.md](AGENTS.md) — Codex-wide executable working contract.
+- [ANTIGRAVITY.md](ANTIGRAVITY.md) — Antigravity coordination and handoffs.
+- [research template](docs/templates/source-investigation.md) — mandatory dataset suitability report.
+- [desktop agent launch prompts](docs/agent-launch-prompts.md) — ready-to-paste Codex/Antigravity kickoff and review instructions.
+- [source references](docs/references/) — user-provided academic proposal and 13-feature specification.
+- [repository setup report](docs/setup/repository-readiness.md) — verified Git state, bootstrap scope and admin handoff.
+- [first research issue drafts](docs/issues/README.md) — five owner-scoped source-feasibility tasks, not yet published.
+
+## Scientific integrity and project scope
+
+- Preserve observation date, coordinates/target, mission, instrument, licensing/access constraints, source URL, processing level and derived-data lineage wherever available.
+- Disclose missing metadata, class imbalance, model uncertainty, image registration limitations and simulator assumptions.
+- Do not present an ML score as a physical fact or claim NASA endorsement, real-time access or validated performance without evidence.
+- No credentials, raw multi-GB assets or proprietary/restricted datasets in Git; reference them by manifest and reproducible download instructions instead.
+
+**Source basis:** *NASA Visual Intelligence Platform Proposal*, especially pp. 2–11 (architecture, MVP, milestones and risks), and *Nasa Features.md* (features 1–13 and sample UX). This README is a delivery plan derived from those documents; branch names, weekly dates and agent roles are **implementation recommendations**.

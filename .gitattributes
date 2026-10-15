@@ -1,0 +1,9 @@
+* text=auto
+*.md text eol=lf
+"docs/references/Nasa Features.md" -text
+*.py text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.pdf binary
+*.docx binary
