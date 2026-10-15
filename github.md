@@ -5,13 +5,20 @@
 
 > **Security reality:** Branch names, an `AGENTS.md` file, CODEOWNERS, and “do not push” instructions are **not access controls**. Enforce restrictions on GitHub. GitHub capabilities differ across personal vs organization repositories and paid/private vs public plans. A requirement that *each writer can push only to their specific branch* needs per-branch write restrictions / appropriate rulesets where supported, or a **fork-based alternative**. Requiring an admin's PR approval alone does **not** prevent another write user from clicking Merge after approval.
 
-**Verified on 15 October 2026:** the supplied repository is
+**Initial inspection on 15 October 2026:** the supplied repository is
 [HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space), with existing
 history and only `main` observed at `6709cc44d55714c9fdb996498496e29a91af4543`.
 Do not run the new-repository initialization example below for this repository.
 Use the [existing-repository preparation report](docs/setup/repository-readiness.md).
 Visibility, administrator identity, collaborator permissions and enforced rules
 have not been verified. Repository ownership is not proof of the designated merger.
+
+**Updated audit, 16 October 2026:** bootstrap PR #1 was merged by the human owner,
+and all five owner branches were advanced to the merged main commit. GitHub
+reports all six branches as unprotected. Protection/ruleset APIs return HTTP 403
+requiring Pro or public visibility for this private personal repository. See the
+[branch-sync runbook](docs/setup/branch-sync.md) for evidence and the proposed
+automation. Written rules alone do not enforce the intended restrictions.
 
 ## 1. Accounts and branch-to-person mapping
 
@@ -158,6 +165,13 @@ gh pr create --base main --head <ASSIGNED_BRANCH> --draft \
 ```
 
 **Single long-lived branch caveat:** repeated PRs from the same branch work best when it is regularly synchronized with `main` after admin merges. After your PR is merged, use `git fetch origin && git switch <assigned> && git merge origin/main` on your own branch (or coordinated rebase if team agrees; never force push). Ensure each new PR contains only the new delta. If history becomes complex, admin can approve a migration to short-lived branches with consistent ownership, but the baseline remains these five branches.
+
+The user requested automatic updates from main. Once its PR is human-merged,
+[`sync-owner-branches.yml`](.github/workflows/sync-owner-branches.yml) brings main
+into the five owner branches after each main update. It preserves unique commits,
+leaves conflicts for owners, and reports permission failures without bypassing
+rules. It does not merge PRs or update main. Follow the
+[runbook](docs/setup/branch-sync.md), including its CI and protection limitations.
 
 ## 6. Pull request and admin review policy
 
