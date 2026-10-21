@@ -25,6 +25,23 @@ EXISTING = "b" * 40
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_scaffold_without_retired_agent_files_passes_but_dangling_link_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in docs.REQUIRED:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("SYNTHETIC TEST FIXTURE", encoding="utf-8")
+            for branch, filename in docs.OWNERS.items():
+                (root / filename).write_text(f"`{branch}`", encoding="utf-8")
+                (root / "research" / branch).mkdir(parents=True)
+            self.assertFalse((root / "AGENTS.md").exists())
+            self.assertFalse((root / "ANTIGRAVITY.md").exists())
+            self.assertEqual(docs.validate(root), [])
+            (root / "README.md").write_text("[retired](AGENTS.md)", encoding="utf-8")
+            self.assertTrue(any("missing link target: AGENTS.md" in error
+                                for error in docs.validate(root)))
+
     def test_missing_required_files_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             errors = docs.validate(Path(directory))

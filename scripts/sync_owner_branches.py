@@ -7,12 +7,14 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 REPOSITORY = "HassanG04/AI_in_Space"
 BRANCHES = ("fares-ahmed", "fares-hesham", "hassan-gebril", "shahd-usama", "zeina-emad")
 PREFIX = f"/repos/{REPOSITORY}"
+VERIFY_DELAYS = (0, 1, 2, 4)
 
 
 class APIError(RuntimeError):
@@ -57,6 +59,33 @@ def behind(client, source, target):
     return count
 
 
+class VerificationError(RuntimeError):
+    pass
+
+
+def verify_update(client, source, branch):
+    """Retry only reads: the ref/compare service may lag a completed merge."""
+    detail = "unverified"
+    for delay in VERIFY_DELAYS:
+        if delay:
+            time.sleep(delay)
+        try:
+            updated = branch_sha(client, branch)
+            missing = behind(client, source, updated)
+            if not missing:
+                return updated
+            detail = f"branch still reports {missing} missing main commits"
+        except APIError as error:
+            if error.status not in {404, 429, 500, 502, 503, 504}:
+                raise
+            detail = str(error)
+        except (URLError, OSError):
+            detail = "network error during verification"
+        except (ValueError, KeyError, TypeError):
+            detail = "invalid API response during verification"
+    raise VerificationError(f"Unverified after {len(VERIFY_DELAYS)} reads: {detail}; inspect/rerun")
+
+
 def synchronize(client, apply=False):
     # Pin one main snapshot per run; a later main push queues another run.
     source = branch_sha(client, "main")
@@ -73,22 +102,29 @@ def synchronize(client, apply=False):
                 continue
             # Server-side merge preserves branch work and refuses conflicts.
             # Never PATCH/reset refs, force-push, delete branches or merge PRs.
-            status, _ = client.request("POST", f"{PREFIX}/merges", {
-                "base": branch, "head": source,
-                "commit_message": f"chore: sync main into {branch}"})
+            try:
+                status, _ = client.request("POST", f"{PREFIX}/merges", {
+                    "base": branch, "head": source,
+                    "commit_message": f"chore: sync main into {branch}"})
+            except (URLError, OSError):
+                # The server may have merged before the connection failed.
+                # Confirm through reads only; never repeat the write blindly.
+                updated = verify_update(client, source, branch)
+                results.append((branch, "current", updated))
+                continue
             if status not in (201, 204):
                 raise ValueError("Unexpected merge response")
-            updated = branch_sha(client, branch)
-            if behind(client, source, updated):
-                raise ValueError("Updated branch does not contain the captured main commit")
+            updated = verify_update(client, source, branch)
             results.append((branch, "updated" if status == 201 else "current", updated))
         except APIError as error:
             state = {409: "conflict", 403: "blocked", 404: "missing"}.get(error.status, "failed")
-            results.append((branch, state, f"HTTP {error.status}; owner/admin action required"))
+            results.append((branch, state, f"{error}; owner/admin action required"))
+        except VerificationError as error:
+            results.append((branch, "failed", str(error)))
         except (URLError, OSError, ValueError, KeyError, TypeError):
             # A timeout after a merge can have an unknown outcome. Do not retry or
             # roll back blindly; a rerun re-reads the branch before any mutation.
-            results.append((branch, "failed", "Could not verify result; inspect and rerun"))
+            results.append((branch, "failed", "Network or invalid API response; inspect and rerun"))
     return source, results
 
 
