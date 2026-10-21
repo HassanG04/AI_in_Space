@@ -3,27 +3,46 @@
 **Owner:** Hassan Mohammed Mohammed Gebril  
 **Branch:** `hassan-gebril`  
 **Features:** F3 — Visual Intelligence Explorer & Image Comparison; F4 — AI Change Detection; F5 — Image Annotations  
-**Status:** HG-01 ready to start; no imagery retrieved or source accepted yet.
-**Source gate:** 22 October 2026 (proposed).
+**Status:** Local prototype implemented in part; independent audit found correctness, persistence, integration and validation gaps. H3–H6 are not complete.
+
+**Source gate:** 22 October 2026 (proposed; acceptance pending).
 
 This owner plan was reconstructed on 15 October 2026 from the original
 [features 3–5](docs/references/Nasa%20Features.md), the
 [proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf)
 (pp. 3, 5–7, 10–11), and [pipeline.md](pipeline.md). It does not replace an
-approved issue or claim that the proposed implementation already exists.
+approved issue or claim that proposed infrastructure already exists.
 
-## Start here — 21 October 2026
+## Current progress — 22 October 2026
 
-Use `hassan-gebril` and begin with [HG-01](docs/issues/HG-01-imagery-sources.md).
-The [imagery investigation](research/hassan-gebril/imagery-source.md) now contains
-the initial source candidate, request/storage limits, metadata checklist and
-the exact evidence needed to finish H1. Complete H1 before comparison UI or CV.
+Work on `hassan-gebril` under [HG-01](docs/issues/HG-01-imagery-sources.md).
+The [independent progress report](research/hassan-gebril/progress-2026-10-22.md)
+records verified achievements, reproduced defects, test limitations and the next
+acceptance steps. It supersedes the earlier local “Complete & Verified” claims.
+
+Three NASA Terra/MODIS browse images of the Nile Delta, dated 1 June, 15 June and
+1 July 2024, have been retrieved and their original checksums verified locally.
+The local implementation includes a comparison viewer, numerical exploratory
+difference baseline, annotation schema and SQLite storage adapter. These support
+prototype development; they do not establish calibrated physical change,
+integrated persistence or shared-system acceptance.
+
+**Verification:** 96 non-browser tests passed locally. The full-suite attempt failed
+in browser setup before its five browser tests ran. Independent probes reproduced
+annotation validation, stale-write, deletion and difference-region defects.
+Interactive browser acceptance, calibrated-data evaluation and actual consumer
+integration remain pending.
+
+**Publication scope:** this update publishes the progress documentation. Prototype
+source, new imagery reports, generated outputs, raw images, databases and local
+audit tooling remain unpublished. Implementation paths referenced in the progress
+report describe the local snapshot, not a runnable application in this branch.
 
 From a clean checkout, fetch origin and merge `origin/hassan-gebril` with
 `--ff-only` to pick up automatic synchronization. If local work has diverged,
 inspect it and merge normally; do not reset or force-push it away.
 Run `python scripts/validate_docs.py` and
-`python -m unittest discover -s tests -v` for repository checks.
+`python -m unittest discover -s tests -v` for the checks present in that checkout.
 
 ## Mission and dependencies
 
@@ -93,18 +112,29 @@ performance or deployed UI may be described as complete without evidence.
 
 ## Acceptance criteria and tests
 
-- [ ] Real source report and same-area/target two-date overlap evidence accepted.
-- [ ] Units, shape, timestamps, quality flags, original metadata and lineage retained.
-- [ ] Negative cases cover unavailable/corrupt data, missing dates and incompatible pairs.
-- [ ] Comparison modes work with visible source and alignment information.
-- [ ] Baseline results disclose false changes and measured limitations.
-- [ ] Annotation round trips preserve geometry and original image bytes.
-- [ ] Keyboard flow, labels, focus and color-independent overlays reviewed.
-- [ ] Contracts acknowledged by consumers and human/Antigravity review requested.
-- [ ] PR uses `hassan-gebril`; the repository admin authorizes integration into `main`.
+| Milestone | Verified local evidence | Remaining acceptance work | Status |
+|---|---|---|---|
+| H1 — Source feasibility | Three real browse images, provenance manifest and unchanged original hashes | Resolve missing scientific metadata and obtain source acceptance | Browse prototype evidence verified; acceptance pending |
+| H2 — Metadata and pairing | Grid checks and registration diagnostics; June pair has four supported patches out of six | Enforce quality/registration decisions and obtain shared-schema acceptance | Partial |
+| H3 / F3 — Comparison | Main comparison modes and pan/zoom implemented | Search, annotation ownership, rejection gating, responsive fit and keyboard workflows | Partial |
+| H4 / F4 — Change baseline | Numerical differences, thresholding and candidate boxes | Edge handling, quality exclusions, saved maps/masks, corrected source proposal and evaluation | Exploratory prototype |
+| H5 / F5 — Annotations | Browser editing and separate SQLite CRUD/history adapter | Connect durable storage; fix validation, conflicts, identity and permissions; finish geometry editing | Partial |
+| H6 — Integration | Callable local dispatcher and component tests | Runnable service, real consumer connection, reproducible setup/CI and complete browser verification | Incomplete |
 
-Run existing relevant tests and record exact results. No scientific test suite
-or app currently exists in the preparation folder. The first research issue draft
-is [HG-01](docs/issues/HG-01-imagery-sources.md).
+- [x] Three original browse-image checksums verified locally.
+- [x] Local source and pair diagnostic evidence retained with limitations.
+- [x] Non-browser test run and independent audit findings recorded.
+- [ ] Scientific metadata, quality handling and source suitability accepted.
+- [ ] Comparison ownership, gating, search and accessibility verified end to end.
+- [ ] Baseline edge behavior, quality exclusions and saved analysis artifacts verified.
+- [ ] Annotation save/restart/reload, imports and conflict handling verified through the application.
+- [ ] Image-scoped authorization and collaboration boundaries verified.
+- [ ] Actual consumers accept the interfaces and integration.
+- [ ] Full browser workflows and clean setup/CI checks pass reproducibly.
+- [ ] Implementation publication and integration into `main` accepted by the owner/admin.
+
+The audit’s 96-test result applies to the unpublished local prototype. The published
+scaffold has a smaller test suite; neither count establishes scientific accuracy.
+Documentation validation checks structure and links only.
 
 Use [github.md](github.md) for repository policy and current protection limitations.
