@@ -5,20 +5,14 @@
 
 > **Security reality:** Branch names, an `AGENTS.md` file, CODEOWNERS, and “do not push” instructions are **not access controls**. Enforce restrictions on GitHub. GitHub capabilities differ across personal vs organization repositories and paid/private vs public plans. A requirement that *each writer can push only to their specific branch* needs per-branch write restrictions / appropriate rulesets where supported, or a **fork-based alternative**. Requiring an admin's PR approval alone does **not** prevent another write user from clicking Merge after approval.
 
-**Initial inspection on 15 October 2026:** the supplied repository is
-[HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space), with existing
-history and only `main` observed at `6709cc44d55714c9fdb996498496e29a91af4543`.
-Do not run the new-repository initialization example below for this repository.
-Use the [existing-repository preparation report](docs/setup/repository-readiness.md).
-Visibility, administrator identity, collaborator permissions and enforced rules
-have not been verified. Repository ownership is not proof of the designated merger.
-
-**Updated audit, 16 October 2026:** bootstrap PR #1 was merged by the human owner,
-and all five owner branches were advanced to the merged main commit. GitHub
-reports all six branches as unprotected. Protection/ruleset APIs return HTTP 403
-requiring Pro or public visibility for this private personal repository. See the
-[branch-sync runbook](docs/setup/branch-sync.md) for evidence and the proposed
-automation. Written rules alone do not enforce the intended restrictions.
+**Verified on 21 October 2026:**
+[HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space) is private,
+`HassanG04` has admin access, and all six intended branches exist. Automatic
+main-to-owner synchronization is installed. All branches report `protected: false`;
+GitHub rejects protection/ruleset access until the plan or visibility supports it.
+See the [current audit](docs/setup/branch-sync.md). The restrictions below are
+the intended design, not enforced access controls. Collaborator identities remain
+unverified. Do not repeat the new-repository initialization example.
 
 ## 1. Accounts and branch-to-person mapping
 
@@ -26,10 +20,10 @@ automation. Written rules alone do not enforce the intended restrictions.
 |---|---|---|---|
 | Fares Ahmed | `fares-ahmed` | [FaresAhmed.md](FaresAhmed.md) | **ADMIN TO FILL** |
 | Fares Hesham | `fares-hesham` | [Fareshesham.md](Fareshesham.md) | **ADMIN TO FILL** |
-| Hassan Gebril | `hassan-gebril` | [Hassan.md](Hassan.md) | **ADMIN TO FILL** |
+| Hassan Gebril | `hassan-gebril` | [Hassan.md](Hassan.md) | `HassanG04` |
 | Shahd Usama | `shahd-usama` | [Shahd.md](Shahd.md) | **ADMIN TO FILL** |
 | Zeina Emad | `zeina-emad` | [Zeina.md](Zeina.md) | **ADMIN TO FILL** |
-| Repository administrator | `main` (merge/release authority) | This file | **ADMIN TO FILL** |
+| Repository administrator | `main` (merge/release authority) | This file | `HassanG04` |
 
 Do not confuse *Fares Ahmed* with *Fares Hesham*: they have distinct features and branches. Do not manufacture GitHub handles from names.
 
@@ -41,8 +35,6 @@ NVIP/
 ├── pipeline.md               # Unified data/ML/agent pipeline
 ├── roadmap.md                # Proposed dates, gates and priorities
 ├── github.md                 # This governance and setup document
-├── AGENTS.md                 # Codex and cross-agent instructions
-├── ANTIGRAVITY.md            # Antigravity instructions and handoff protocol
 ├── FaresAhmed.md             # Features 6, 8
 ├── Fareshesham.md            # Features 1, 2
 ├── Hassan.md                 # Features 3, 4, 5
@@ -55,6 +47,7 @@ NVIP/
 ├── research/                 # Each member stores verified source findings
 ├── scripts/
 │   ├── setup_branches.sh     # Admin-only, dry-run by default
+│   ├── sync_owner_branches.py # Automatic main-to-owner updates
 │   └── validate_docs.py
 └── .github/
     ├── workflows/docs-ci.yml
@@ -164,7 +157,12 @@ gh pr create --base main --head <ASSIGNED_BRANCH> --draft \
   --title "[F#] concise scope" --body-file .github/PULL_REQUEST_TEMPLATE.md
 ```
 
-**Single long-lived branch caveat:** repeated PRs from the same branch work best when it is regularly synchronized with `main` after admin merges. After your PR is merged, use `git fetch origin && git switch <assigned> && git merge origin/main` on your own branch (or coordinated rebase if team agrees; never force push). Ensure each new PR contains only the new delta. If history becomes complex, admin can approve a migration to short-lived branches with consistent ownership, but the baseline remains these five branches.
+**Long-lived branches:** the [sync workflow](docs/setup/branch-sync.md) brings main
+into all five owner branches after each main push. Before working, fetch origin
+and fast-forward your clean local branch from its remote owner branch. Preserve
+any local commits by merging if it has diverged. Conflicts require inspection and
+resolution. Never force-push to make a branch appear current. Ensure each PR
+contains only the intended new delta.
 
 The user requested automatic updates from main. Once its PR is human-merged,
 [`sync-owner-branches.yml`](.github/workflows/sync-owner-branches.yml) brings main

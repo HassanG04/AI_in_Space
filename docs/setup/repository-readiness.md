@@ -1,5 +1,11 @@
 # Repository preparation — 15–16 October 2026
 
+This is a historical bootstrap audit. PRs #1 and #2 have since merged, all five
+owner branches exist, and the root agent instruction files were removed.
+See [current synchronization/protection status](branch-sync.md) and
+[Hassan's next task](../../Hassan.md). Old approval steps below describe the
+original publication only, not an outstanding request to repeat it.
+
 ## Publication authorization — 16 October 2026
 
 The human requester explicitly authorized creating `hassan-gebril` from the
@@ -89,7 +95,7 @@ and provenance were not validated. Their existing tracked state is preserved.
   source template, owner research directories, five [issue drafts](../issues/README.md),
   and the expected `docs/agent-launch-prompts.md` copy. Root launch prompts remain
   for compatibility. The stale `Hassan` branch/H1–H6 references in
-  [anti-gravity.md](../../anti-gravity.md) now point to `hassan-gebril` / `Hassan.md`.
+  the former `anti-gravity.md` were corrected to `hassan-gebril` / `Hassan.md`.
 - Root README and GitHub guidance now identify the existing repository and avoid
   reinitializing its history. No shared science/API field was changed.
 

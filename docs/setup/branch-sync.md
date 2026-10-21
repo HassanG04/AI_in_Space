@@ -7,11 +7,10 @@ without force to the human-merged bootstrap commit
 
 ## Automatic synchronization
 
-After a human admin merges the automation PR into `main`, the
+The automation was installed by merged PR #2. The
 [`Sync owner branches` workflow](../../.github/workflows/sync-owner-branches.yml)
 runs on every push to `main` and can also be run manually from `main` in Actions.
-Its first run should include the merge that introduces this workflow. Runs are
-serialized, and each run captures the latest `main` SHA once.
+Runs are serialized, and each run captures the latest `main` SHA once.
 
 The [helper](../../scripts/sync_owner_branches.py) uses GitHub's branch merge API
 to bring that captured commit into exactly these existing branches:
@@ -24,9 +23,14 @@ to bring that captured commit into exactly these existing branches:
 | Has unique work compatible with main | Merge main into the branch, preserving both histories |
 | Conflicting changes | Leave that branch unchanged; report a conflict |
 | Missing branch or denied access | Report the problem; do not create branches or bypass rules |
-| Uncertain API outcome | Report failure; inspect/re-run instead of resetting or retrying blindly |
+| Delayed ref/compare result after a merge | Recheck through bounded read-only requests |
+| Lost merge response | Try to verify the live branch through reads; never repeat the write |
+| Outcome still uncertain | Fail with the verification reason; inspect/re-run |
 
 The helper rechecks that each updated branch contains the captured main commit.
+Verification has four attempts, with delays of 0, 1, 2 and 4 seconds. Only reads
+are retried; permission errors stop immediately. A successful response alone is
+insufficient unless the live branch comparison confirms that main is included.
 It continues with unaffected branches after a failure, then marks the job failed
 so a human can inspect the per-branch Actions summary. A later change to main
 queues another synchronization. It never modifies main, resets/force-pushes refs,
@@ -61,11 +65,24 @@ This is a dry run. `--apply` is the explicit mutation switch used by the workflo
 Within GitHub Actions, the script refuses execution outside the intended
 repository or from a ref other than `main`.
 
-## Protection audit — 16 October 2026
+## Failure investigation — 21 October 2026
+
+At main `ea9ec63`, the documentation job failed because the deleted `AGENTS.md`
+and `ANTIGRAVITY.md` were still required and linked. Those requirements and stale
+links were removed; required project files and local-link validation remain.
+
+The [sync run](https://github.com/HassanG04/AI_in_Space/actions/runs/39064219747)
+reported an unverified result for `shahd-usama`, although its merge was present
+and all five branches subsequently compared at zero commits behind main. The
+old generic error did not distinguish stale reads from a network/response error.
+The repair adds bounded verification retries and specific sanitized diagnostics;
+it does not assume the exact cause of that old response is recoverable.
+
+## Protection audit — rechecked 21 October 2026
 
 Authenticated API inspection reported `protected: false` for all six branches,
-including `main`. The classic-protection, ruleset-list and active-main-rules
-endpoints all returned HTTP 403 with:
+including `main`. The classic-protection and ruleset-list endpoints returned
+HTTP 403 with:
 
 > Upgrade to GitHub Pro or make this repository public to enable this feature.
 
@@ -90,6 +107,6 @@ review how branch synchronization fits the owner-only write policy.
 The unit suite covers dry run, current/ahead branches, branch merges, conflict and
 permission failures, missing branches, concurrent no-op results, timeouts, result
 verification and workflow-origin restrictions. It uses synthetic API responses.
-A live read-only run after the initial update confirmed all five branches contain
-the captured main commit. A live automated merge run still requires this PR to be
-merged into main and its Actions result inspected.
+Regression cases also cover stale refs, temporary comparison failures, lost merge
+responses, exhausted verification retries and a scaffold without retired agent
+files. Live workflow results must be inspected separately from these unit tests.

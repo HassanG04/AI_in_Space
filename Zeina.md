@@ -99,4 +99,4 @@ Return a score only after model inference. No test fixture may be used as eviden
 **Antigravity:** light-curve display semantics, uncertainty/caveat communication, labeling of confidence, interpretation UX and error/empty states.  
 **Human Zeina:** verify official science definitions and labels, inspect plots and report reproducibility.
 
-Follow [`AGENTS.md`](AGENTS.md) and [`github.md`](github.md) before any write or push.
+See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
