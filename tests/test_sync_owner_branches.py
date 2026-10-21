@@ -52,6 +52,11 @@ class FakeGitHub:
 
 
 class SyncTests(unittest.TestCase):
+    def setUp(self):
+        sleeper = patch.object(sync.time, "sleep")
+        self.sleep = sleeper.start()
+        self.addCleanup(sleeper.stop)
+
     def test_dry_run_is_read_only(self):
         client = FakeGitHub()
         source, rows = sync.synchronize(client)
@@ -110,6 +115,67 @@ class SyncTests(unittest.TestCase):
     def test_unsuccessful_verification_is_reported(self):
         _, rows = sync.synchronize(FakeGitHub(verify=False), apply=True)
         self.assertTrue(all(row[1] == "failed" for row in rows))
+        self.assertTrue(all("4 reads" in row[2] for row in rows))
+
+    def test_stale_ref_after_successful_merge_is_rechecked_without_second_write(self):
+        client = FakeGitHub()
+        request = client.request
+        stale_reads = set()
+
+        def lagged(method, path, payload=None):
+            if "/git/ref/heads/" in path:
+                branch = path.rsplit("/", 1)[1]
+                if branch != "main" and client.refs[branch] == MAIN and branch not in stale_reads:
+                    stale_reads.add(branch)
+                    return 200, {"object": {"sha": OLD}}
+            return request(method, path, payload)
+
+        with patch.object(client, "request", side_effect=lagged):
+            _, rows = sync.synchronize(client, apply=True)
+        self.assertTrue(all(row[1] == "updated" for row in rows))
+        self.assertEqual(len(stale_reads), 5)
+        self.assertEqual(sum(call[0] == "POST" for call in client.calls), 5)
+
+    def test_transient_verification_failures_recover(self):
+        for failure in (URLError("timeout"), sync.APIError(503, "GET", "/compare"),
+                        sync.APIError(404, "GET", "/compare")):
+            with self.subTest(failure=failure):
+                client = FakeGitHub()
+                request = client.request
+                failures = []
+
+                def transient(method, path, payload=None):
+                    if "/compare/" in path and path.endswith(MAIN) and not failures:
+                        failures.append(True)
+                        raise failure
+                    return request(method, path, payload)
+
+                with patch.object(client, "request", side_effect=transient):
+                    _, rows = sync.synchronize(client, apply=True)
+                self.assertTrue(all(row[1] == "updated" for row in rows))
+                self.assertEqual(sum(call[0] == "POST" for call in client.calls), 5)
+
+    def test_lost_merge_response_is_confirmed_without_repeating_write(self):
+        client = FakeGitHub()
+        request = client.request
+
+        def lost_response(method, path, payload=None):
+            result = request(method, path, payload)
+            if method == "POST":
+                raise URLError("connection lost after server merged")
+            return result
+
+        with patch.object(client, "request", side_effect=lost_response):
+            _, rows = sync.synchronize(client, apply=True)
+        self.assertTrue(all(row[1] == "current" for row in rows))
+        self.assertEqual(sum(call[0] == "POST" for call in client.calls), 5)
+
+    def test_denied_verification_is_not_retried(self):
+        client = FakeGitHub()
+        with patch.object(client, "request", side_effect=sync.APIError(403, "GET", "/ref")), \
+                self.assertRaises(sync.APIError):
+            sync.verify_update(client, MAIN, sync.BRANCHES[0])
+        self.sleep.assert_not_called()
 
     def test_missing_main_stops_before_any_write(self):
         client = FakeGitHub()

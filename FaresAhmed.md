@@ -102,4 +102,4 @@ All values above are *interface placeholders*, not scientific predictions. `null
 **Antigravity:** search/detail UX review, clarity of science explanations, missing-evidence behavior, candidate comparisons, accessibility.  
 **Human Fares Ahmed:** validate real records and ranking criteria, own branch/PR, cross-lane approvals.
 
-Follow [`AGENTS.md`](AGENTS.md) and [`github.md`](github.md) before any write or push.
+See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
