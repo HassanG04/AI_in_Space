@@ -3,7 +3,7 @@
 **Owner:** Hassan Mohammed Mohammed Gebril  
 **Branch:** `hassan-gebril`  
 **Features:** F3 — Visual Intelligence Explorer & Image Comparison; F4 — AI Change Detection; F5 — Image Annotations  
-**Status:** implementation plan; no source or scientific result accepted yet.  
+**Status:** HG-01 ready to start; no imagery retrieved or source accepted yet.
 **Source gate:** 22 October 2026 (proposed).
 
 This owner plan was reconstructed on 15 October 2026 from the original
@@ -11,6 +11,19 @@ This owner plan was reconstructed on 15 October 2026 from the original
 [proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf)
 (pp. 3, 5–7, 10–11), and [pipeline.md](pipeline.md). It does not replace an
 approved issue or claim that the proposed implementation already exists.
+
+## Start here — 21 October 2026
+
+Use `hassan-gebril` and begin with [HG-01](docs/issues/HG-01-imagery-sources.md).
+The [imagery investigation](research/hassan-gebril/imagery-source.md) now contains
+the initial source candidate, request/storage limits, metadata checklist and
+the exact evidence needed to finish H1. Complete H1 before comparison UI or CV.
+
+From a clean checkout, fetch origin and merge `origin/hassan-gebril` with
+`--ff-only` to pick up automatic synchronization. If local work has diverged,
+inspect it and merge normally; do not reset or force-push it away.
+Run `python scripts/validate_docs.py` and
+`python -m unittest discover -s tests -v` for repository checks.
 
 ## Mission and dependencies
 
@@ -75,7 +88,7 @@ collaborative comments are deferred until authorization is implemented.
 
 Connect accepted outputs to the shared API/storage contract and Shahd's consumer
 flows. Supply a reproducible demo, actual source identifiers, transformation
-versions, test results and [handoff](AGENTS.md). No source, infrastructure, model
+versions, test results and [handoff](research/README.md). No source, infrastructure, model
 performance or deployed UI may be described as complete without evidence.
 
 ## Acceptance criteria and tests
@@ -88,10 +101,10 @@ performance or deployed UI may be described as complete without evidence.
 - [ ] Annotation round trips preserve geometry and original image bytes.
 - [ ] Keyboard flow, labels, focus and color-independent overlays reviewed.
 - [ ] Contracts acknowledged by consumers and human/Antigravity review requested.
-- [ ] PR uses `hassan-gebril`; only the human admin merges into `main`.
+- [ ] PR uses `hassan-gebril`; the repository admin authorizes integration into `main`.
 
 Run existing relevant tests and record exact results. No scientific test suite
 or app currently exists in the preparation folder. The first research issue draft
 is [HG-01](docs/issues/HG-01-imagery-sources.md).
 
-Read [AGENTS.md](AGENTS.md) and [github.md](github.md) before any changes.
+Use [github.md](github.md) for repository policy and current protection limitations.
