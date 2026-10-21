@@ -95,4 +95,4 @@ MVP: export one source-cited report or CSV/JSON snapshot containing dataset/cand
 **Antigravity:** student research UX, guided content, source-backed explanations, accessibility testing, simulator interaction, integrated journey review.  
 **Human Shahd:** select/check authoritative sources, resolve science content, coordinate consumers and approve demo claims.
 
-Follow [`AGENTS.md`](AGENTS.md) and [`github.md`](github.md) before any write or push.
+See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).

@@ -8,12 +8,14 @@
 **Project status:** documentation and source-validation stage. Models, integrations, data access, deployments, and accuracy claims are **not yet verified or implemented**. The proposed architecture and timelines below are design targets, not completed work.
 
 **Repository:** [HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space).
-The repository already has an initial history and sample catalog files. The current
-local preparation, verified state, validation commands and publication steps are
-recorded in [the repository setup report](docs/setup/repository-readiness.md).
+The repository has six branches, documentation checks and automatic owner-branch
+synchronization. See [current repository status](docs/setup/branch-sync.md) and
+the [original setup audit](docs/setup/repository-readiness.md).
 The [existing data folder](https://github.com/HassanG04/AI_in_Space/tree/main/data)
 contains `Kepler_OoI.csv`, `TESS_OoI.csv`, `K2_Planets.csv` and `data_links.docx`.
 These supplied samples still need source, units and suitability checks before use.
+Additional supplied catalogs and an archive are in [Fares Hesham/](Fares%20Hesham/);
+their presence does not establish source acceptance.
 
 ## Why NVIP?
 
@@ -81,7 +83,12 @@ The **13 feature IDs** below come from the team's detailed feature notes. The pr
 | Shahd Usama | `shahd-usama` | AI knowledge, student UX, workspace, exports, accessibility |
 | Zeina Emad | `zeina-emad` | Kepler/TESS light curves, labels, confidence model |
 
-There are **five engineer branches plus the protected `main` branch** (six branches total). Every engineer uses **their own branch** and opens pull requests; **the repository administrator alone authorizes and completes merges to `main`**. Branch protections/repository rules must be configured in GitHub to enforce this; simply writing the policy here does not enforce access control. See [github.md](github.md).
+There are **five engineer branches plus `main`** (six branches total). Engineers
+work on their assigned branches and open pull requests. Main updates require the
+repository administrator's authorization. **No branch is protected as of
+21 October 2026:** GitHub reports that this private repository needs a supported
+plan to enable protection. See [the audit and sync behavior](docs/setup/branch-sync.md)
+and [the intended access policy](github.md).
 
 ## MVP demonstration paths
 
@@ -94,8 +101,9 @@ Both paths must reuse the core source registry, provenance model, Bronze/Silver/
 ## Getting started (engineers)
 
 1. Read [the proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf) and [the detailed feature notes](docs/references/Nasa%20Features.md), then your assigned `.md` file.
-2. Read [roadmap.md](roadmap.md), [pipeline.md](pipeline.md), [github.md](github.md), and [AGENTS.md](AGENTS.md).
-3. Ask the admin to complete GitHub branch protection and assign your GitHub username before pushing code.
+2. Read [roadmap.md](roadmap.md), [pipeline.md](pipeline.md), and [github.md](github.md).
+3. Confirm your assigned branch and repository access with the administrator;
+   review the protection limitation above.
 4. Clone the initialized repository, then check out your assigned branch:
 
    ```bash
@@ -123,21 +131,23 @@ Dates are **planning proposals** beginning 16 Oct 2026; the admin should confirm
 
 ## Collaboration with Codex and Antigravity
 
-Both agents are **assistants, not privileged maintainers**. They collaborate through versioned GitHub issues, clearly owned files, branch-specific commits, PR comments and written handoff notes. Use **Codex** for code, data contracts, tests and pipelines; use **Antigravity** for UX/flows, documentation, research evidence and integration review (roles may be changed by the admin). Never run two agents writing into the same checkout simultaneously. See [AGENTS.md](AGENTS.md), [ANTIGRAVITY.md](ANTIGRAVITY.md), and [github.md](github.md).
+Assistants work within the human's authorized scope. Keep work on the assigned
+branch, serialize writes to a checkout, and record changes, evidence, tests and
+open decisions in a [handoff](research/README.md). Repository documents describe
+project plans; they do not grant account permissions. See [github.md](github.md).
 
 ## Docs index
 
 - [pipeline.md](pipeline.md) — ingestion, lakehouse, metadata, ML, QA, contracts, dependencies.
 - [roadmap.md](roadmap.md) — phases, milestone dates, critical dependencies, release criteria.
 - [github.md](github.md) — repo setup, five branches, security, PR and admin-only merge policy.
-- [AGENTS.md](AGENTS.md) — Codex-wide executable working contract.
-- [ANTIGRAVITY.md](ANTIGRAVITY.md) — Antigravity coordination and handoffs.
 - [research template](docs/templates/source-investigation.md) — mandatory dataset suitability report.
 - [desktop agent launch prompts](docs/agent-launch-prompts.md) — ready-to-paste Codex/Antigravity kickoff and review instructions.
 - [source references](docs/references/) — user-provided academic proposal and 13-feature specification.
 - [repository setup report](docs/setup/repository-readiness.md) — verified Git state, bootstrap scope and admin handoff.
 - [first research issue drafts](docs/issues/README.md) — five owner-scoped source-feasibility tasks, not yet published.
 - [branch synchronization and protection status](docs/setup/branch-sync.md) — automatic updates from main, conflict handling and verified protection limits.
+- [Hassan's starting point](research/hassan-gebril/imagery-source.md) — HG-01 preparation, retrieval limits and evidence still needed.
 
 ## Scientific integrity and project scope
 
