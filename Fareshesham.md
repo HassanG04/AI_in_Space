@@ -101,4 +101,4 @@ Do not claim automatic feature engineering works on *all* scientific formats; sh
 **Codex:** connectors, profile code, reproducible transformation jobs, quality checks/tests, API-ready tables.  
 **Antigravity:** dataset selection and chart UX, error/warning clarity, quality score explanation and accessible plotting.
 
-Follow [`AGENTS.md`](AGENTS.md) and [`github.md`](github.md) before any write or push.
+See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).

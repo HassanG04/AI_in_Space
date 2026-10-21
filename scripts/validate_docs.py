@@ -15,8 +15,7 @@ OWNERS = {
     "zeina-emad": "Zeina.md",
 }
 REQUIRED = (
-    "README.md", "github.md", "roadmap.md", "pipeline.md", "AGENTS.md",
-    "ANTIGRAVITY.md", "docs/agent-launch-prompts.md",
+    "README.md", "github.md", "roadmap.md", "pipeline.md",
     "docs/templates/source-investigation.md",
     "docs/references/Nasa Features.md",
     "docs/references/NASA Visual Intelligence Platform Proposal.pdf",

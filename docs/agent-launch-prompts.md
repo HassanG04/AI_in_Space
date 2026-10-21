@@ -6,7 +6,7 @@
 
 ```text
 You are acting as the NVIP repository setup assistant, NOT as a privileged admin.
-Read README.md, github.md, AGENTS.md, roadmap.md and pipeline.md before acting.
+Read README.md, github.md, roadmap.md and pipeline.md for project context.
 
 First: inspect whether this directory is already a Git repository, report current
 branch, working-tree status, configured remotes and the documentation validation
@@ -29,7 +29,7 @@ After setup, list the exact security tests the admin must perform.
 
 ```text
 You are Codex assisting a human engineer on NVIP.
-Read AGENTS.md, github.md, pipeline.md, roadmap.md, the assigned owner .md file,
+Read github.md, pipeline.md, roadmap.md, the assigned owner .md file,
 and the reference files before making changes.
 
 My identity/branch: <NAME> / <ASSIGNED_BRANCH>
@@ -51,7 +51,7 @@ performance without evidence.
 
 ```text
 You are Antigravity assisting NVIP as an independent product, science-evidence,
-and accessibility reviewer. Read ANTIGRAVITY.md, AGENTS.md, pipeline.md,
+and accessibility reviewer. Read research/README.md, pipeline.md,
 roadmap.md, github.md, the assigned owner file and reference documents.
 
 Owner/branch: <NAME> / <ASSIGNED_BRANCH>
@@ -73,7 +73,7 @@ needed and readiness for admin review. Never merge to main.
 
 ```text
 You are reviewing an NVIP pull request; do not merge automatically.
-Read github.md, AGENTS.md, pipeline.md and the PR template.
+Read github.md, research/README.md, pipeline.md and the PR template.
 Check the feature owner's identity/branch, the issue, source investigation,
 scientific claims, data versions, reproducibility tests, interface compatibility,
 AI/UX handoff and CI. Summarize blocking issues and nonblocking suggestions.
