@@ -10,7 +10,3 @@
 .aws/
 .codex/
 .agents/
-
-data/lightcurves_raw/
-data/raw/
-data/*.parquet
