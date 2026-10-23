@@ -61,5 +61,3 @@ output/
 *.pth
 *.onnx
 
-# Zeina: keep raw downloaded light curves local.
->>>>>>> 59a6206692316d67f158689d98abd9d87f11e94e
