@@ -5,7 +5,11 @@
 
 ![Status](https://img.shields.io/badge/status-planning%20%26%20source%20validation-2563eb) ![Project](https://img.shields.io/badge/project-academic%20MVP-64748b) ![Features](https://img.shields.io/badge/features-13-0f766e) ![Data](https://img.shields.io/badge/data-NASA%20%2F%20MAST-475569)
 
-**Project status:** documentation and source-validation stage. Models, integrations, data access, deployments, and accuracy claims are **not yet verified or implemented**. The proposed architecture and timelines below are design targets, not completed work.
+**Project status (23 October 2026):** source research and local prototyping. Hassan's
+imagery comparison, exploratory difference and annotation prototype has executable
+code and tests; see the [integration review](research/hassan-gebril/progress-2026-10-23.md).
+Scientific performance, actual shared-consumer integration and Azure deployment remain
+unverified. The proposed architecture and timelines below are design targets.
 
 **Repository:** [HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space).
 The repository has six branches, documentation checks and automatic owner-branch
@@ -116,7 +120,25 @@ Both paths must reuse the core source registry, provenance model, Bronze/Silver/
 5. Create a source investigation record from [the research template](docs/templates/source-investigation.md) and put it under `research/<your-branch>/`. Validate real sample downloads and metadata rather than relying on a landing-page link.
 6. Commit evidence, tests and documentation to your own branch; open a **draft pull request** to `main` when ready for technical feedback.
 
-There is **no production application to run yet**. The runtime, environment configuration, dependency locks and automated scientific tests will be added after source suitability and interface contracts are accepted; do not invent setup commands or green test badges before they exist. Documentation structure can be checked with `python scripts/validate_docs.py`.
+The local imagery prototype can be reproduced with Python 3.12:
+
+```text
+python -m pip install -r requirements-imagery.txt
+python scripts/download_hassan_imagery.py
+python scripts/validate_hassan_pairs.py
+python scripts/serve_hassan_imagery.py --port 8000
+```
+
+Open `http://127.0.0.1:8000/`. The bounded downloader retrieves three NASA browse
+images and source metadata; the validator checks immutable originals and generates
+the viewer and exploratory maps. See the [source investigation](research/hassan-gebril/imagery-source.md)
+for limits and the [pair report](research/hassan-gebril/pair-validation.md) for interpretation.
+The loopback server uses caller-supplied demo identities and is intended for local use.
+Scientific validation and shared authentication remain pending.
+
+Run `python -m unittest discover -s tests -v`, `node --test tests/test_imagery_client.cjs`
+and `python scripts/validate_docs.py` for the available checks. Five Edge checks require
+Microsoft Edge and the generated viewer; other environments report those checks as skipped.
 
 ## Proposed delivery checkpoints
 

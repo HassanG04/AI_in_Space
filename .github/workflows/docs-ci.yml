@@ -26,9 +26,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Install imagery dependencies
+        run: python -m pip install -r requirements-imagery.txt
       - name: Validate documentation structure
         run: python scripts/validate_docs.py
       - name: Test repository tooling
         run: python -m unittest discover -s tests -v
+      - name: Test annotation import workflow
+        run: node --test tests/test_imagery_client.cjs
       - name: Check branch helper shell syntax
         run: bash -n scripts/setup_branches.sh

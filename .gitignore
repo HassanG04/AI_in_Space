@@ -11,6 +11,15 @@
 .codex/
 .agents/
 
+# Local assistant instructions and handoffs are not project deliverables.
+/local-handoffs/
+**/antigravity-prompt*.md
+**/anti-gravity-prompt*.md
+**/antigravity-handoff*.md
+**/anti-gravity-handoff*.md
+**/codex-prompt*.md
+**/codex-handoff*.md
+
 # Python, editors and generated output
 __pycache__/
 *.py[cod]
@@ -33,6 +42,10 @@ output/
 # Local science assets: commit manifests and retrieval instructions instead.
 /data/raw/
 /data/downloads/
+/data/processed/
+*.db
+*.sqlite
+*.sqlite3
 /bronze/
 /silver/
 /gold/
