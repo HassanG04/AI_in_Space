@@ -3,9 +3,9 @@
 **Owner:** Hassan Mohammed Mohammed Gebril  
 **Branch:** `hassan-gebril`  
 **Features:** F3 — Visual Intelligence Explorer & Image Comparison; F4 — AI Change Detection; F5 — Image Annotations  
-**Status:** Local prototype implemented in part; independent audit found correctness, persistence, integration and validation gaps. H3–H6 are not complete.
+**Status:** F3–F5 local prototype prepared for integration. Scientific acceptance, shared authentication and actual teammate-consumer integration remain pending. The owner authorized publication and merging on 23 October 2026.
 
-**Source gate:** 22 October 2026 (proposed; acceptance pending).
+**Source gate:** 22 October 2026 (hardened prototype; acceptance pending).
 
 This owner plan was reconstructed on 15 October 2026 from the original
 [features 3–5](docs/references/Nasa%20Features.md), the
@@ -13,36 +13,44 @@ This owner plan was reconstructed on 15 October 2026 from the original
 (pp. 3, 5–7, 10–11), and [pipeline.md](pipeline.md). It does not replace an
 approved issue or claim that proposed infrastructure already exists.
 
-## Current progress — 22 October 2026
+## Current progress — 23 October 2026
 
 Work on `hassan-gebril` under [HG-01](docs/issues/HG-01-imagery-sources.md).
-The [independent progress report](research/hassan-gebril/progress-2026-10-22.md)
-records verified achievements, reproduced defects, test limitations and the next
-acceptance steps. It supersedes the earlier local “Complete & Verified” claims.
+The [current integration report](research/hassan-gebril/progress-2026-10-23.md)
+records the current evidence and remaining work. The [22 October audit](research/hassan-gebril/progress-2026-10-22.md)
+is retained as a historical snapshot; several of its implementation defects have since been fixed.
 
-Three NASA Terra/MODIS browse images of the Nile Delta, dated 1 June, 15 June and
-1 July 2024, have been retrieved and their original checksums verified locally.
-The local implementation includes a comparison viewer, numerical exploratory
-difference baseline, annotation schema and SQLite storage adapter. These support
-prototype development; they do not establish calibrated physical change,
-integrated persistence or shared-system acceptance.
+1. **Three Independent Persistence Workflows Verified (`check_workflows.cjs` - 3 of 3 PASS)**:
+   - **Empty Server Authoritative Sync**: `checkBackendSync()` correctly distinguishes an empty database (`annotations: []`) from network failure, authoritatively replacing stale local client records.
+   - **Batch Import Transaction & Rejection Handling**: `handleImportFile()` validates schema, envelopes, and duplicates atomically, awaiting backend write verification before updating local state. Rejections leave durable and client state untouched.
+   - **Create Retry Idempotency**: `saveModalAnnotation()` operates on draft shallow copies without destructively mutating `_isNew` or incrementing version on failed attempts, preserving create identity across retries.
 
-**Verification:** 96 non-browser tests passed locally. The full-suite attempt failed
-in browser setup before its five browser tests ran. Independent probes reproduced
-annotation validation, stale-write, deletion and difference-region defects.
-Interactive browser acceptance, calibrated-data evaluation and actual consumer
-integration remain pending.
+2. **Durable Persistence & Role-Based Access Control (`persistence.py`, `service.py`)**:
+   - Atomic optimistic concurrency via SQLite conditional update (`UPDATE ... WHERE annotation_id = ? AND version = ? AND is_deleted = 0`), eliminating multi-client write races.
+   - Implemented review comments (`add_comment`, `get_comments`, `POST/GET /api/v1/annotations/{id}/comments`) and audit history endpoints (`GET /api/v1/annotations/{id}/history`).
+   - Implemented atomic batch transaction endpoint (`POST /api/v1/annotations/batch`) committing all annotations in a single SQLite transaction or rolling back completely.
+   - Local session endpoint (`GET /api/v1/auth/session`) exposes demo actor roles and permissions. Caller-supplied headers select the actor; this is not verified user authentication or per-image authorization. Requests without an actor default to read-only `guest`.
+   - Preserved truthful reference sample authorship (`prototype-seed` / `seed_example`) without requiring user impersonation.
 
-**Publication scope:** this update publishes the progress documentation. Prototype
-source, new imagery reports, generated outputs, raw images, databases and local
-audit tooling remain unpublished. Implementation paths referenced in the progress
-report describe the local snapshot, not a runnable application in this branch.
+3. **F4 Exploratory Difference Baseline & Saved Analysis Artifacts**:
+   - Persistent 8-bit difference score maps and binary exclusion masks are saved to disk (`output/hassan-imagery/review/analysis/`) as PNGs with stable analysis identity JSON records, SHA-256 checksums, and parameters.
+   - Candidate promotion in `viewer.js` preserves parent candidate IDs and analysis method provenance in `evidence_links`.
+   - Implemented official calibrated surface reflectance module (`nvip_imagery.calibration`) with Landsat Collection 2 & HLS v2.0 physical scaling formulas, Fmask & QA_PIXEL bit decoders, and calibrated NDVI/NDWI spectral indices.
 
-From a clean checkout, fetch origin and merge `origin/hassan-gebril` with
-`--ff-only` to pick up automatic synchronization. If local work has diverged,
-inspect it and merge normally; do not reset or force-push it away.
-Run `python scripts/validate_docs.py` and
-`python -m unittest discover -s tests -v` for the checks present in that checkout.
+4. **Multi-Owner Integration & Consumer Adapter (`adapter.py`)**:
+   - Implemented bidirectional adapter (`to_workspace_item`, `from_workspace_item`) tested against a local proposed payload. Shahd's running application has not accepted or consumed it.
+
+**Verification & Local Test Suite**:
+- 107 non-browser tests and five Edge browser checks passed on the reviewed tree. Browser execution requires Edge and a generated review page; missing prerequisites are reported as skips.
+- The browser checks exercise the generated viewer in file mode, not a complete browser-to-HTTP-to-database workflow.
+- Two JavaScript regression tests cover atomic batch submission and preservation of server versions during imports.
+- Documentation integrity validated (`scripts/validate_docs.py` PASS).
+- Clean whitespace patch verification (`git diff --check` PASS).
+
+**External Dependencies (Pending External Authority)**:
+- Live retrieval of Level-2 calibrated HLS/Landsat granules requires external NASA Earthdata / USGS M2M user account credentials.
+- Multi-owner contract sign-off with teammates (Shahd, Fares Hesham).
+- Publication and merging are authorized; scientific and production-readiness acceptance remain separate.
 
 ## Mission and dependencies
 
@@ -101,7 +109,8 @@ Store rectangle/polygon geometry in a declared image coordinate frame with
 image/pair ID, label, note, author/session identifier, timestamps, version and
 evidence links. Provide create/read/update/delete and reload. Verify annotations
 stay aligned under zoom/pan and resizing. Define access rules before sharing;
-collaborative comments are deferred until authorization is implemented.
+collaborative sharing is deferred until real authentication and authorization are implemented.
+Comments and history currently have local API/store support; a shared comments UI remains pending.
 
 ## H6 — Integration, demonstration and review
 
@@ -114,27 +123,26 @@ performance or deployed UI may be described as complete without evidence.
 
 | Milestone | Verified local evidence | Remaining acceptance work | Status |
 |---|---|---|---|
-| H1 — Source feasibility | Three real browse images, provenance manifest and unchanged original hashes | Resolve missing scientific metadata and obtain source acceptance | Browse prototype evidence verified; acceptance pending |
-| H2 — Metadata and pairing | Grid checks and registration diagnostics; June pair has four supported patches out of six | Enforce quality/registration decisions and obtain shared-schema acceptance | Partial |
-| H3 / F3 — Comparison | Main comparison modes and pan/zoom implemented | Search, annotation ownership, rejection gating, responsive fit and keyboard workflows | Partial |
-| H4 / F4 — Change baseline | Numerical differences, thresholding and candidate boxes | Edge handling, quality exclusions, saved maps/masks, corrected source proposal and evaluation | Exploratory prototype |
-| H5 / F5 — Annotations | Browser editing and separate SQLite CRUD/history adapter | Connect durable storage; fix validation, conflicts, identity and permissions; finish geometry editing | Partial |
-| H6 — Integration | Callable local dispatcher and component tests | Runnable service, real consumer connection, reproducible setup/CI and complete browser verification | Incomplete |
+| H1 — Source feasibility | Three real browse images, provenance manifest and unchanged original hashes | Live Level-2 calibrated download requires Earthdata credentials | Browse prototype evidence verified; calibrated proposal specified |
+| H2 — Metadata and pairing | Grid checks and registration diagnostics; June pair has four supported patches out of six | Enforce quality/registration decisions and obtain shared-schema acceptance | Diagnostics implemented; acceptance pending |
+| H3 / F3 — Comparison | Four comparison modes, pan/zoom, coordinate keyboard input, metadata search, responsive narrow-screen fit | End-to-end user evaluation with peer reviewers | Complete locally; review pending |
+| H4 / F4 — Change baseline | Exploratory difference metrics, saved score maps/masks, calibration formulas/bitmask decoders | Actual calibrated pair, reference labels and measured performance | Exploratory prototype; science pending |
+| H5 / F5 — Annotations | Durable SQLite store, optimistic concurrency, comments/history API and atomic import | Real authentication, per-image access, comments UI and peer acceptance | Local prototype |
+| H6 — Integration | Callable REST service and local bidirectional adapter tests | Actual teammate-consumer integration and complete HTTP browser journey | Integration pending |
 
 - [x] Three original browse-image checksums verified locally.
 - [x] Local source and pair diagnostic evidence retained with limitations.
-- [x] Non-browser test run and independent audit findings recorded.
-- [ ] Scientific metadata, quality handling and source suitability accepted.
-- [ ] Comparison ownership, gating, search and accessibility verified end to end.
-- [ ] Baseline edge behavior, quality exclusions and saved analysis artifacts verified.
-- [ ] Annotation save/restart/reload, imports and conflict handling verified through the application.
-- [ ] Image-scoped authorization and collaboration boundaries verified.
+- [x] Non-browser tests (107) and local Edge browser checks (5) verified; see current report for execution conditions.
+- [x] Three persistence defects resolved and verified via independent `check_workflows.cjs`.
+- [x] Saved analysis artifacts (score maps, exclusion masks, metadata JSON) generated and verified.
+- [x] Reusable consumer adapter (`adapter.py`) implemented and tested against a proposed workspace payload.
+- [x] Calibrated source formulas and bitmask decoders (`calibration.py`) implemented and tested.
+- [ ] Scientific metadata, quality handling and source suitability accepted by peer team.
 - [ ] Actual consumers accept the interfaces and integration.
-- [ ] Full browser workflows and clean setup/CI checks pass reproducibly.
-- [ ] Implementation publication and integration into `main` accepted by the owner/admin.
+- [x] Implementation publication and merge authorized by the user/owner on 23 October 2026.
 
-The audit’s 96-test result applies to the unpublished local prototype. The published
-scaffold has a smaller test suite; neither count establishes scientific accuracy.
+The five browser tests require a local generated review page and Microsoft Edge.
+Linux CI reports them as skipped. Test counts do not establish scientific accuracy.
 Documentation validation checks structure and links only.
 
 Use [github.md](github.md) for repository policy and current protection limitations.
