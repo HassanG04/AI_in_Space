@@ -1,85 +1,155 @@
-# HG-01 — Imagery source investigation
+# HG-01 — Nile Delta imagery source investigation
 
-**Status: NOT TESTED — preparation only**
+**Status: UNDER REVIEW — three real images and initial pair diagnostics; H1 acceptance pending**
 
-**Owner / branch:** Hassan Gebril / `hassan-gebril`
+**Owner / branch:** Hassan Gebril / `hassan-gebril`; F3, F4, F5.
 
-**Features:** F3, F4, F5; [owner plan](../../Hassan.md)
+**Retrieved and inspected:** 21 October 2026. Code/evidence publication authorized on 23 October; original images remain local.
 
-**Prepared:** 21 October 2026; no source acceptance or scientific result claimed.
+## Source and scope
 
-## First objective
+NASA Global Imagery Browse Services (GIBS), layer
+`MODIS_Terra_CorrectedReflectance_TrueColor`, Terra/MODIS daily true-colour
+visualizations. This sample covers Egypt's Nile Delta, Cairo and adjacent coast.
+It supports an initial F3 comparison and F5 annotation prototype. It is not a
+calibrated reflectance dataset or evidence of physical change for F4.
 
-Retrieve three small, real records, including two dates covering the same area.
-Preserve their metadata and prove comparison suitability before building H3–H5.
-Use [HG-01's acceptance criteria](../../docs/issues/HG-01-imagery-sources.md) and
-the [full evidence template](../../docs/templates/source-investigation.md).
+References checked: [service and date parameters](https://nasa-gibs.github.io/gibs-api-docs/access-basics/),
+[visualization products](https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/),
+[best-available selection and resampling](https://nasa-gibs.github.io/gibs-api-docs/access-advanced-topics/),
+and [data-use guidance](https://nasa-gibs.github.io/gibs-api-docs/).
+The public endpoints used required no credentials. Attribute the imagery to
+NASA GIBS / ESDIS, with the Terra/MODIS layer, requested date and source link.
+The service promotes open sharing; a product-specific license identifier was
+not returned by the downloaded metadata and remains unknown.
 
-## Initial candidate and decision boundary
+## Actual retrieval evidence
 
-Start by assessing NASA Global Imagery Browse Services (GIBS). Its
-[official access guide](https://nasa-gibs.github.io/gibs-api-docs/access-basics/)
-documents public WMTS/WMS services, projection-specific grids and dated imagery.
-This makes it a candidate for a small visual-comparison prototype. GIBS serves
-visualizations; a displayed date is not automatically a precise acquisition time,
-and a common tile grid does not establish scientifically comparable observations.
+All requests used WMS **1.1.1**, `EPSG:4326`, bounds **29°E, 29°N, 33°E, 32°N**
+(west, south, east, north), and **1200 × 900** PNG pixels. Explicit date
+parameters were checked against the downloaded layer's declared daily intervals.
+The grid step is 1/300 degree on both axes; this is the requested output grid,
+not a measured native sensor resolution.
 
-**Pending decision:** use GIBS only if product metadata can substantiate the
-required footprint, time semantics and limitations. Otherwise investigate the
-underlying science archive. Do not accept rendered RGB tiles as calibrated
-measurements or use them to claim physical change. No exact record IDs, dates,
-retrieval endpoints or access terms have yet been validated for this task.
+| Visualization date | Bytes | Visual inspection |
+|---|---:|---|
+| 2024-06-01 | 1,579,639 | Delta/coast visible; strong brightness/glint differences over water |
+| 2024-06-15 | 1,416,710 | Clearer land detail; some cloud offshore in the northeast |
+| 2024-07-01 | 1,723,640 | Cloud across northern areas, softer detail/striping, black southeast edge |
 
-## Bounded first session
+Each file passed PNG verification, full decoding, dimensions and nonblank checks.
+All have RGBA pixels with no fully transparent pixels. The July black edge is
+opaque: transparency is not a reliable missing-data mask for this sample.
+Cloud fractions and the physical cause of the black edge have not been measured.
 
-1. Inspect the selected service's capabilities and one product's documentation.
-   Choose one layer/instrument, declared projection and grid. Record product
-   version and citation/access terms before asset retrieval.
-2. Choose a small area and two supported historical dates; add a third record
-   for a different date or quality condition. Derive bounds from metadata.
-3. Use at most 20 total HTTP requests and 50 MiB total response bodies, including
-   metadata. Limit each response to 10 MiB, each request to 30 seconds, concurrency
-   to one, and retries to two within the total request limit. Stop if a limit is
-   reached; do not expand coverage automatically. These are proposed work limits,
-   not measured source costs.
-4. Write original bytes and response metadata to ignored
-   `data/raw/imagery/hg-01/`. Store request parameters and UTC retrieval time;
-   exclude credentials, cookies and signed URL secrets. Commit only a small
-   manifest, dictionary, retrieval code and this report.
-5. Decode each image, compute SHA-256, inspect blank/cloud/no-data areas, and
-   verify content type, dimensions and metadata. Preserve originals unchanged.
-6. Evaluate pair compatibility and record a scoped accept/reject decision. Ask
-   Fares Hesham to review shared metadata and Shahd to review consumer warnings.
+Image bytes total **4,719,989 (4.50 MiB)**. Including capabilities, product-metadata
+response, invalid-layer response and alternate WMTS capabilities:
+**7 HTTP requests, 12,331,593 bytes (11.76 MiB)**, about **19.56 seconds** of measured
+request time. No retries were needed. The WMTS response added 5,322,808 bytes.
+Limits: 20 requests, 50 MiB total, 10 MiB per response, 30-second network timeout,
+one request at a time. Reruns verified cached hashes and made no new requests.
 
-## Manifest fields to populate from evidence
+The [manifest](imagery-manifest.json) contains full URLs, original HTTP metadata,
+SHA-256 checksums, UTC retrieval times and source-field mappings. Raw originals,
+capabilities, extracted layer XML and response sidecars are stored locally under
+`data/raw/imagery/hg-01/`, which Git ignores. Source files are never overwritten
+by the downloader; a changed cached checksum causes a stop.
 
-Follow the proposed [shared source asset contract](../../pipeline.md). These
-notes do not change that contract; retain provider-specific fields in
-`source_metadata_json` and unknown values explicitly as null/unknown.
+## Reproduction
 
-| Evidence | Required content |
+From the owner checkout, with Python 3.12:
+
+```text
+python -m venv .venv
+# Activate .venv for your shell, then:
+python -m pip install -r requirements-imagery.txt
+python scripts/download_hassan_imagery.py --negative-check --wmts-metadata
+python scripts/validate_hassan_pairs.py
+python -m unittest discover -s tests -v
+python scripts/validate_docs.py
+```
+
+The tested environment was Python 3.12.14 / Pillow 12.3.0 / NumPy 2.3.5. The download
+step needs Pillow; offline pair diagnostics also use NumPy. The downloader supports
+`--metadata-only`, `--wmts-metadata` and `--output PATH`. Use a new output folder only for a deliberate
+new snapshot; the persistent request ledger enforces each snapshot's budget.
+The `best` endpoint can change its underlying version over time, so a future
+fresh download is not guaranteed to have the same bytes. Retain this snapshot.
+
+## Dictionary and unresolved metadata
+
+| Manifest field | Meaning and limits |
 |---|---|
-| Identity | `asset_id`, `source_id`, `source_record_id`, product/version, mission/instrument |
-| Time | Observation value and original time system/precision; retrieval time separately |
-| Spatial | Target, footprint/bounds with CRS, grid, resolution and pixel dimensions |
-| Provenance | Source URL, exact request/filter parameters, original metadata path, terms |
-| Bytes | Format/content type, byte size, SHA-256, local raw path, HTTP outcome |
-| Pair | Two parent asset IDs, overlap evidence, alignment/processing compatibility, caveats |
+| `asset_id` / `source_record_id` | Client-composed request identity; not a NASA science-granule ID |
+| `visualization_date` | Requested daily visualization label, checked against supported intervals |
+| `observation_time_utc` | Null: exact acquisition timestamp not provided; do not invent midnight |
+| `spatial_footprint` | Requested bounding box, CRS and explicit longitude/latitude order |
+| `pixel_grid_degrees` | Requested output spacing in degrees, not native sensor metres |
+| `mission` / `instrument` | Terra / MODIS, identified by the selected NASA layer |
+| `content_format`, `byte_size`, `raw_sha256` | Observed output format, received bytes and original-byte checksum |
+| `retrieved_at_utc` | Local retrieval time, distinct from observation date |
+| `source_metadata_json` | Original layer identifier/time extent, capabilities hash and HTTP evidence |
+| `processing_level` | Null: no verified level from the source response |
+| `dataset_version` | Captured GIBS best-available visualization; underlying product version unresolved |
+| `inspection` | Decoding, dimensions, opacity/black-pixel diagnostics; no scientific cloud mask |
 
-## Evidence and tests still outstanding
+The capabilities document advertised a product `GetMetadata` URL. Its actual
+response was **HTTP 200 with a 951-byte HTML directory listing**, not the promised
+XML metadata. It was preserved and rejected as product metadata. The helper
+does not fill missing acquisition times, quality flags or processing levels
+from guesses. No cloud-quality mask or underlying granule metadata was retrieved.
 
-- [ ] Three real records retrieved, decoded and checksummed; actual IDs recorded.
-- [ ] Two distinct observation dates and common-area evidence established.
-- [ ] Processing, registration, clouds, illumination and resolution assessed.
-- [ ] Data dictionary filled from actual source metadata; unknowns identified.
-- [ ] Missing/unsupported date and unavailable-record behavior observed.
-- [ ] Corrupt bytes, wrong content type, size cap and missing fields tested locally
-  with clearly labeled synthetic fixtures; originals remain unchanged.
-- [ ] Incompatible pair rejected with a recorded reason.
-- [ ] Reproducible bounded retrieval command and measured cost recorded.
-- [ ] Suitability decision reviewed; scope limits visible to downstream users.
+An additional [WMTS capabilities request](https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml)
+returned usable **service** metadata. Its exact matching layer declares a `250m`
+tile matrix set, JPEG tiles and daily date intervals. This does not establish
+250-metre spacing for our requested WMS PNGs. Those remain 1/300 degree per pixel.
+The matching layer supplies no granule IDs, acquisition times, science processing
+level or product-version field. Its original response and extracted layer are
+preserved as `wmts-capabilities.xml` and `wmts-layer.json`. Missing science fields
+remain null/unresolved. NASA's [service documentation](https://nasa-gibs.github.io/gibs-api-docs/access-advanced-topics/)
+explains that WMS output is assembled from tiles and that best-available layers
+abstract underlying versions and latencies.
 
-**Observed results:** official documentation read; no imagery download, decoding,
-pair validation, scientific test or source acceptance has occurred. Repository
-CI checks documentation and maintenance tooling only. The proposed 22 October
-source gate remains pending evidence.
+## Pair suitability and limitations
+
+Proposed first visual pair: **1 June and 15 June 2024**. Both use the same layer,
+CRS, extent and pixel grid, giving **100% overlap of the requested rectangles**.
+Visual inspection shows common coastline, delta and lake landmarks. This makes
+them useful for testing synchronized browsing and image-coordinate annotations.
+
+The [initial registration diagnostic](pair-validation.md) now measures the June
+pair's integer translation: [0, 0] output pixels, with four of six sampled patches
+meeting explicitly provisional edge-matching thresholds. The two eastern patches
+remain weak. This is not subpixel or geolocation accuracy, nor proof of physical
+change. The dates show different illumination/glint and atmospheric appearance.
+July is retained as a poorer-quality example for warnings/rejection tests. No
+change mask, scientific accuracy score or model has been produced. Reference
+change labels are absent.
+
+Before full H1/H2 acceptance: resolve product version and time semantics, identify
+underlying granules/quality information where needed, review registration limits, and
+obtain review of the proposed shared metadata mapping. If GIBS cannot support
+the scientific requirement, use its imagery for browsing and assess a separate
+calibrated science source for F4.
+
+## Tests and decision
+
+- Live invalid-layer request: HTTP 200 with OGC XML error; rejected as an image.
+- Advertised metadata endpoint: HTTP 200 HTML; rejected as ISO product metadata.
+- Cached rerun: all original hashes verified; no duplicate downloads.
+- Synthetic tests cover corrupt images, wrong MIME type/dimensions, blank images,
+  unsupported dates, missing fields, tampered originals and request/byte limits.
+- Decoder tests require `requirements-imagery.txt`; they explicitly skip if Pillow
+  is absent. All decoder tests were run locally for this sample.
+- Full local unit suite: **57 tests passed**, including known-shift and pair
+  rejection fixtures. Documentation links/structure passed.
+- Live rate-limit and timeout errors were not provoked. Cloud masks and scientific
+  performance were not tested. Integer registration diagnostics are described in
+  the [pair report](pair-validation.md).
+
+**Decision:** retain all three original images for local prototype development.
+H1 remains under review; no source acceptance or external reviewer approval is
+claimed. Next work: review the proposed pair metadata contract and implement
+visual comparison within the agreed application stack; select a calibrated
+science source with quality information before interpreting F4 change results.
+Publication is deferred until the user says the task is finished.

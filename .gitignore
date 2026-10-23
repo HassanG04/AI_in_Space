@@ -9,4 +9,57 @@
 .azure/
 .aws/
 .codex/
+
+<<<<<<< HEAD
 .agents/
+
+# Local assistant instructions and handoffs are not project deliverables.
+/local-handoffs/
+**/antigravity-prompt*.md
+**/anti-gravity-prompt*.md
+**/antigravity-handoff*.md
+**/anti-gravity-handoff*.md
+**/codex-prompt*.md
+**/codex-handoff*.md
+
+# Python, editors and generated output
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+build/
+tmp/
+output/
+
+# Local science assets: commit manifests and retrieval instructions instead.
+/data/downloads/
+/data/processed/
+*.db
+*.sqlite
+*.sqlite3
+/bronze/
+/silver/
+/gold/
+/models/
+/mlruns/
+*.fits
+*.fits.gz
+*.h5
+*.hdf5
+*.parquet
+*.pt
+*.pth
+*.onnx
+
+# Zeina: keep raw downloaded light curves local.
+>>>>>>> 59a6206692316d67f158689d98abd9d87f11e94e
