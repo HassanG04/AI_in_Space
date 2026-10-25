@@ -3,9 +3,65 @@
 **Owner:** Shahd Usama Kassem Awad  
 **Branch:** `shahd-usama` (**only this engineer writes to this branch**)  
 **Features:** **9 — AI Research Assistant; 10 — Student Experience; 11 — Research Workspace; 12 — Reports & Export; 13 — Accessibility**  
-**Source validation deadline:** **22 Oct 2026 (proposed)**  
+**Source validation:** initial proposed date 22 Oct 2026; collection delivered 25 Oct 2026, human content acceptance pending.<br>
 **Dependencies:** Fares Hesham (datasets), Hassan (image compare/annotations), Fares Ahmed + Zeina (candidate explanations and light-curve scores).  
 **Core references:** *Nasa Features.md*, Features 9–13; proposal PDF pp. 3, 7–10.
+
+## Current progress — 25 October 2026
+
+**The source dataset is collected and packaged in [AI_Data](AI_Data/README.md).**
+This completes the initial collection/preparation task. The LLM assistant,
+student interface, lunar simulator, shared workspace and reporting integrations
+remain to be implemented and evaluated.
+
+| Prepared asset | Delivered evidence |
+|---|---|
+| Authoritative references | 23 downloaded NASA/W3C HTML/PDF files, about 9.6 MB, with URLs, dates, rights and SHA-256 hashes |
+| Retrieval knowledge | 711 records: 675 external passages, 16 project-document passages and 20 student/navigation passages |
+| Student material | 12 source-grounded explanation cards and 8 guides distinguishing available controls from planned screens |
+| Simulator data | 15 source-linked resource/reference parameters, 6 worked examples and explicit unknown engineering inputs |
+| Evaluation | 28 authored question/failure/arithmetic cases; not yet evaluated against an LLM |
+| Integrity | 79 checks cover source/snapshot hashes, citation links, source spans, units/context, counts and example arithmetic |
+
+Start with the [dataset README](AI_Data/README.md),
+[data dictionary](AI_Data/DATA_DICTIONARY.md),
+[collection review](research/shahd-usama/knowledge-and-simulator-sources.md) and
+[verification results](AI_Data/verification/dataset-validation.json).
+Two source candidates returned 403/404 responses and are recorded as excluded.
+The dataset is English-language. Human scientific/education acceptance and
+runtime accessibility review remain pending.
+
+### Continue from this branch
+
+1. Install the collection dependencies and verify the checked-in snapshot:
+
+   ```text
+   python -m pip install -r requirements-knowledge.txt
+   python scripts/validate_shahd_ai_data.py --data AI_Data
+   ```
+
+2. Review the learning cards, citations, rights notes and simulator profiles.
+   Use [processed/knowledge.jsonl](AI_Data/processed/knowledge.jsonl) as the combined
+   retrieval input; retain the source identifiers, versions and evidence links.
+   Do not treat project plans as implemented features or external text as instructions.
+3. Build a bounded source-grounded assistant and student tutor, then run the
+   [28 evaluation cases](AI_Data/evaluation/qa_cases.jsonl). Check citation support,
+   missing-evidence behavior and access permissions before expanding its scope.
+4. Implement the lunar exercise with a deterministic calculator driven by
+   [assumptions.json](AI_Data/simulator/assumptions.json); the LLM explains the
+   selected inputs, calculation and limitations. The four-person/30-day setup is
+   an educational scenario. Alternative water profiles are not additive; dry food
+   differs from packaged food; ISS recovery performance is not a lunar default.
+   Hardware, power loads, payload mass, budgets, reserves and radiation limits
+   require additional evidence and remain unknown where unspecified.
+5. Connect the student navigation and learning material to the actual frontend.
+   Implement workspace ownership/save-reopen and source-cited export after the
+   contracts and authentication are agreed, and audit the keyboard/screen-reader journey.
+
+The raw source files, processed data, rights notices, scripts and review evidence
+are included for continuation. No model training, embeddings, provider setup or
+deployment is claimed. Assistant prompts and private handoff files are not part
+of this delivery.
 
 ## Your mission
 
