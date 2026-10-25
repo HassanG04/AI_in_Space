@@ -9,6 +9,7 @@
 .azure/
 .aws/
 .codex/
+
 .agents/
 
 # Local assistant instructions and handoffs are not project deliverables.
@@ -40,7 +41,6 @@ tmp/
 output/
 
 # Local science assets: commit manifests and retrieval instructions instead.
-/data/raw/
 /data/downloads/
 /data/processed/
 *.db
@@ -56,6 +56,15 @@ output/
 *.h5
 *.hdf5
 *.parquet
+# Reviewed initial light-curve sample and its supporting tables.
+!/data/lightcurves_raw/Kepler_*.parquet
+!/data/lightcurves_raw_manifest.parquet
+!/data/koi_signals.parquet
+!/data/labels.parquet
+!/data/raw/koi.parquet
+!/data/raw/tce.parquet
+!/data/raw/toi.parquet
 *.pt
 *.pth
 *.onnx
+
