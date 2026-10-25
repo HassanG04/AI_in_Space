@@ -52,7 +52,7 @@ one request at a time. Reruns verified cached hashes and made no new requests.
 The [manifest](imagery-manifest.json) contains full URLs, original HTTP metadata,
 SHA-256 checksums, UTC retrieval times and source-field mappings. Raw originals,
 capabilities, extracted layer XML and response sidecars are stored locally under
-`data/raw/imagery/hg-01/`, which Git ignores. Source files are never overwritten
+`data/Imagery_Data/raw/hg-01/`, which Git ignores. Source files are never overwritten
 by the downloader; a changed cached checksum causes a stop.
 
 ## Reproduction

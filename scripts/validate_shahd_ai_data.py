@@ -91,7 +91,7 @@ def main():
         'not_evaluated':['LLM answer quality','complete science review of every passage','current mission engineering requirements',
             'runtime UI accessibility','real simulator or shared workspace implementation','fine tuning or embeddings']}
     (data/'verification').mkdir(exist_ok=True)
-    (data/'verification/dataset-validation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    (data/'verification/dataset-validation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     print(f"Dataset integrity checks: {report['passed']} passed, {report['failed']} failed")
     for item in checks:
         if not item['passed']:

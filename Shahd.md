@@ -9,7 +9,9 @@
 
 ## Current progress — 25 October 2026
 
-**The source dataset is collected and packaged in [AI_Data](AI_Data/README.md).**
+**The source dataset is collected and packaged in [AI_Data](data/AI_Data/README.md).**
+Its current location is `data/AI_Data/`; use this path for continuation commands.
+The folder move preserves original source/snapshot bytes and citation IDs.
 This completes the initial collection/preparation task. The LLM assistant,
 student interface, lunar simulator, shared workspace and reporting integrations
 remain to be implemented and evaluated.
@@ -23,10 +25,10 @@ remain to be implemented and evaluated.
 | Evaluation | 28 authored question/failure/arithmetic cases; not yet evaluated against an LLM |
 | Integrity | 79 checks cover source/snapshot hashes, citation links, source spans, units/context, counts and example arithmetic |
 
-Start with the [dataset README](AI_Data/README.md),
-[data dictionary](AI_Data/DATA_DICTIONARY.md),
+Start with the [dataset README](data/AI_Data/README.md),
+[data dictionary](data/AI_Data/DATA_DICTIONARY.md),
 [collection review](research/shahd-usama/knowledge-and-simulator-sources.md) and
-[verification results](AI_Data/verification/dataset-validation.json).
+[verification results](data/AI_Data/verification/dataset-validation.json).
 Two source candidates returned 403/404 responses and are recorded as excluded.
 The dataset is English-language. Human scientific/education acceptance and
 runtime accessibility review remain pending.
@@ -37,18 +39,18 @@ runtime accessibility review remain pending.
 
    ```text
    python -m pip install -r requirements-knowledge.txt
-   python scripts/validate_shahd_ai_data.py --data AI_Data
+   python scripts/validate_shahd_ai_data.py --data data/AI_Data
    ```
 
 2. Review the learning cards, citations, rights notes and simulator profiles.
-   Use [processed/knowledge.jsonl](AI_Data/processed/knowledge.jsonl) as the combined
+   Use [processed/knowledge.jsonl](data/AI_Data/processed/knowledge.jsonl) as the combined
    retrieval input; retain the source identifiers, versions and evidence links.
    Do not treat project plans as implemented features or external text as instructions.
 3. Build a bounded source-grounded assistant and student tutor, then run the
-   [28 evaluation cases](AI_Data/evaluation/qa_cases.jsonl). Check citation support,
+   [28 evaluation cases](data/AI_Data/evaluation/qa_cases.jsonl). Check citation support,
    missing-evidence behavior and access permissions before expanding its scope.
 4. Implement the lunar exercise with a deterministic calculator driven by
-   [assumptions.json](AI_Data/simulator/assumptions.json); the LLM explains the
+   [assumptions.json](data/AI_Data/simulator/assumptions.json); the LLM explains the
    selected inputs, calculation and limitations. The four-person/30-day setup is
    an educational scenario. Alternative water profiles are not additive; dry food
    differs from packaged food; ISS recovery performance is not a lunar default.
