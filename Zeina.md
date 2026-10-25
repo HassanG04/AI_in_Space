@@ -9,6 +9,16 @@
 
 ## Your mission
 
+**Collection update — 25 October 2026:** the shared initial sample contains 200
+Kepler curves (12,080,728 rows), source catalog tables, signal labels and a
+coverage manifest in [data/Light_Curve_Data](data/Light_Curve_Data/README.md).
+Use `python scripts/validate_project_data.py` before processing. Run
+`lightExtract.ipynb` from the repository root if intentionally collecting more.
+Six TESS examples remain notebook evidence with no shared curve files.
+Next: source/header lineage and acknowledgements, mission/label policy, explicit
+mixed-label handling and candidate/star join review before cleaning and model splits.
+See the [collection audit](research/team-data-audit-2026-10-25.md).
+
 Source real Kepler/TESS **light-curve time series**, distinguish planet-like transit patterns from instrumental/astrophysical false positives **using correctly interpreted labels**, train/evaluate a defensible model baseline, and deliver a scientifically qualified **candidate confidence output** to Fares Ahmed.
 
 ## W1 — Data feasibility & label integrity
