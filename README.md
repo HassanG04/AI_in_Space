@@ -5,7 +5,9 @@
 
 ![Status](https://img.shields.io/badge/status-planning%20%26%20source%20validation-2563eb) ![Project](https://img.shields.io/badge/project-academic%20MVP-64748b) ![Features](https://img.shields.io/badge/features-13-0f766e) ![Data](https://img.shields.io/badge/data-NASA%20%2F%20MAST-475569)
 
-**Project status (23 October 2026):** source research and local prototyping. Hassan's
+**Project status (25 October 2026):** initial samples collected across the team and
+organized under [data/](data/README.md). Read the [collection audit](research/team-data-audit-2026-10-25.md)
+for verified files and remaining source/science gaps. Hassan's
 imagery comparison, exploratory difference and annotation prototype has executable
 code and tests; see the [integration review](research/hassan-gebril/progress-2026-10-23.md).
 Scientific performance, actual shared-consumer integration and Azure deployment remain
@@ -15,11 +17,10 @@ unverified. The proposed architecture and timelines below are design targets.
 The repository has six branches, documentation checks and automatic owner-branch
 synchronization. See [current repository status](docs/setup/branch-sync.md) and
 the [original setup audit](docs/setup/repository-readiness.md).
-The [existing data folder](https://github.com/HassanG04/AI_in_Space/tree/main/data)
-contains `Kepler_OoI.csv`, `TESS_OoI.csv`, `K2_Planets.csv` and `data_links.docx`.
-These supplied samples still need source, units and suitability checks before use.
-Additional supplied catalogs and an archive are in [Fares Hesham/](Fares%20Hesham/);
-their presence does not establish source acceptance.
+The [data index](data/README.md) links `AI_Data`, `Exoplanet_Data`,
+`Light_Curve_Data`, `Imagery_Data`, `General_Data` and supplied references.
+Catalog variants are preserved separately. Actual files establish initial
+collection; they do not establish source acceptance, model quality or deployment.
 
 ## Why NVIP?
 
@@ -120,7 +121,15 @@ Both paths must reuse the core source registry, provenance model, Bronze/Silver/
 5. Create a source investigation record from [the research template](docs/templates/source-investigation.md) and put it under `research/<your-branch>/`. Validate real sample downloads and metadata rather than relying on a landing-page link.
 6. Commit evidence, tests and documentation to your own branch; open a **draft pull request** to `main` when ready for technical feedback.
 
-The local imagery prototype can be reproduced with Python 3.12:
+Verify the shared data first with Python 3.12:
+
+```text
+python -m pip install -r requirements-data.txt -r requirements-imagery.txt
+python scripts/validate_project_data.py
+python scripts/validate_shahd_ai_data.py --data data/AI_Data
+```
+
+The local imagery prototype can then be reproduced:
 
 ```text
 python -m pip install -r requirements-imagery.txt

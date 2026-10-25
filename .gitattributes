@@ -7,3 +7,12 @@
 *.yaml text eol=lf
 *.pdf binary
 *.docx binary
+
+# Keep collected evidence byte-for-byte identical to its recorded SHA-256.
+/data/** -text
+/data/AI_Data/raw/** -diff
+/data/AI_Data/project/source_snapshots/** -diff
+/data/Imagery_Data/raw/** -diff
+*.parquet binary
+*.png binary
+*.rar binary

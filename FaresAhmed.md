@@ -9,6 +9,13 @@
 
 ## Your mission
 
+**Collection update — 25 October 2026:** catalog inputs and historical profiles
+are in [data/Exoplanet_Data](data/Exoplanet_Data/README.md). Profiling scripts now
+use repository-relative defaults. Next: complete source/units/rights review and
+test mission-specific candidate/star joins against Zeina's shared sample. Keep
+catalog disposition, future model confidence and research priority distinct.
+See the [collection audit](research/team-data-audit-2026-10-25.md).
+
 Research and implement a **searchable Kepler/TESS candidate catalog** and a **transparent follow-up research-priority ranking**. The platform must allow researchers to choose a candidate, inspect its host-star and planet-like attributes, see where values came from, compare candidates, and understand why one candidate deserves further investigation.
 
 **Critical scientific distinction:** a candidate's confidence in being planet-like (owned by Zeina's ML lane) **is not** the same as research priority. Ranking must never be presented as planet confirmation or proven habitability.
