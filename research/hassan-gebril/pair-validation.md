@@ -15,7 +15,7 @@ python -m unittest discover -s tests -v
 python scripts/validate_docs.py
 ```
 
-The validator reads the cached `data/raw/imagery/hg-01/manifest.json` and verifies
+The validator reads the cached `data/Imagery_Data/raw/hg-01/manifest.json` and verifies
 every original's SHA-256, byte size, PNG format and dimensions. It makes no
 network requests, modifies no image bytes and applies no registration transform.
 It writes `output/hassan-imagery/review/index.html` and `pair-validation.json`.

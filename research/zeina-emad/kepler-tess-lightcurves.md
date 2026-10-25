@@ -3,7 +3,7 @@
 **Owner:** Zeina Emad
 **Branch:** `zeina-emad`
 **Feature:** 7 (Light Curve Analysis & Candidate Confidence Score), W1 data feasibility and label integrity
-**Last updated:** 23 Oct 2026
+**Last updated:** 25 Oct 2026
 **Scope:** extraction only (Bronze layer). No cleaning, detrending or modelling is done here.
 
 Items marked **TODO** were not verified yet. Everything else comes from outputs of `lightExtract.ipynb`.
@@ -92,7 +92,7 @@ def get_tess_raw(tic):
     return pd.concat(frames, ignore_index=True)
 ```
 
-Files are saved one per star as `data/lightcurves_raw/Kepler_<KIC>.parquet`. The loop skips stars that already exist and, on a failed read, clears that star's Lightkurve cache folder and retries (see section 8).
+Files are saved one per star as `data/Light_Curve_Data/kepler/Kepler_<KIC>.parquet`. The loop skips stars that already exist and, on a failed read, clears that star's Lightkurve cache folder and retries (see section 8).
 
 ---
 
@@ -177,7 +177,7 @@ Example used for the schema check: KIC 11446443 (15 quarters present: 0 to 7, 9 
 
 ## 6. Coverage of the 200 Kepler stars
 
-Source: `data/lightcurves_raw_manifest.parquet`. "Good" = `quality == 0` and flux not NaN.
+Source: `data/Light_Curve_Data/metadata/lightcurves_raw_manifest.parquet`. "Good" = `quality == 0` and flux not NaN.
 
 | Metric | Value |
 |---|---|
@@ -232,7 +232,7 @@ To be agreed with Fares Ahmed:
 - **TESS:** `toi` (signal) plus `tid` (TIC, star).
 - Always keep `mission` next to the ID, because KIC and TIC numbers are different ID systems.
 
-Signal-level labels are saved in `data/koi_signals.parquet` (`kepid`, `kepoi_name`, `koi_disposition`, `koi_pdisposition`, `koi_period`, `koi_depth`, `koi_duration`, `label`).
+Signal-level labels are saved in `data/Light_Curve_Data/metadata/koi_signals.parquet` (`kepid`, `kepoi_name`, `koi_disposition`, `koi_pdisposition`, `koi_period`, `koi_depth`, `koi_duration`, `label`).
 
 - **TODO:** test one real shared ID with Fares and record the result. Ambiguous joins must fail loudly, not silently pick one.
 
@@ -241,22 +241,29 @@ Signal-level labels are saved in `data/koi_signals.parquet` (`kepid`, `kepoi_nam
 ## 10. Licensing and size
 
 - NASA archive data is public. **TODO:** copy the exact acknowledgement text required by MAST and the NASA Exoplanet Archive into the project docs. The wording was not checked here.
-- **TODO:** measure and record the on-disk size of `data/lightcurves_raw/` (200 files), and estimate the size per 1,000 Kepler stars.
-- Data files are not committed to git (`data/` is ignored). Re-download with the commands in section 2.
+- The 200 Kepler files total **255,210,821 bytes**. A linear extrapolation is about 1.28 GB per 1,000 stars; this is an estimate and varies with observation coverage.
+- The branch now includes **200 Kepler Parquet files (255,210,821 bytes)**,
+  the coverage manifest, signal/label tables and three source catalog tables.
+  This is a bounded initial sample. Six TESS examples are recorded below but
+  their light-curve files are not in the branch. Original MAST FITS files and
+  their headers/checksums are not included; these Parquet files are extracted
+  representations with Lightkurve's default quality filtering.
 
 ---
 
 ## 11. Files produced
 
-Repository files: `lightExtract.ipynb` (extraction notebook), `requirements.txt`, `.gitignore` (ignores `data/`), and this file.
+Repository files: `lightExtract.ipynb` (extraction notebook), `requirements.txt`,
+`.gitignore`, this file, and the initial Kepler dataset below. Generic future
+Parquet/FITS downloads remain ignored; the reviewed sample has narrow exceptions.
 
 ```
-data/
-  raw/koi.parquet, tce.parquet, toi.parquet
-  labels.parquet                     # star_id, mission, label, source (signal-level rows)
-  koi_signals.parquet                # signal-level Kepler labels keyed by kepoi_name
-  lightcurves_raw/Kepler_<KIC>.parquet
-  lightcurves_raw_manifest.parquet   # per-star coverage + mixed_labels flag
+data/Light_Curve_Data/
+  catalogs/koi.parquet, tce.parquet, toi.parquet
+  metadata/labels.parquet                    # signal-level rows
+  metadata/koi_signals.parquet               # keyed by kepoi_name + kepid
+  metadata/lightcurves_raw_manifest.parquet  # per-star coverage + mixed_labels
+  kepler/Kepler_<KIC>.parquet
 ```
 
 ## 12. Open items

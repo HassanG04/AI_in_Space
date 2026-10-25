@@ -9,6 +9,14 @@
 
 ## Your mission
 
+**Collection update — 25 October 2026:** supplied space-weather and near-Earth
+object samples are in [data/General_Data](data/General_Data/README.md); the distinct
+catalog exports and archive are in [data/Exoplanet_Data](data/Exoplanet_Data/README.md).
+Actual files are available; source acceptance is pending. Next: publish source
+URLs/dates/rights, units and dictionaries, inspect nested NeoWs records/archive,
+agree common identifiers, then implement deterministic preparation with provenance.
+See the [collection audit](research/team-data-audit-2026-10-25.md).
+
 Let users discover selected NASA datasets, understand what each dataset contains and how trustworthy/complete it is, prepare it reproducibly and produce meaningful default visualizations. Your lane also supplies the *common data-contract foundation* for imagery, candidates, and light curves without overwriting their domain-specific science rules.
 
 ## W1 — Source research and schema feasibility

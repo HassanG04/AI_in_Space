@@ -15,6 +15,14 @@ approved issue or claim that proposed infrastructure already exists.
 
 ## Current progress — 23 October 2026
 
+**Data organization update — 25 October 2026:** the three original browse images
+and their source responses are now shared in
+[data/Imagery_Data](data/Imagery_Data/README.md), with original hashes preserved.
+Download, validation, viewer and local-database paths follow that layout.
+Next: scientific source acceptance/calibrated data and shared consumer contracts;
+the exploratory prototype's existing limits remain. See the
+[team collection audit](research/team-data-audit-2026-10-25.md).
+
 Work on `hassan-gebril` under [HG-01](docs/issues/HG-01-imagery-sources.md).
 The [current integration report](research/hassan-gebril/progress-2026-10-23.md)
 records the current evidence and remaining work. The [22 October audit](research/hassan-gebril/progress-2026-10-22.md)
