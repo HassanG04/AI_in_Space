@@ -29,7 +29,7 @@ from nvip_imagery.persistence import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-DEFAULT_DB_PATH = REPO_ROOT / "data" / "processed" / "imagery" / "annotations.db"
+DEFAULT_DB_PATH = REPO_ROOT / "data" / "Imagery_Data" / "local" / "annotations.db"
 
 
 class ImageryService:

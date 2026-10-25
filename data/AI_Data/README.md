@@ -100,16 +100,16 @@ published snapshot. This does not make network requests or rebuild the corpus:
 
 ```powershell
 python -m pip install -r requirements-knowledge.txt
-python scripts/validate_shahd_ai_data.py --data AI_Data
+python scripts/validate_shahd_ai_data.py --data data/AI_Data
 ```
 
 To rebuild the external passages from their verified local snapshots and prepare
 updated project guidance, run:
 
 ```text
-python scripts/collect_shahd_ai_data.py --output AI_Data --offline
-python scripts/prepare_shahd_curated_data.py --data AI_Data
-python scripts/validate_shahd_ai_data.py --data AI_Data
+python scripts/collect_shahd_ai_data.py --output data/AI_Data --offline
+python scripts/prepare_shahd_curated_data.py --data data/AI_Data
+python scripts/validate_shahd_ai_data.py --data data/AI_Data
 ```
 
 The published project-document passages cite the original collection revision

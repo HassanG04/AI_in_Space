@@ -38,7 +38,7 @@ redistribution, logo-use, endorsement or flight-certification claim is made.
 ## 2. Actual retrieval evidence
 
 The original local collection is now packaged in the repository's
-[AI_Data](../../AI_Data/README.md) directory for continuation on `shahd-usama`.
+[AI_Data](../../data/AI_Data/README.md) directory for continuation on `shahd-usama`.
 
 It contains original HTML/PDF bytes, `source_manifest.json`, response-header
 metadata, UTC retrieval times, exact URLs, file sizes and SHA-256 hashes. Raw
@@ -64,7 +64,7 @@ it does not recursively crawl or fetch referenced media.
 The external corpus contains **675** passage records; local project documentation
 adds **16** and source-grounded student/navigation material adds **20**, giving
 **711** combined knowledge records. The dictionary is retained as
-[AI_Data/DATA_DICTIONARY.md](../../AI_Data/DATA_DICTIONARY.md).
+[AI_Data/DATA_DICTIONARY.md](../../data/AI_Data/DATA_DICTIONARY.md).
 
 Every external passage has a document ID, source URL, title, retrieval date,
 source version/snapshot, raw hash, locator, text checksum and word offsets. PDF
@@ -98,7 +98,7 @@ No assistant endpoint, embeddings, model training or shared UI was built in this
 
 ## 5. Simulator and learning gate
 
-`AI_Data/simulator/assumptions.json` holds **15** source-linked parameters and
+`data/AI_Data/simulator/assumptions.json` holds **15** source-linked parameters and
 **6** derived worked examples. BVAD PDF pages 72, 86 and 123, its explanatory
 following page, and water-brief page 4 were rendered and visually reviewed for the
 promoted numeric entries. Screenshots remain in the dataset's `verification/` folder.
@@ -134,7 +134,7 @@ From this branch, with Python 3.12:
 
 ```text
 python -m pip install -r requirements-knowledge.txt
-python scripts/validate_shahd_ai_data.py --data AI_Data
+python scripts/validate_shahd_ai_data.py --data data/AI_Data
 ```
 
 The published dataset is self-contained; validation does not require network
