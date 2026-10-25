@@ -286,7 +286,7 @@ are flagged because black pixels can bias the peak.</p><h2>Limits and interpreta
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", type=Path, default=ROOT / "data/raw/imagery/hg-01")
+    parser.add_argument("--raw", type=Path, default=ROOT / "data/Imagery_Data/raw/hg-01")
     parser.add_argument("--output", type=Path, default=ROOT / "output/hassan-imagery/review")
     args = parser.parse_args()
     raw, output = args.raw.resolve(), args.output.resolve()

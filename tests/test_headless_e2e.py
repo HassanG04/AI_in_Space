@@ -206,6 +206,11 @@ class HeadlessBrowserE2ETests(unittest.TestCase):
         badge_text = self.cdp.eval_js("document.getElementById('pair-status-badge').textContent")
         self.assertEqual(badge_text, "Candidate Prototype")
 
+        images_loaded = self.cdp.eval_js("""Array.from(document.querySelectorAll(
+          '.img-target-a, .img-target-b')).every(img =>
+          img.complete && img.naturalWidth === 1200 && img.naturalHeight === 900)""")
+        self.assertTrue(images_loaded, "Relocated source images must actually load")
+
         # Verify observation badge rendered on items
         badges = self.cdp.eval_js("Array.from(document.querySelectorAll('.annotation-item .badge')).map(b => b.textContent)")
         self.assertTrue(any("Image A" in b or "Pair" in b for b in badges))
