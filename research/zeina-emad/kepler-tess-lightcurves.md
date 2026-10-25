@@ -3,7 +3,7 @@
 **Owner:** Zeina Emad
 **Branch:** `zeina-emad`
 **Feature:** 7 (Light Curve Analysis & Candidate Confidence Score), W1 data feasibility and label integrity
-**Last updated:** 23 Oct 2026
+**Last updated:** 25 Oct 2026
 **Scope:** extraction only (Bronze layer). No cleaning, detrending or modelling is done here.
 
 Items marked **TODO** were not verified yet. Everything else comes from outputs of `lightExtract.ipynb`.
@@ -242,13 +242,20 @@ Signal-level labels are saved in `data/koi_signals.parquet` (`kepid`, `kepoi_nam
 
 - NASA archive data is public. **TODO:** copy the exact acknowledgement text required by MAST and the NASA Exoplanet Archive into the project docs. The wording was not checked here.
 - **TODO:** measure and record the on-disk size of `data/lightcurves_raw/` (200 files), and estimate the size per 1,000 Kepler stars.
-- Data files are not committed to git (`data/` is ignored). Re-download with the commands in section 2.
+- The branch now includes **200 Kepler Parquet files (255,210,821 bytes)**,
+  the coverage manifest, signal/label tables and three source catalog tables.
+  This is a bounded initial sample. Six TESS examples are recorded below but
+  their light-curve files are not in the branch. Original MAST FITS files and
+  their headers/checksums are not included; these Parquet files are extracted
+  representations with Lightkurve's default quality filtering.
 
 ---
 
 ## 11. Files produced
 
-Repository files: `lightExtract.ipynb` (extraction notebook), `requirements.txt`, `.gitignore` (ignores `data/`), and this file.
+Repository files: `lightExtract.ipynb` (extraction notebook), `requirements.txt`,
+`.gitignore`, this file, and the initial Kepler dataset below. Generic future
+Parquet/FITS downloads remain ignored; the reviewed sample has narrow exceptions.
 
 ```
 data/
