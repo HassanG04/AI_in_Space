@@ -1,0 +1,931 @@
+[
+  {
+    "id": "koi-Q001",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between orbital period (koi_period) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين الفترة المدارية (koi_period) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_period",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q002",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with orbital period (koi_period), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع الفترة المدارية (koi_period)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_period",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q003",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between transit depth (koi_depth) and signal-to-noise ratio (koi_model_snr) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين عمق العبور (koi_depth) ونسبة الإشارة للضوضاء (koi_model_snr) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_depth",
+      "koi_model_snr"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q004",
+    "dataset": "koi",
+    "question_en": "How does signal-to-noise ratio (koi_model_snr) change with transit depth (koi_depth), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نسبة الإشارة للضوضاء (koi_model_snr) مع عمق العبور (koi_depth)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_depth",
+      "koi_model_snr",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q005",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between host star temperature (koi_steff) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين درجة حرارة النجم (koi_steff) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_steff",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q006",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with host star temperature (koi_steff), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع درجة حرارة النجم (koi_steff)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_steff",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q007",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between transit duration (koi_duration) and orbital period (koi_period) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين مدة العبور (koi_duration) والفترة المدارية (koi_period) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_duration",
+      "koi_period"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q008",
+    "dataset": "koi",
+    "question_en": "How does orbital period (koi_period) change with transit duration (koi_duration), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير الفترة المدارية (koi_period) مع مدة العبور (koi_duration)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_duration",
+      "koi_period",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q009",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between equilibrium temperature (koi_teq) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين درجة الحرارة التوازنية (koi_teq) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_teq",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q010",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with equilibrium temperature (koi_teq), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع درجة الحرارة التوازنية (koi_teq)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_teq",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q011",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between insolation flux (koi_insol) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين الإشعاع الواصل للكوكب (koi_insol) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_insol",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q012",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with insolation flux (koi_insol), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع الإشعاع الواصل للكوكب (koi_insol)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_insol",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q013",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between impact parameter (koi_impact) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين معامل التصادم (koi_impact) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_impact",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q014",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with impact parameter (koi_impact), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع معامل التصادم (koi_impact)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_impact",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q015",
+    "dataset": "koi",
+    "question_en": "Is there a relationship between stellar radius (koi_srad) and planet radius (koi_prad) in the Kepler KOI cumulative table?",
+    "question_ar": "هل في علاقة بين نصف قطر النجم (koi_srad) ونصف قطر الكوكب (koi_prad) في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_srad",
+      "koi_prad"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q016",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) change with stellar radius (koi_srad), and does the pattern differ by koi_disposition?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (koi_prad) مع نصف قطر النجم (koi_srad)، وهل النمط بيختلف حسب koi_disposition؟",
+    "columns_needed": [
+      "koi_srad",
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q017",
+    "dataset": "koi",
+    "question_en": "What does the distribution of orbital period (koi_period) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع الفترة المدارية (koi_period) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_period"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q018",
+    "dataset": "koi",
+    "question_en": "Are there outliers in orbital period (koi_period), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في الفترة المدارية (koi_period)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_period"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q019",
+    "dataset": "koi",
+    "question_en": "What does the distribution of planet radius (koi_prad) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع نصف قطر الكوكب (koi_prad) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_prad"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q020",
+    "dataset": "koi",
+    "question_en": "Are there outliers in planet radius (koi_prad), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في نصف قطر الكوكب (koi_prad)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_prad"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q021",
+    "dataset": "koi",
+    "question_en": "What does the distribution of transit depth (koi_depth) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع عمق العبور (koi_depth) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_depth"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q022",
+    "dataset": "koi",
+    "question_en": "Are there outliers in transit depth (koi_depth), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في عمق العبور (koi_depth)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_depth"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q023",
+    "dataset": "koi",
+    "question_en": "What does the distribution of signal-to-noise ratio (koi_model_snr) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع نسبة الإشارة للضوضاء (koi_model_snr) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_model_snr"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q024",
+    "dataset": "koi",
+    "question_en": "Are there outliers in signal-to-noise ratio (koi_model_snr), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في نسبة الإشارة للضوضاء (koi_model_snr)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_model_snr"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q025",
+    "dataset": "koi",
+    "question_en": "What does the distribution of equilibrium temperature (koi_teq) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع درجة الحرارة التوازنية (koi_teq) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_teq"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q026",
+    "dataset": "koi",
+    "question_en": "Are there outliers in equilibrium temperature (koi_teq), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في درجة الحرارة التوازنية (koi_teq)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_teq"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q027",
+    "dataset": "koi",
+    "question_en": "What does the distribution of host star temperature (koi_steff) look like in the Kepler KOI cumulative table?",
+    "question_ar": "شكل توزيع درجة حرارة النجم (koi_steff) عامل إزاي في بيانات كبلر (KOI)؟",
+    "columns_needed": [
+      "koi_steff"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q028",
+    "dataset": "koi",
+    "question_en": "Are there outliers in host star temperature (koi_steff), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في درجة حرارة النجم (koi_steff)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "koi_steff"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q029",
+    "dataset": "koi",
+    "question_en": "How does orbital period (koi_period) differ between the groups of koi_disposition?",
+    "question_ar": "الفترة المدارية (koi_period) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_period",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q030",
+    "dataset": "koi",
+    "question_en": "How does planet radius (koi_prad) differ between the groups of koi_disposition?",
+    "question_ar": "نصف قطر الكوكب (koi_prad) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_prad",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q031",
+    "dataset": "koi",
+    "question_en": "How does transit depth (koi_depth) differ between the groups of koi_disposition?",
+    "question_ar": "عمق العبور (koi_depth) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_depth",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q032",
+    "dataset": "koi",
+    "question_en": "How does signal-to-noise ratio (koi_model_snr) differ between the groups of koi_disposition?",
+    "question_ar": "نسبة الإشارة للضوضاء (koi_model_snr) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_model_snr",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q033",
+    "dataset": "koi",
+    "question_en": "How does transit duration (koi_duration) differ between the groups of koi_disposition?",
+    "question_ar": "مدة العبور (koi_duration) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_duration",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q034",
+    "dataset": "koi",
+    "question_en": "How does disposition score (koi_score) differ between the groups of koi_disposition?",
+    "question_ar": "درجة التصنيف (koi_score) بيختلف إزاي بين مجموعات koi_disposition؟",
+    "columns_needed": [
+      "koi_score",
+      "koi_disposition"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "koi-Q035",
+    "dataset": "koi",
+    "question_en": "Can koi_disposition be predicted from koi_period, koi_depth, koi_prad, koi_model_snr, koi_fpflag_nt, koi_fpflag_ss, koi_fpflag_co, koi_fpflag_ec?",
+    "question_ar": "هل نقدر نتنبأ بـ koi_disposition من koi_period, koi_depth, koi_prad, koi_model_snr, koi_fpflag_nt, koi_fpflag_ss, koi_fpflag_co, koi_fpflag_ec؟",
+    "columns_needed": [
+      "koi_period",
+      "koi_depth",
+      "koi_prad",
+      "koi_model_snr",
+      "koi_fpflag_nt",
+      "koi_fpflag_ss",
+      "koi_fpflag_co",
+      "koi_fpflag_ec",
+      "koi_disposition"
+    ],
+    "analysis_type": "classification",
+    "difficulty": "hard",
+    "suggested_method": "train/test split + random forest, check feature importance",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q036",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between orbital period (pl_orbper) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين الفترة المدارية (pl_orbper) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_orbper",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q037",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with orbital period (pl_orbper), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع الفترة المدارية (pl_orbper)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "pl_orbper",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q038",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between transit depth (pl_trandep) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين عمق العبور (pl_trandep) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_trandep",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q039",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with transit depth (pl_trandep), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع عمق العبور (pl_trandep)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "pl_trandep",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q040",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between host star temperature (st_teff) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين درجة حرارة النجم (st_teff) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "st_teff",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q041",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with host star temperature (st_teff), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع درجة حرارة النجم (st_teff)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "st_teff",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q042",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between transit duration (pl_trandurh) and orbital period (pl_orbper) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين مدة العبور (pl_trandurh) والفترة المدارية (pl_orbper) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_trandurh",
+      "pl_orbper"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q043",
+    "dataset": "toi",
+    "question_en": "How does orbital period (pl_orbper) change with transit duration (pl_trandurh), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير الفترة المدارية (pl_orbper) مع مدة العبور (pl_trandurh)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "pl_trandurh",
+      "pl_orbper",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q044",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between equilibrium temperature (pl_eqt) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين درجة الحرارة التوازنية (pl_eqt) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_eqt",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q045",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with equilibrium temperature (pl_eqt), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع درجة الحرارة التوازنية (pl_eqt)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "pl_eqt",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q046",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between insolation flux (pl_insol) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين الإشعاع الواصل للكوكب (pl_insol) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_insol",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q047",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with insolation flux (pl_insol), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع الإشعاع الواصل للكوكب (pl_insol)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "pl_insol",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q048",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between TESS magnitude (brightness) (st_tmag) and transit depth (pl_trandep) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين سطوع النجم (Tmag) (st_tmag) وعمق العبور (pl_trandep) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "st_tmag",
+      "pl_trandep"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q049",
+    "dataset": "toi",
+    "question_en": "How does transit depth (pl_trandep) change with TESS magnitude (brightness) (st_tmag), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير عمق العبور (pl_trandep) مع سطوع النجم (Tmag) (st_tmag)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "st_tmag",
+      "pl_trandep",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q050",
+    "dataset": "toi",
+    "question_en": "Is there a relationship between stellar radius (st_rad) and planet radius (pl_rade) in the TESS TOI table?",
+    "question_ar": "هل في علاقة بين نصف قطر النجم (st_rad) ونصف قطر الكوكب (pl_rade) في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "st_rad",
+      "pl_rade"
+    ],
+    "analysis_type": "correlation",
+    "difficulty": "medium",
+    "suggested_method": "scatter plot (log scale) + Spearman correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q051",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) change with stellar radius (st_rad), and does the pattern differ by tfopwg_disp?",
+    "question_ar": "إزاي بيتغير نصف قطر الكوكب (pl_rade) مع نصف قطر النجم (st_rad)، وهل النمط بيختلف حسب tfopwg_disp؟",
+    "columns_needed": [
+      "st_rad",
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "grouped_correlation",
+    "difficulty": "hard",
+    "suggested_method": "scatter colored by group + per-group correlation",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q052",
+    "dataset": "toi",
+    "question_en": "What does the distribution of orbital period (pl_orbper) look like in the TESS TOI table?",
+    "question_ar": "شكل توزيع الفترة المدارية (pl_orbper) عامل إزاي في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_orbper"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q053",
+    "dataset": "toi",
+    "question_en": "Are there outliers in orbital period (pl_orbper), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في الفترة المدارية (pl_orbper)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "pl_orbper"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q054",
+    "dataset": "toi",
+    "question_en": "What does the distribution of planet radius (pl_rade) look like in the TESS TOI table?",
+    "question_ar": "شكل توزيع نصف قطر الكوكب (pl_rade) عامل إزاي في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_rade"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q055",
+    "dataset": "toi",
+    "question_en": "Are there outliers in planet radius (pl_rade), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في نصف قطر الكوكب (pl_rade)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "pl_rade"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q056",
+    "dataset": "toi",
+    "question_en": "What does the distribution of transit depth (pl_trandep) look like in the TESS TOI table?",
+    "question_ar": "شكل توزيع عمق العبور (pl_trandep) عامل إزاي في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "pl_trandep"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q057",
+    "dataset": "toi",
+    "question_en": "Are there outliers in transit depth (pl_trandep), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في عمق العبور (pl_trandep)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "pl_trandep"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q058",
+    "dataset": "toi",
+    "question_en": "What does the distribution of host star temperature (st_teff) look like in the TESS TOI table?",
+    "question_ar": "شكل توزيع درجة حرارة النجم (st_teff) عامل إزاي في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "st_teff"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q059",
+    "dataset": "toi",
+    "question_en": "Are there outliers in host star temperature (st_teff), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في درجة حرارة النجم (st_teff)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "st_teff"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q060",
+    "dataset": "toi",
+    "question_en": "What does the distribution of TESS magnitude (brightness) (st_tmag) look like in the TESS TOI table?",
+    "question_ar": "شكل توزيع سطوع النجم (Tmag) (st_tmag) عامل إزاي في بيانات TESS (TOI)؟",
+    "columns_needed": [
+      "st_tmag"
+    ],
+    "analysis_type": "distribution",
+    "difficulty": "easy",
+    "suggested_method": "histogram + describe()",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q061",
+    "dataset": "toi",
+    "question_en": "Are there outliers in TESS magnitude (brightness) (st_tmag), and are they data errors or interesting objects?",
+    "question_ar": "في قيم شاذة في سطوع النجم (Tmag) (st_tmag)؟ وهل هي أخطاء في البيانات ولا أجرام تستاهل الدراسة؟",
+    "columns_needed": [
+      "st_tmag"
+    ],
+    "analysis_type": "outliers",
+    "difficulty": "medium",
+    "suggested_method": "boxplot + IQR rule, then inspect flagged rows",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q062",
+    "dataset": "toi",
+    "question_en": "How does orbital period (pl_orbper) differ between the groups of tfopwg_disp?",
+    "question_ar": "الفترة المدارية (pl_orbper) بيختلف إزاي بين مجموعات tfopwg_disp؟",
+    "columns_needed": [
+      "pl_orbper",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q063",
+    "dataset": "toi",
+    "question_en": "How does planet radius (pl_rade) differ between the groups of tfopwg_disp?",
+    "question_ar": "نصف قطر الكوكب (pl_rade) بيختلف إزاي بين مجموعات tfopwg_disp؟",
+    "columns_needed": [
+      "pl_rade",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q064",
+    "dataset": "toi",
+    "question_en": "How does transit depth (pl_trandep) differ between the groups of tfopwg_disp?",
+    "question_ar": "عمق العبور (pl_trandep) بيختلف إزاي بين مجموعات tfopwg_disp؟",
+    "columns_needed": [
+      "pl_trandep",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q065",
+    "dataset": "toi",
+    "question_en": "How does TESS magnitude (brightness) (st_tmag) differ between the groups of tfopwg_disp?",
+    "question_ar": "سطوع النجم (Tmag) (st_tmag) بيختلف إزاي بين مجموعات tfopwg_disp؟",
+    "columns_needed": [
+      "st_tmag",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "group_comparison",
+    "difficulty": "medium",
+    "suggested_method": "boxplot per group + Kruskal-Wallis test",
+    "data_origin": "synthetic_template"
+  },
+  {
+    "id": "toi-Q066",
+    "dataset": "toi",
+    "question_en": "Can tfopwg_disp be predicted from pl_orbper, pl_trandep, pl_rade, st_tmag, st_teff?",
+    "question_ar": "هل نقدر نتنبأ بـ tfopwg_disp من pl_orbper, pl_trandep, pl_rade, st_tmag, st_teff؟",
+    "columns_needed": [
+      "pl_orbper",
+      "pl_trandep",
+      "pl_rade",
+      "st_tmag",
+      "st_teff",
+      "tfopwg_disp"
+    ],
+    "analysis_type": "classification",
+    "difficulty": "hard",
+    "suggested_method": "train/test split + random forest, check feature importance",
+    "data_origin": "synthetic_template"
+  }
+]
