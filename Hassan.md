@@ -23,7 +23,8 @@ documents the full Landsat-SCD collection, original/augmented separation, label
 semantics, provisional tile-group splits, initial pixel-model experiment and
 separate calibrated 2018/2026 Nile Delta windows. Actual completion and results
 are recorded in the generated catalogues and experiment metrics described there.
-All new work is local; no training-data publication or production accuracy is claimed.
+Code, catalogues and experiment evidence are published on `hassan-gebril`.
+Bulk training imagery and model weights remain local; production accuracy is not claimed.
 
 Completed locally: verified 4.4 GB source archive, 2,385 original labelled pairs
 (333 distinct observation patches), 6,083 augmented copies excluded, and four
@@ -74,7 +75,7 @@ The first four-band baseline completed 480 updates and scored 11.98% mean IoU
 across vegetation/water gain and loss on fixed validation crops. Water-gain
 precision is 4.34%, so this model is not suitable for researcher conclusions.
 The 120 test pairs remain unscored. Retrieval, preparation, audits, numerical
-results and the source-attributed review preview are ready for branch publication;
+results and the source-attributed review preview are published on `hassan-gebril`;
 bulk imagery, model weights and assistant instructions remain local.
 
 ## Historical progress — 23 October 2026
