@@ -9,6 +9,12 @@
 
 ## Your mission
 
+**Integration update — 20 November 2026:** `Kepler.ipynb`, `Tess.ipynb` and
+the exports under `data/Exoplanet_Data/Cleaned/` are included. Cleaned tables
+contain 7,397 Kepler and 6,893 TESS rows. Missing-uncertainty imputation,
+TESS error/limit-field removal and selection effects need scientific review
+before modelling; see the [integration review](research/team-integration-2026-11-20.md).
+
 **Collection update — 25 October 2026:** catalog inputs and historical profiles
 are in [data/Exoplanet_Data](data/Exoplanet_Data/README.md). Profiling scripts now
 use repository-relative defaults. Next: complete source/units/rights review and
