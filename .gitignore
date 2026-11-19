@@ -64,6 +64,7 @@ output/
 !/data/Light_Curve_Data/catalogs/koi.parquet
 !/data/Light_Curve_Data/catalogs/tce.parquet
 !/data/Light_Curve_Data/catalogs/toi.parquet
+!/data/Light_Curve_Data/tess/TESS_*.parquet
 /data/Imagery_Data/local/
 /data/Imagery_Data/raw/landsat-scd/
 /data/Imagery_Data/raw/landsat-c2-delta/

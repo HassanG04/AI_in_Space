@@ -222,6 +222,8 @@ The light-curve files are per star, but labels belong to individual signals. A s
 
 **Stars with no data.** None occurred in the 200 Kepler stars or the 6 TESS stars tested. Expect some at larger scale and log them as `"no data"` separately from download errors.
 
+**TIC 140706664:** first save failed with a byte-order error (Byte-swapped arrays not supported). The download was fine. Fixed by converting columns to native byte order before saving.
+
 ---
 
 ## 9. Join keys (proposal, not yet agreed)
