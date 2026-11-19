@@ -3,7 +3,7 @@
 **Owner:** Zeina Emad
 **Branch:** `zeina-emad`
 **Feature:** 7 (Light Curve Analysis & Candidate Confidence Score), W1 data feasibility and label integrity
-**Last updated:** 25 Oct 2026
+**Last updated:** 20 Nov 2026 (integration inventory update)
 **Scope:** extraction only (Bronze layer). No cleaning, detrending or modelling is done here.
 
 Items marked **TODO** were not verified yet. Everything else comes from outputs of `lightExtract.ipynb`.
@@ -246,8 +246,9 @@ Signal-level labels are saved in `data/Light_Curve_Data/metadata/koi_signals.par
 - The 200 Kepler files total **255,210,821 bytes**. A linear extrapolation is about 1.28 GB per 1,000 stars; this is an estimate and varies with observation coverage.
 - The branch now includes **200 Kepler Parquet files (255,210,821 bytes)**,
   the coverage manifest, signal/label tables and three source catalog tables.
-  This is a bounded initial sample. Six TESS examples are recorded below but
-  their light-curve files are not in the branch. Original MAST FITS files and
+  This is a bounded initial sample. Six TESS examples now have shared files in
+  `data/Light_Curve_Data/tess/` (983,509 rows; 16,450,790 bytes), checked during
+  the [20 November integration](../team-integration-2026-11-20.md). Original MAST FITS files and
   their headers/checksums are not included; these Parquet files are extracted
   representations with Lightkurve's default quality filtering.
 
@@ -266,6 +267,7 @@ data/Light_Curve_Data/
   metadata/koi_signals.parquet               # keyed by kepoi_name + kepid
   metadata/lightcurves_raw_manifest.parquet  # per-star coverage + mixed_labels
   kepler/Kepler_<KIC>.parquet
+  tess/TESS_<TIC>.parquet
 ```
 
 ## 12. Open items
