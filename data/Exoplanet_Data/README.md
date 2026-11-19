@@ -1,5 +1,12 @@
 # Exoplanet catalogs
 
+- `Cleaned/Kepler/` and `Cleaned/Tess/`: Fares Ahmed's exploratory cleaned
+  tables (7,397 and 6,893 rows), metadata and dropped-column exports. Root
+  notebooks `Kepler.ipynb` and `Tess.ipynb` describe their transformations.
+  Missing uncertainties were filled with zero; TESS also discards lower-error
+  and limit/symmetry fields. These outputs are not accepted scientific/model
+  inputs until those choices are reviewed. Original catalog snapshots remain
+  intact. See the [integration review](../../research/team-integration-2026-11-20.md).
 - `catalogs/Kepler.csv` and `catalogs/Tess.csv`: the supplied catalog snapshots
   profiled by Fares Ahmed. Use `python profile_koi.py` / `python profile_toi.py`
   from the repository root; default profile output is `profiles/` in this folder.

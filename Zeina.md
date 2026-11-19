@@ -14,7 +14,10 @@ Kepler curves (12,080,728 rows), source catalog tables, signal labels and a
 coverage manifest in [data/Light_Curve_Data](data/Light_Curve_Data/README.md).
 Use `python scripts/validate_project_data.py` before processing. Run
 `lightExtract.ipynb` from the repository root if intentionally collecting more.
-Six TESS examples remain notebook evidence with no shared curve files.
+**Integration update — 20 November 2026:** six TESS curve files are now shared,
+with 983,509 rows. They decoded successfully, matched TESS label-table IDs and
+had no duplicate sector/time rows. Missing flux/error values remain preserved.
+See the [integration review](research/team-integration-2026-11-20.md).
 Next: source/header lineage and acknowledgements, mission/label policy, explicit
 mixed-label handling and candidate/star join review before cleaning and model splits.
 See the [collection audit](research/team-data-audit-2026-10-25.md).
