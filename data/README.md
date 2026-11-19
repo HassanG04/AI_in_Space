@@ -9,7 +9,7 @@ and generated viewer pages stay in ignored `output/`.
 | [AI_Data](AI_Data/README.md) | 23 original NASA/W3C references, 711 knowledge records, student material and simulator assumptions | Shahd, F9–F13 |
 | [Exoplanet_Data](Exoplanet_Data/README.md) | Catalog CSV snapshots, supplied archive and historical profiling outputs | Fares Ahmed and Fares Hesham, F1/F2/F6/F8 |
 | [Light_Curve_Data](Light_Curve_Data/README.md) | 200 extracted Kepler time series, catalogs, signal labels and coverage manifest | Zeina, F7 |
-| [Imagery_Data](Imagery_Data/README.md) | Three original Nile Delta browse images with source responses, dates and checksums | Hassan, F3–F5 |
+| [Imagery_Data](Imagery_Data/README.md) | Original browse sample plus reproducible Landsat-SCD, calibrated Delta and DynamicEarthNet catalogues; bulk imagery stays local | Hassan, F3–F5 |
 | [General_Data](General_Data/README.md) | Supplied space-weather and near-Earth-object CSVs | Fares Hesham, F1/F2 |
 | [references](references/) | Original supplied data-links document | All owners |
 

@@ -13,7 +13,71 @@ This owner plan was reconstructed on 15 October 2026 from the original
 (pp. 3, 5–7, 10–11), and [pipeline.md](pipeline.md). It does not replace an
 approved issue or claim that proposed infrastructure already exists.
 
-## Current progress — 23 October 2026
+## Active imagery work — 19 November 2026
+
+The owner clarified the required model behavior: compare one area across years,
+highlight water/vegetation gains and losses, and generate descriptions from those
+changes. Three browse images did not complete the training-data requirement.
+The [new source and preparation report](research/hassan-gebril/imagery-training-data-2026-11-19.md)
+documents the full Landsat-SCD collection, original/augmented separation, label
+semantics, provisional tile-group splits, initial pixel-model experiment and
+separate calibrated 2018/2026 Nile Delta windows. Actual completion and results
+are recorded in the generated catalogues and experiment metrics described there.
+All new work is local; no training-data publication or production accuracy is claimed.
+
+Completed locally: verified 4.4 GB source archive, 2,385 original labelled pairs
+(333 distinct observation patches), 6,083 augmented copies excluded, and four
+2018/2026 Nile Delta pairs with calibrated source bands and quality flags.
+An initial Random Forest was fitted on 1,212 pairs and evaluated on sampled pixels
+from 567 validation pairs. Change precision is 40.33%, change IoU is 38.49%, and
+mean IoU across ten transition classes is 11.71%. These weak results do not meet
+scientific acceptance. The 606-pair test split remains unevaluated.
+The [follow-up spatial experiment](research/hassan-gebril/imagery-spatial-experiment-2026-11-19.md)
+supersedes the original split: feature matching found 137-pixel overlaps between
+training and reserved test tiles. The v2 index excludes groups 20–22, leaving
+606 training, 567 validation, 606 reserved test and 606 excluded pairs. Original
+files and experiment results remain preserved. The historical model cannot be
+scored on the test set as an unseen evaluation.
+
+The matched forest comparison gives 73.21% change precision, 43.70% recall and
+13.54% mean class IoU with neighbourhood features, a modest gain over its pixel
+control. A 1,440-update small U-Net run is now complete on the corrected split:
+16.57% mean class IoU on matching sampled pixels, and 16.68% across all valid
+validation pixels. Full-validation change precision/recall are 61.55%/61.72%.
+Water-transition IoUs remain below 1%; this checkpoint is not ready for research
+conclusions. The reserved test set remains unscored.
+The Delta reference packet contains 64 paired review tiles and 128 blank,
+georeferenced label templates; zero independently reviewed reference tasks are
+available yet. Reliable researcher-facing claims remain pending.
+The initial Delta GeoTIFF writer's uint8 truncation defect was also corrected:
+all eight windows were recollected as uint16 and verified against native source
+arrays. Faulty files are quarantined; the reference packet uses corrected sources.
+
+The [additional dataset investigation](research/hassan-gebril/imagery-dataset-shortlist-2026-11-19.md)
+recommends DynamicEarthNet for broader geographic coverage and infrared input,
+with SECOND as a complementary labelled benchmark. Verified archive metadata
+and a pinned TERRA-CD inventory are recorded in the candidate catalogue. Three
+TERRA-CD pairs and their labels were inspected locally; the sampled images are
+uint8 RGB without geographic coordinates, and the published split shares city
+groups. These samples have not been accepted for training. No new complete
+dataset download or new model result is claimed by this investigation.
+
+The subsequent [DynamicEarthNet preparation](research/hassan-gebril/dynamic-earthnet-preparation-2026-11-19.md)
+has collected the 7.09 GB compressed source release, verified every archive
+member and prepared 1,800 monthly observations into 900 annual pairs. Complete
+source locations define the 660/120/120 train/validation/test pairs. All derived
+masks were recomputed against the source labels, and the sampled image audit
+found no confirmed cross-split overlap. Registration was supported for 168 of
+225 sampled pairs; 57 remain unverified by feature matching. These results
+support a benchmark experiment, not researcher-facing scientific acceptance.
+The first four-band baseline completed 480 updates and scored 11.98% mean IoU
+across vegetation/water gain and loss on fixed validation crops. Water-gain
+precision is 4.34%, so this model is not suitable for researcher conclusions.
+The 120 test pairs remain unscored. Retrieval, preparation, audits, numerical
+results and the source-attributed review preview are ready for branch publication;
+bulk imagery, model weights and assistant instructions remain local.
+
+## Historical progress — 23 October 2026
 
 **Data organization update — 25 October 2026:** the three original browse images
 and their source responses are now shared in
