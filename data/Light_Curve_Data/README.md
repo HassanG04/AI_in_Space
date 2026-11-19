@@ -1,9 +1,11 @@
-# Kepler light-curve sample
+# Kepler and TESS light-curve samples
 
 Delivered by Zeina's branch: 200 Kepler Parquet files, 255,210,821 bytes, plus
-three catalog tables and three metadata/label tables.
+three catalog tables and three metadata/label tables. The 20 November integration
+also includes six TESS Parquet files: 983,509 rows and 16,450,790 bytes.
 
 - `kepler/Kepler_<KIC>.parquet`: extracted time, flux, flux error, quality and quarter.
+- `tess/TESS_<TIC>.parquet`: extracted time, flux, flux error, quality and sector.
 - `catalogs/{koi,tce,toi}.parquet`: retrieved source catalog representations.
 - `metadata/koi_signals.parquet`: signal-level labels, keyed by KOI and KIC.
 - `metadata/labels.parquet`: mission/catalog label rows; star IDs can repeat.
@@ -12,8 +14,12 @@ three catalog tables and three metadata/label tables.
 The [source investigation](../../research/zeina-emad/kepler-tess-lightcurves.md)
 documents BKJD/TDB, PDCSAP electrons/second and Lightkurve's default quality mask.
 These are extracted representations, with some flagged cadences already removed;
-original MAST FITS headers/checksums are not supplied. Six TESS examples are
-reported in the notebook, but TESS light-curve files are absent from this delivery.
+original MAST FITS headers/checksums are not supplied. All six TESS files decoded
+and matched mission-specific IDs in the label table; no duplicate sector/time
+rows were found. Their 103,538 missing flux/error rows are preserved, not imputed.
+TESS units, original headers and source lineage still need acceptance.
+See the [integration review](../../research/team-integration-2026-11-20.md)
+and its asset checksums. The existing 200-star coverage manifest covers Kepler only.
 
 Run `lightExtract.ipynb` from the repository root only when deliberately collecting
 more data; it makes live requests and retries failed cache downloads. Verification

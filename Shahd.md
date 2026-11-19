@@ -9,6 +9,14 @@
 
 ## Current progress — 25 October 2026
 
+**Integration update — 20 November 2026:** the later branch also supplies
+`data/catalog/column_dictionary.{csv,json}`, `data/planets info.csv`,
+`data/solar system info.csv`, `data/scientific_parameters (2).csv` and
+`data/scientific_sources (1).csv`. Their original paths and bytes are retained.
+They are supplemental review material, not automatically part of the verified
+`AI_Data` corpus. See the [integration review](research/team-integration-2026-11-20.md)
+for parsing, encoding and scientific-acceptance limits.
+
 **The source dataset is collected and packaged in [AI_Data](data/AI_Data/README.md).**
 Its current location is `data/AI_Data/`; use this path for continuation commands.
 The folder move preserves original source/snapshot bytes and citation IDs.
