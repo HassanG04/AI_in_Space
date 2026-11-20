@@ -15,7 +15,7 @@ import time
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT = ROOT / "data/Imagery_Data/raw/landsat-scd"
+DEFAULT = ROOT / "data/Imagery_Data/bronze/raw/landsat-scd"
 API = "https://api.figshare.com/v2/articles/19946135/versions/1"
 URL = "https://ndownloader.figshare.com/files/35495660"
 SIZE = 4400617661

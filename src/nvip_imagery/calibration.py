@@ -19,12 +19,14 @@ def scale_landsat_c2_sr(dn: np.ndarray) -> np.ndarray:
 
     Physical scaling formula:
         rho = DN * 0.0000275 - 0.2
-    Valid surface reflectance range: [0.0, 1.0]
-    Valid input DN range: [7273, 43636]
+    Expected physical reflectance is usually [0.0, 1.0]; retain outliers.
+    Product DN range: [1, 65455]; fill=0. Never clip observations.
     Fill value (no-data): 0 -> mapped to NaN
     """
     if not isinstance(dn, np.ndarray):
         raise TypeError(f"Expected numpy ndarray, got {type(dn).__name__}")
+    if dn.dtype != np.uint16:
+        raise ValueError("Landsat C2 DN requires native uint16")
     dn_float = dn.astype(np.float64)
     # Fill mask
     is_fill = dn == 0
@@ -103,14 +105,16 @@ def decode_landsat_qa_pixel(qa: np.ndarray) -> Dict[str, np.ndarray]:
     Bit 6: Clear (1 = clear)
     Bit 7: Water (1 = water)
     Bits 8-9: Cloud Confidence (00: None, 01: Low, 10: Med, 11: High)
-    Bits 10-11: Cloud Shadow Confidence (00: None, 01: Low, 10: Med, 11: High)
+    Bits 10-11: Cloud Shadow Confidence (00: None, 01: Low, 10: Reserved, 11: High)
 
-    Clear pixel rule: bit 0 == 0 (not fill), bit 1 == 0, bit 3 == 0, bit 4 == 0,
-    and cloud confidence < 3.
+    Conservative screening: bits 0-5 clear and all confidence pairs < 2.
+    Aerosol and saturation screening require the other QA bands.
     """
     if not isinstance(qa, np.ndarray):
         raise TypeError(f"Expected numpy ndarray, got {type(qa).__name__}")
-    u16 = qa.astype(np.uint16)
+    if qa.dtype != np.uint16:
+        raise ValueError("QA_PIXEL requires native uint16 values")
+    u16 = qa
     fill = (u16 & (1 << 0)) != 0
     dilated_cloud = (u16 & (1 << 1)) != 0
     cirrus = (u16 & (1 << 2)) != 0
@@ -122,7 +126,8 @@ def decode_landsat_qa_pixel(qa: np.ndarray) -> Dict[str, np.ndarray]:
     cloud_conf = (u16 >> 8) & 0x03
     shadow_conf = (u16 >> 10) & 0x03
 
-    clear_mask = (~fill) & (~dilated_cloud) & (~cloud) & (~cloud_shadow) & (cloud_conf < 3)
+    clear_mask = ((u16 & 63) == 0) & np.logical_and.reduce(
+        [((u16 >> bit) & 3) < 2 for bit in (8, 10, 12, 14)])
 
     return {
         "fill": fill,

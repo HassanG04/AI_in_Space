@@ -43,11 +43,11 @@ def preserve(path, body):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", type=Path, default=ROOT / "data/Imagery_Data/raw/dynamic-earthnet")
-    parser.add_argument("--processed", type=Path, default=ROOT / "data/Imagery_Data/processed/dynamic-earthnet-v1")
+    parser.add_argument("--raw", type=Path, default=ROOT / "data/Imagery_Data/bronze/raw/dynamic-earthnet")
+    parser.add_argument("--processed", type=Path, default=ROOT / "data/Imagery_Data/silver/processed/dynamic-earthnet-v1")
     args = parser.parse_args()
     raw, processed = args.raw.resolve(), args.processed.resolve()
-    catalog = ROOT / "data/Imagery_Data/catalogs"
+    catalog = ROOT / "data/Imagery_Data/gold/catalogs"
     catalog.mkdir(parents=True, exist_ok=True)
     processed.mkdir(parents=True, exist_ok=True)
     archive_path = raw / "DynamicEarthNet.zip"

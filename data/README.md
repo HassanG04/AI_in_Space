@@ -41,7 +41,7 @@ run context. Use this index for current paths.
 ## Processing rules and next work
 
 Bronze/Silver/Gold describe data-product roles, not completed-model certifications.
-Imagery currently uses `raw/`, `processed/` and `catalogs/`, with experimental
+Imagery uses `bronze/raw/`, `silver/processed/` and `gold/catalogs/`, with experimental
 model outputs in ignored `output/`; see the [imagery layer review](../docs/research/hassan-gebril/imagery-data-readiness-2026-11-20.md).
 Zeina's separate `data/lightcurves/bronze/` currently publishes a snapshot note;
 its referenced `targets.parquet` is not tracked. The newly named silver/gold
