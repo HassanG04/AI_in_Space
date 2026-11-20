@@ -28,7 +28,7 @@ def record(identity="a", day="2024-06-01"):
             "source_metadata_json": {"layer_identifier": "synthetic-test-layer"}}
 
 
-@unittest.skipIf(np is None, "Install requirements-imagery.txt for registration tests")
+@unittest.skipIf(np is None, "Install requirements/requirements-imagery.txt for registration tests")
 class PairMetadataTests(unittest.TestCase):
     def test_same_grid_is_only_visual_compatibility(self):
         result = pairs.compatibility(record(), record("b", "2024-06-15"))
@@ -67,7 +67,7 @@ class PairMetadataTests(unittest.TestCase):
         self.assertEqual(pairs.compare(a, b, {})["status"], "rejected")
 
 
-@unittest.skipIf(np is None, "Install requirements-imagery.txt for registration tests")
+@unittest.skipIf(np is None, "Install requirements/requirements-imagery.txt for registration tests")
 class RegistrationTests(unittest.TestCase):
     def setUp(self):
         self.image = np.random.default_rng(147).normal(120, 30, (192, 192))
@@ -121,7 +121,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertIsNone(result["transform_applied"])
 
 
-@unittest.skipIf(np is None, "Install requirements-imagery.txt for decoder tests")
+@unittest.skipIf(np is None, "Install requirements/requirements-imagery.txt for decoder tests")
 class OriginalIntegrityTests(unittest.TestCase):
     def test_integrity_and_black_pixels_with_opaque_alpha(self):
         with tempfile.TemporaryDirectory() as directory:

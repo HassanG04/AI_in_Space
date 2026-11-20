@@ -113,7 +113,7 @@ annotated change labels and are not training ground truth.
 
 ## Reproduce locally
 
-Install `requirements-imagery-training.txt` in an isolated Python environment.
+Install `requirements/requirements-imagery-training.txt` in an isolated Python environment.
 The dataset requires roughly 4.4 GB for the archive plus extracted originals and
 derived files. The downloader checks free space and resumes verified-size chunks.
 

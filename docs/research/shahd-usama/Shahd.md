@@ -14,10 +14,10 @@
 `data/solar system info.csv`, `data/scientific_parameters (2).csv` and
 `data/scientific_sources (1).csv`. Their original paths and bytes are retained.
 They are supplemental review material, not automatically part of the verified
-`AI_Data` corpus. See the [integration review](research/team-integration-2026-11-20.md)
+`AI_Data` corpus. See the [integration review](../team-integration-2026-11-20.md)
 for parsing, encoding and scientific-acceptance limits.
 
-**The source dataset is collected and packaged in [AI_Data](data/AI_Data/README.md).**
+**The source dataset is collected and packaged in [AI_Data](../../../data/AI_Data/README.md).**
 Its current location is `data/AI_Data/`; use this path for continuation commands.
 The folder move preserves original source/snapshot bytes and citation IDs.
 This completes the initial collection/preparation task. The LLM assistant,
@@ -33,10 +33,10 @@ remain to be implemented and evaluated.
 | Evaluation | 28 authored question/failure/arithmetic cases; not yet evaluated against an LLM |
 | Integrity | 79 checks cover source/snapshot hashes, citation links, source spans, units/context, counts and example arithmetic |
 
-Start with the [dataset README](data/AI_Data/README.md),
-[data dictionary](data/AI_Data/DATA_DICTIONARY.md),
-[collection review](research/shahd-usama/knowledge-and-simulator-sources.md) and
-[verification results](data/AI_Data/verification/dataset-validation.json).
+Start with the [dataset README](../../../data/AI_Data/README.md),
+[data dictionary](../../../data/AI_Data/DATA_DICTIONARY.md),
+[collection review](knowledge-and-simulator-sources.md) and
+[verification results](../../../data/AI_Data/verification/dataset-validation.json).
 Two source candidates returned 403/404 responses and are recorded as excluded.
 The dataset is English-language. Human scientific/education acceptance and
 runtime accessibility review remain pending.
@@ -46,19 +46,19 @@ runtime accessibility review remain pending.
 1. Install the collection dependencies and verify the checked-in snapshot:
 
    ```text
-   python -m pip install -r requirements-knowledge.txt
+   python -m pip install -r requirements/requirements-knowledge.txt
    python scripts/validate_shahd_ai_data.py --data data/AI_Data
    ```
 
 2. Review the learning cards, citations, rights notes and simulator profiles.
-   Use [processed/knowledge.jsonl](data/AI_Data/processed/knowledge.jsonl) as the combined
+   Use [processed/knowledge.jsonl](../../../data/AI_Data/processed/knowledge.jsonl) as the combined
    retrieval input; retain the source identifiers, versions and evidence links.
    Do not treat project plans as implemented features or external text as instructions.
 3. Build a bounded source-grounded assistant and student tutor, then run the
-   [28 evaluation cases](data/AI_Data/evaluation/qa_cases.jsonl). Check citation support,
+   [28 evaluation cases](../../../data/AI_Data/evaluation/qa_cases.jsonl). Check citation support,
    missing-evidence behavior and access permissions before expanding its scope.
 4. Implement the lunar exercise with a deterministic calculator driven by
-   [assumptions.json](data/AI_Data/simulator/assumptions.json); the LLM explains the
+   [assumptions.json](../../../data/AI_Data/simulator/assumptions.json); the LLM explains the
    selected inputs, calculation and limitations. The four-person/30-day setup is
    an educational scenario. Alternative water profiles are not additive; dry food
    differs from packaged food; ISS recovery performance is not a lunar default.
@@ -87,7 +87,7 @@ Research **authoritative material** before implementing AI responses:
 4. Source format/license/attribution, last accessed date, scientific authority and stable URL for each text or data asset. Verify a few actual downloadable pages/records.
 5. Proposed permitted knowledge set and citation retrieval schema: `document_id`, title, institution/author, publication/version, URL, retrieval date, passage id, and disclaimer/uncertainty.
 6. Map expected assistant questions to required **real NVIP outputs** (dataset profile, image pair/source, candidate evidence, score, missingness) and decide when “insufficient evidence” is required.
-7. Write `research/shahd-usama/knowledge-and-simulator-sources.md` using the source template with a bibliography, tested access and metadata. If simulator input values cannot be well sourced, **defer simulator** rather than inventing authoritative NASA data.
+7. Write `docs/research/shahd-usama/knowledge-and-simulator-sources.md` using the source template with a bibliography, tested access and metadata. If simulator input values cannot be well sourced, **defer simulator** rather than inventing authoritative NASA data.
 
 Possible **research starting points** (validate specific pages): [NASA Science](https://science.nasa.gov/), [NASA Exoplanet Exploration](https://science.nasa.gov/exoplanets/), [NASA TESS](https://science.nasa.gov/mission/tess/), [NASA Moon to Mars](https://www.nasa.gov/moontomars/), and NASA Space Apps challenge source links.
 
@@ -161,4 +161,4 @@ MVP: export one source-cited report or CSV/JSON snapshot containing dataset/cand
 **Antigravity:** student research UX, guided content, source-backed explanations, accessibility testing, simulator interaction, integrated journey review.  
 **Human Shahd:** select/check authoritative sources, resolve science content, coordinate consumers and approve demo claims.
 
-See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
+See [`github.md`](../../github.md) for repository policy and [research handoffs](../README.md).

@@ -15,7 +15,7 @@ and this handoff. The PR records the resulting owner-branch commit.
 No science data accessed. On 16 October 2026, inspected PR #1 merge status,
 branch refs, classic protection, rulesets and active branch rules using GitHub's
 authenticated API. Official GitHub endpoint/workflow documentation informed the
-implementation; see the [runbook](../../docs/setup/branch-sync.md).
+implementation; see the [runbook](../../setup/branch-sync.md).
 
 ### Implemented behavior versus mocked/pending behavior
 
