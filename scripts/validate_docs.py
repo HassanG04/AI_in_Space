@@ -8,14 +8,14 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 OWNERS = {
-    "fares-ahmed": "FaresAhmed.md",
-    "fares-hesham": "Fareshesham.md",
-    "hassan-gebril": "Hassan.md",
-    "shahd-usama": "Shahd.md",
-    "zeina-emad": "Zeina.md",
+    "fares-ahmed": "docs/research/fares-ahmed/FaresAhmed.md",
+    "fares-hesham": "docs/research/fares-hesham/Fareshesham.md",
+    "hassan-gebril": "docs/research/hassan-gebril/Hassan.md",
+    "shahd-usama": "docs/research/shahd-usama/Shahd.md",
+    "zeina-emad": "docs/research/zeina-emad/Zeina.md",
 }
 REQUIRED = (
-    "README.md", "github.md", "roadmap.md", "pipeline.md",
+    "README.md", "docs/github.md", "docs/roadmap.md", "docs/pipeline.md",
     "docs/templates/source-investigation.md",
     "docs/references/Nasa Features.md",
     "docs/references/NASA Visual Intelligence Platform Proposal.pdf",
@@ -23,6 +23,8 @@ REQUIRED = (
     ".github/ISSUE_TEMPLATE/work-item.yml", ".github/workflows/docs-ci.yml",
     "scripts/setup_branches.sh", "scripts/setup_branches.py", ".gitignore",
     ".gitattributes", *OWNERS.values(),
+    "requirements/requirements-data.txt", "requirements/requirements-imagery.txt",
+    "scripts/profiling/profile_koi.py", "scripts/profiling/profile_toi.py",
 )
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "tmp", "output", "__pycache__"}
 # Inline Markdown links used by this scaffold, with optional angle-bracket paths.
@@ -69,8 +71,8 @@ def validate(root):
         path = root / filename
         if path.is_file() and f"`{branch}`" not in path.read_text(encoding="utf-8-sig"):
             errors.append(f"{filename}: missing canonical owner branch {branch}")
-        if not (root / "research" / branch).is_dir():
-            errors.append(f"Missing research directory: research/{branch}")
+        if not (root / "docs/research" / branch).is_dir():
+            errors.append(f"Missing research directory: docs/research/{branch}")
     for path in root.rglob("*.md"):
         if not SKIP_DIRS.intersection(path.relative_to(root).parts):
             errors.extend(validate_links(path, root))

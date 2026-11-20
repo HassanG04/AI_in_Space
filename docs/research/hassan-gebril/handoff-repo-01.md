@@ -12,15 +12,15 @@ Existing upstream/sibling checkout: `6709cc44d55714c9fdb996498496e29a91af4543`
 on `main`, clean at inspection and preserved during publication. The owner branch
 was created from this commit; see the draft PR for the final publication commit.
 Prepared root docs, `.gitignore`, `.gitattributes`, `.github/`, `docs/`,
-`scripts/`, `tests/` and `research/` in `Work`. See the
-[setup report](../../docs/setup/repository-readiness.md) for the complete scope.
+`scripts/`, `tests/` and `docs/research/` in `Work`. See the
+[setup report](../../setup/repository-readiness.md) for the complete scope.
 
 ### Actual datasets + identifiers + access date
 
 No NASA dataset retrieved or scientifically validated. Existing remote heads and
 tracked file inventory inspected on 15 October 2026. The clean checkout and live
 remote heads were rechecked on 16 October with no changes. Original team proposal and
-feature notes copied with [hashes](../../docs/references/README.md) preserved.
+feature notes copied with [hashes](../../references/README.md) preserved.
 
 ### Implemented behavior versus mocked/pending behavior
 

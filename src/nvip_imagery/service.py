@@ -42,8 +42,8 @@ class ImageryService:
         store: Optional[DurableAnnotationStore] = None,
         db_path: Optional[str] = None,
     ):
-        self.manifest_path = manifest_path or (REPO_ROOT / "research" / "hassan-gebril" / "imagery-manifest.json")
-        self.report_path = report_path or (REPO_ROOT / "research" / "hassan-gebril" / "pair-validation.json")
+        self.manifest_path = manifest_path or (REPO_ROOT / "docs" / "research" / "hassan-gebril" / "imagery-manifest.json")
+        self.report_path = report_path or (REPO_ROOT / "docs" / "research" / "hassan-gebril" / "pair-validation.json")
         if store is not None:
             self.store = store
         elif db_path is not None:
