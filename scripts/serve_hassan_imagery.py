@@ -29,7 +29,7 @@ class NVIPRequestHandler(BaseHTTPRequestHandler):
 
     service: ImageryService = None
     review_dir: Path = ROOT / "output" / "hassan-imagery" / "review"
-    raw_dir: Path = ROOT / "data" / "Imagery_Data" / "raw" / "hg-01"
+    raw_dir: Path = ROOT / "data" / "Imagery_Data" / "bronze" / "raw" / "hg-01"
     ui_dir: Path = ROOT / "src" / "nvip_imagery" / "ui"
 
     def do_OPTIONS(self):

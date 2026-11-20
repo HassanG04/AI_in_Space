@@ -218,7 +218,7 @@ def inspect_product_metadata(data, response):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "data/Imagery_Data/raw/hg-01")
+    parser.add_argument("--output", type=Path, default=ROOT / "data/Imagery_Data/bronze/raw/hg-01")
     parser.add_argument("--metadata-only", action="store_true")
     parser.add_argument("--negative-check", action="store_true")
     parser.add_argument("--wmts-metadata", action="store_true", help="Also inspect alternate service metadata")

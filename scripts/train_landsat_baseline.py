@@ -23,6 +23,8 @@ from sklearn.metrics import confusion_matrix, classification_report
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.input_contracts import require_benchmark_acknowledgement
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.landsat_scd import CLASSES, PALETTE, pixel_features, summarize, describe_changes
 
 
@@ -33,8 +35,10 @@ def digest(path):
 def read_pair(row):
     arrays = []
     for key in ("before_path", "after_path", "label_path", "valid_mask_path"):
-        with Image.open(ROOT / row[key]) as image:
+        with Image.open(resolve_data_path(ROOT, row[key])) as image:
             arrays.append(np.asarray(image).copy())
+    from nvip_imagery.landsat_scd import checked_pair_mask
+    checked_pair_mask(*arrays)
     return tuple(arrays)
 
 
@@ -45,10 +49,13 @@ def features_at(a, b, indices):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index", type=Path, default=ROOT / "data/Imagery_Data/catalogs/landsat-scd-pairs-v2.jsonl")
+    parser.add_argument("--index", type=Path, default=ROOT / "data/Imagery_Data/gold/catalogs/landsat-scd-pairs-v2.jsonl")
     parser.add_argument("--output", type=Path, default=ROOT / "output/landsat-scd-baseline-v2")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--allow-unverified-quality", action="store_true",
+                        help="Explicitly accept missing cloud QA for exploratory benchmark training")
     args = parser.parse_args()
+    require_benchmark_acknowledgement(args.allow_unverified_quality)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     if (out / "metrics.json").exists():

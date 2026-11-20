@@ -14,13 +14,13 @@ All 1,800 monthly observations decoded correctly. There are 900 same-month
 annual pairs: 660 train, 120 validation and 120 reserved test, grouped into
 55/10/10 source locations. No pair was lost during preparation.
 
-The [quality report](../../../data/Imagery_Data/catalogs/dynamic-earthnet-quality-v1.json)
+The [quality report](../../../data/Imagery_Data/gold/catalogs/dynamic-earthnet-quality-v1.json)
 records the exact source, class counts, split and processing hashes. Offline
 verification compared all 3,675 extracted image/label files against their saved
 hashes and recomputed all 900 semantic and gain/loss mask pairs. The original
 split file is retained separately as the 3,676th extracted source file.
 
-The [image audit](../../../data/Imagery_Data/catalogs/dynamic-earthnet-spatial-audit-v1.json)
+The [image audit](../../../data/Imagery_Data/gold/catalogs/dynamic-earthnet-spatial-audit-v1.json)
 found zero exact duplicate observation groups and no supported cross-split
 overlap among 2,400 January/July comparisons. Of 225 annual pairs sampled for
 registration, 168 had sufficient reciprocal matches; none exceeded the
@@ -116,9 +116,9 @@ python scripts/train_dynamic_earthnet_baseline.py
 ```
 
 The source ZIP and extracted monthly originals belong under
-`data/Imagery_Data/raw/dynamic-earthnet/`. Derived PNG masks belong under
-`data/Imagery_Data/processed/dynamic-earthnet-v1/`. Both are ignored by Git.
-Portable indexes, hashes and reports belong under `data/Imagery_Data/catalogs/`.
+`data/Imagery_Data/bronze/raw/dynamic-earthnet/`. Derived PNG masks belong under
+`data/Imagery_Data/silver/processed/dynamic-earthnet-v1/`. Both are ignored by Git.
+Portable indexes, hashes and reports belong under `data/Imagery_Data/gold/catalogs/`.
 The local review page is `output/dynamic-earthnet-review/index.html`; its coloured
 overlays come from supplied reference labels, not model predictions.
 

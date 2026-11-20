@@ -10,13 +10,14 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.landsat_scd import CLASSES, PALETTE
 
 
 def main():
     out = ROOT / "output/landsat-dataset-review"
     out.mkdir(parents=True, exist_ok=True)
-    catalog = ROOT / "data/Imagery_Data/catalogs"
+    catalog = ROOT / "data/Imagery_Data/gold/catalogs"
     index = catalog / "landsat-scd-pairs-v2.jsonl"
     version_two = index.exists()
     if not version_two:
@@ -31,9 +32,9 @@ def main():
         return os.path.relpath(path, out).replace("\\", "/")
     examples = []
     for pair_id, row in selected.items():
-        with Image.open(ROOT / row["label_path"]) as image:
+        with Image.open(resolve_data_path(ROOT, row["label_path"])) as image:
             labels = np.asarray(image)
-        with Image.open(ROOT / row["valid_mask_path"]) as image:
+        with Image.open(resolve_data_path(ROOT, row["valid_mask_path"])) as image:
             valid = np.asarray(image) > 0
         colored = PALETTE[labels].copy()
         colored[~valid] = [110, 110, 110]
@@ -41,8 +42,8 @@ def main():
         Image.fromarray(colored).save(preview)
         pred = ROOT / "output/landsat-scd-baseline" / f"{pair_id}_prediction.png"
         spatial_pred = ROOT / "output/landsat-scd-spatial" / f"{pair_id}_prediction.png"
-        examples.append({"id": pair_id, "before": href(ROOT / row["before_path"]),
-                         "after": href(ROOT / row["after_path"]), "labels": href(preview),
+        examples.append({"id": pair_id, "before": href(resolve_data_path(ROOT, row["before_path"])),
+                         "after": href(resolve_data_path(ROOT, row["after_path"])), "labels": href(preview),
                          "prediction": href(pred) if pred.exists() else None,
                          "spatial_prediction": href(spatial_pred) if spatial_pred.exists() else None,
                          "year_before": row["year_before"], "year_after": row["year_after"],
@@ -54,7 +55,7 @@ def main():
     context = json.loads(context_path.read_text()) if context_path.exists() else None
     spatial_path = ROOT / "output/landsat-scd-spatial/metrics.json"
     spatial = json.loads(spatial_path.read_text()) if spatial_path.exists() else None
-    delta_path = ROOT / "data/Imagery_Data/catalogs/nile-delta-landsat-pairs.json"
+    delta_path = ROOT / "data/Imagery_Data/gold/catalogs/nile-delta-landsat-pairs.json"
     delta = []
     if delta_path.exists():
         records = json.loads(delta_path.read_text())["records"]
@@ -62,7 +63,7 @@ def main():
             pair = sorted((r for r in records if r["area"] == area), key=lambda r: r["year"])
             delta.append({"area": area.replace("_", " "), "images": [
                 {"date": r["acquisition_datetime"][:10],
-                 "src": href(ROOT / "data/Imagery_Data/processed/landsat-c2-delta" / f"{r['area']}_{r['year']}_rgb.png"),
+                 "src": href(ROOT / "data/Imagery_Data/silver/processed/landsat-c2-delta" / f"{r['area']}_{r['year']}_rgb.png"),
                  "valid_percent": round(100 * r["valid_pixels"] / r["total_pixels"], 2)}
                 for r in pair]})
     payload = json.dumps({"examples": examples, "delta": delta, "metrics": metrics,

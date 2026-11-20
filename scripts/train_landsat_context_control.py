@@ -21,15 +21,18 @@ from sklearn.metrics import confusion_matrix
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.input_contracts import require_benchmark_acknowledgement
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.landsat_scd import pixel_features, CLASSES
 
 
 def read(row):
     arrays = []
     for key in ("before_path", "after_path", "label_path", "valid_mask_path"):
-        with Image.open(ROOT / row[key]) as image: arrays.append(np.asarray(image).copy())
+        with Image.open(resolve_data_path(ROOT, row[key])) as image: arrays.append(np.asarray(image).copy())
     a, b, labels, mask = arrays
-    valid = mask > 0
+    from nvip_imagery.landsat_scd import checked_pair_mask
+    valid = checked_pair_mask(a, b, labels, mask)
     valid[:32] = False; valid[-32:] = False; valid[:, :32] = False; valid[:, -32:] = False
     return a, b, labels, valid
 
@@ -62,11 +65,15 @@ def metrics(cm):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--allow-unverified-quality", action="store_true")
+    require_benchmark_acknowledgement(parser.parse_args().allow_unverified_quality)
     out = ROOT / "output/landsat-scd-context-control"; out.mkdir(parents=True,exist_ok=True)
     if (out/"metrics.json").exists(): raise FileExistsError("Preserve the existing experiment")
     source_bytes = Path(__file__).read_bytes()
     (out/"executed-train_landsat_context_control.py").write_bytes(source_bytes)
-    index = ROOT / "data/Imagery_Data/catalogs/landsat-scd-pairs-v2.jsonl"
+    index = ROOT / "data/Imagery_Data/gold/catalogs/landsat-scd-pairs-v2.jsonl"
     audit = json.loads(index.with_name("landsat-scd-spatial-audit-v2.json").read_text())
     if audit["index_sha256"] != hashlib.sha256(index.read_bytes()).hexdigest() or audit["cross_split_verified_overlaps"]:
         raise ValueError("Resolve stale audit or verified spatial leakage first")

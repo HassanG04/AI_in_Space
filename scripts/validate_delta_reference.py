@@ -11,12 +11,14 @@ from PIL import Image
 import rasterio
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
 
 
 def inspect(plan):
     results = []
     for task in plan["tasks"]:
-        label_paths = [ROOT / r["label_path"] for r in task["observations"]]
+        label_paths = [resolve_data_path(ROOT, r["label_path"]) for r in task["observations"]]
         directory = label_paths[0].parent
         review = json.loads((directory / "review.json").read_text())
         valid_path = directory / "joint_valid.png"
@@ -63,7 +65,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-complete", action="store_true")
     args = parser.parse_args()
-    plan = json.loads((ROOT / "data/Imagery_Data/catalogs/nile-delta-reference-plan.json").read_text())
+    plan = json.loads((ROOT / "data/Imagery_Data/gold/catalogs/nile-delta-reference-plan.json").read_text())
     result = inspect(plan)
     out = ROOT / "output/delta-reference-status.json"; out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=2)+"\n")

@@ -6,8 +6,8 @@ The collected benchmark samples have preserved source bytes, validated derived
 representations and experimental model-ready outputs. We have already trained
 baseline computer-vision models and saved their weights locally. We have not
 accepted a model for researcher-facing use or integrated a trained predictor into
-the website. Training can continue now; gold is a data-product contract, not a
-requirement to finish all science review before running an experiment.
+the website. Further benchmark training requires explicit acknowledgement of missing cloud QA.
+The current task fixes preprocessing before starting another experiment.
 
 The [project layer contract](../../pipeline.md#3-medallion-layer-contracts) calls
 curated image pairs, change masks, features, model results and reports gold
@@ -17,17 +17,17 @@ would miss those outputs; calling gold complete would overstate their acceptance
 ## Physical paths and logical layers
 
 Paths below are relative to the Git checkout. Large local data stays ignored.
-There are no literal bronze/silver/gold subfolders under `data/Imagery_Data`.
-The [local layout decision](../../adr/001-local-data-layout.md) permits the domain
-layout; do not move multi-GB files just to change their layer names.
+The physical folders now match the requested medallion layout. The
+[updated layout decision](../../adr/002-imagery-medallion-layout.md) documents
+byte-preserving migration, historical path aliases and enforced input contracts.
 
 | Logical layer | Existing imagery location | Actual status |
 |---|---|---|
-| Bronze — collected source | `data/Imagery_Data/raw/{hg-01,landsat-scd,dynamic-earthnet,landsat-c2-delta}/` | Source archives/images and provenance retained locally. DynamicEarthNet is an already compressed third-party release; the original calibrated satellite release was not collected. Delta files are native-value spatial windows, not whole source scenes. |
-| Silver — validated representation | `data/Imagery_Data/processed/` and source/quality indexes in `data/Imagery_Data/catalogs/` | Decode, shape, type, label, padding/quality and split checks; uint16 Delta storage corrected. Only sampled alignment/overlap diagnostics, not comprehensive geographic certification. |
-| Experimental gold — task-specific products | Versioned pair catalogues; `processed/dynamic-earthnet-v1/{transitions,gain-loss}/`; local `output/*` experiment results | Labelled benchmark pairs, derived masks, fixed splits and measured baselines exist. Acceptance, independent local reference labels and a released serving bundle remain incomplete. |
+| Bronze — collected source | `data/Imagery_Data/bronze/raw/{hg-01,landsat-scd,dynamic-earthnet,landsat-c2-delta}/` | Source archives/images and provenance retained locally. DynamicEarthNet is an already compressed third-party release; the original calibrated satellite release was not collected. Delta files are native-value spatial windows, not whole source scenes. |
+| Silver — validated representation | `data/Imagery_Data/silver/processed/` and source/quality indexes in `data/Imagery_Data/gold/catalogs/` | Decode, shape, type, label, padding/quality and split checks; uint16 Delta storage corrected. Only sampled alignment/overlap diagnostics, not comprehensive geographic certification. |
+| Experimental gold — task-specific products | Versioned pair catalogues; `silver/processed/dynamic-earthnet-v1/{transitions,gain-loss}/`; local `output/*` experiment results | Labelled benchmark pairs, derived masks, fixed splits and measured baselines exist. Acceptance, independent local reference labels and a released serving bundle remain incomplete. |
 
-These are logical roles, not a strict one-folder-to-one-layer mapping. A raw
+Folders describe storage roles. A raw
 directory does not certify sensor-original radiometry, and a gold directory does
 not certify model accuracy. Index records preserve parent paths and hashes.
 
@@ -60,7 +60,7 @@ These limitations must accompany further experiments.
 
 ## Next gates toward the website
 
-1. Freeze one model input contract: band order, datatype/scaling, image size,
+1. Enforced input profiles now distinguish band order, datatype/scaling, image size,
    valid-pixel mask and label definition. A three-band RGB dataset, four-band
    compressed benchmark and six calibrated spectral bands are not interchangeable.
 2. Improve training on the already available labelled benchmarks: compare paired
@@ -103,3 +103,21 @@ paths and an ignored output directory. Populated notebook setup cells were
 tested from both root and nested folders without running network collection or
 overwriting scientific datasets. No new model training was performed in this
 repository-repair task.
+
+## Input-format and quality preparation update
+
+`prepare_imagery_inputs.py` checks every benchmark input and produces separate
+Delta reflectance tensors and strict QA masks. The Gold
+`imagery-input-readiness-v1.json` records counts, source/code hashes and eligibility.
+The legacy catalogues and earlier scientific results remain unchanged.
+Unknown cloud quality remains unknown for the JPEG/PNG benchmarks.
+No new model was trained as part of this preparation.
+
+The strict QA scan found **zero joint-valid pixels in all four Delta pairs**.
+Individual dates retain some pixels, but requiring non-interpolated valid aerosol
+retrievals leaves no shared coverage across dates. This is a policy-dependent
+screening result, not proof that every source pixel is scientifically unusable.
+Review aerosol handling with its uncertainty and water-coverage bias, or collect
+replacement dates, before accepting these pairs for quantitative change work.
+Do not silently weaken filtering to manufacture training readiness. The original
+windows and earlier review masks remain available for that investigation.
