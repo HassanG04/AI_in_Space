@@ -1,8 +1,15 @@
 # Imagery datasets
 
+**Layer review — 20 November 2026:** `raw/` serves the local Bronze role;
+`processed/` and source/quality catalogues contain Silver preparation; curated
+pairs, masks and experiment reports are experimental Gold products. These roles
+do not require physically renaming folders. Neither Gold naming nor normalization
+establishes model accuracy. See the [readiness review](../../docs/research/hassan-gebril/imagery-data-readiness-2026-11-20.md)
+for remaining data checks, existing trained weights and the website integration gates.
+
 The image workflow compares the same area across time and describes the direction
 of land-cover changes. The original three GIBS images below are a viewer sample.
-The [19 November training collection](../../research/hassan-gebril/imagery-training-data-2026-11-19.md)
+The [19 November training collection](../../docs/research/hassan-gebril/imagery-training-data-2026-11-19.md)
 adds the full Landsat-SCD benchmark and a separate calibrated Nile Delta review
 collection. Use its verification outputs to establish what has completed locally.
 
@@ -19,11 +26,11 @@ local and ignored by Git. Catalogues and retrieval code make the collection
 reproducible. These additions are not part of the historical 25 October
 `data/registry.json` snapshot.
 
-The [additional dataset review](../../research/hassan-gebril/imagery-dataset-shortlist-2026-11-19.md)
+The [additional dataset review](../../docs/research/hassan-gebril/imagery-dataset-shortlist-2026-11-19.md)
 recommends DynamicEarthNet and considers SECOND, TERRA-CD and Sen1Floods11.
 Their source and access checks are in `catalogs/imagery-candidates-2026-11-19.json`.
 Only the small TERRA-CD sample was collected during that initial review.
-The subsequent [DynamicEarthNet collection](../../research/hassan-gebril/dynamic-earthnet-preparation-2026-11-19.md)
+The subsequent [DynamicEarthNet collection](../../docs/research/hassan-gebril/dynamic-earthnet-preparation-2026-11-19.md)
 is now downloaded and prepared; SECOND and the full TERRA-CD release remain
 uncollected. The TERRA-CD sample has not been approved for training.
 
@@ -57,11 +64,11 @@ retain CC BY-SA 4.0 attribution; code licensing does not replace data terms.
 
 ## Training and review
 
-The [spatial follow-up](../../research/hassan-gebril/imagery-spatial-experiment-2026-11-19.md)
+The [spatial follow-up](../../docs/research/hassan-gebril/imagery-spatial-experiment-2026-11-19.md)
 found overlapping strips in the original training/test split. Use the **v2**
 catalogue for new experiments: 606 train, 567 validation, 606 reserved test and
 606 excluded pairs. The original catalogue is historical and must not be reused
-as an independent train/test split. Install `requirements-imagery-spatial.txt`
+as an independent train/test split. Install `requirements/requirements-imagery-spatial.txt`
 and the documented GPU build in an isolated environment for neural training.
 
 ```text
@@ -109,5 +116,5 @@ python scripts/serve_hassan_imagery.py --port 8000
 The downloader verifies its existing cache. The validator generates review pages
 and exploratory maps in ignored `output/hassan-imagery/review/`. The local annotation
 database is in ignored `data/Imagery_Data/local/`. No personal annotation database
-is published. See [source notes](../../research/hassan-gebril/imagery-source.md)
-and [remaining scientific work](../../research/hassan-gebril/progress-2026-10-23.md).
+is published. See [source notes](../../docs/research/hassan-gebril/imagery-source.md)
+and [remaining scientific work](../../docs/research/hassan-gebril/progress-2026-10-23.md).

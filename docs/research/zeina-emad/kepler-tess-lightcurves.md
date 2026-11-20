@@ -6,7 +6,7 @@
 **Last updated:** 20 Nov 2026 (integration inventory update)
 **Scope:** extraction only (Bronze layer). No cleaning, detrending or modelling is done here.
 
-Items marked **TODO** were not verified yet. Everything else comes from outputs of `lightExtract.ipynb`.
+Items marked **TODO** were not verified yet. Everything else comes from outputs of `notebooks/lightExtract.ipynb`.
 
 ---
 
@@ -256,7 +256,7 @@ Signal-level labels are saved in `data/Light_Curve_Data/metadata/koi_signals.par
 
 ## 11. Files produced
 
-Repository files: `lightExtract.ipynb` (extraction notebook), `requirements.txt`,
+Repository files: `notebooks/lightExtract.ipynb` (extraction notebook), `requirements.txt`,
 `.gitignore`, this file, and the initial Kepler dataset below. Generic future
 Parquet/FITS downloads remain ignored; the reviewed sample has narrow exceptions.
 

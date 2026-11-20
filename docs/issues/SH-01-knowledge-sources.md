@@ -3,7 +3,7 @@
 **Owner / branch:** Shahd Usama / `shahd-usama`  
 **Scope:** evidence registry, guided learning and accessibility requirements;
 simulator values require sources, otherwise defer the simulator.  
-**Input sources:** [owner contract](../../Shahd.md), [pipeline](../../pipeline.md),
+**Input sources:** [owner contract](../research/shahd-usama/Shahd.md), [pipeline](../pipeline.md),
 [NASA Science](https://science.nasa.gov/) and archive-authored educational material.
 
 ## Acceptance criteria
@@ -24,6 +24,6 @@ implemented accessibility compliance. Record missing evidence and access limits.
 
 ## Outputs and review
 
-`research/shahd-usama/knowledge-and-simulator-sources.md`, bibliography and assumption
+`docs/research/shahd-usama/knowledge-and-simulator-sources.md`, bibliography and assumption
 register using the [source template](../templates/source-investigation.md). Review
 required API outputs with all four science/data owners before implementation.

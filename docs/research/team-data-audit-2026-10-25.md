@@ -46,8 +46,8 @@ The browser checks now verify that relocated images actually load at 1200 × 900
 Notebook code cells compile; collection notebooks were not executed. Documentation
 links and patch whitespace also passed. Linux CI skips the Edge-specific tests.
 
-The [data index](../data/README.md) is the current path map.
-[registry.json](../data/registry.json) records exact bytes, previous paths and all
+The [data index](../../data/README.md) is the current path map.
+[registry.json](../../data/registry.json) records exact bytes, previous paths and all
 six fetched branch revisions. Original project snapshots and historical profile
 outputs retain their source/run context. Local databases, future bulk downloads,
 generated output and private assistant prompts are excluded.

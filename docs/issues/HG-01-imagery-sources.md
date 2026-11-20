@@ -2,7 +2,7 @@
 
 **Owner / branch:** Hassan Gebril / `hassan-gebril`  
 **Scope:** H1 source investigation; defer frontend, change model and storage design.  
-**Input sources:** [Hassan plan](../../Hassan.md), [pipeline](../../pipeline.md),
+**Input sources:** [Hassan plan](../research/hassan-gebril/Hassan.md), [pipeline](../pipeline.md),
 [original features](../references/Nasa%20Features.md),
 [proposal](../references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf), and
 official NASA archives identified during research.
@@ -26,7 +26,7 @@ No large downloads before access and storage estimates are reviewed.
 
 ## Outputs and review
 
-`research/hassan-gebril/imagery-source.md`, a small manifest and dictionary using
+`docs/research/hassan-gebril/imagery-source.md`, a small manifest and dictionary using
 the [source template](../templates/source-investigation.md). Ask Fares Hesham to
 review metadata compatibility and Shahd/Antigravity to review provenance and
 comparison warnings; human acceptance precedes H2–H4.

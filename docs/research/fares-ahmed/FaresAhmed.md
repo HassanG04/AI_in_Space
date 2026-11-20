@@ -9,18 +9,18 @@
 
 ## Your mission
 
-**Integration update — 20 November 2026:** `Kepler.ipynb`, `Tess.ipynb` and
+**Integration update — 20 November 2026:** `notebooks/exoplanet/Kepler.ipynb`, `notebooks/exoplanet/Tess.ipynb` and
 the exports under `data/Exoplanet_Data/Cleaned/` are included. Cleaned tables
 contain 7,397 Kepler and 6,893 TESS rows. Missing-uncertainty imputation,
 TESS error/limit-field removal and selection effects need scientific review
-before modelling; see the [integration review](research/team-integration-2026-11-20.md).
+before modelling; see the [integration review](../team-integration-2026-11-20.md).
 
 **Collection update — 25 October 2026:** catalog inputs and historical profiles
-are in [data/Exoplanet_Data](data/Exoplanet_Data/README.md). Profiling scripts now
+are in [data/Exoplanet_Data](../../../data/Exoplanet_Data/README.md). Profiling scripts now
 use repository-relative defaults. Next: complete source/units/rights review and
 test mission-specific candidate/star joins against Zeina's shared sample. Keep
 catalog disposition, future model confidence and research priority distinct.
-See the [collection audit](research/team-data-audit-2026-10-25.md).
+See the [collection audit](../team-data-audit-2026-10-25.md).
 
 Research and implement a **searchable Kepler/TESS candidate catalog** and a **transparent follow-up research-priority ranking**. The platform must allow researchers to choose a candidate, inspect its host-star and planet-like attributes, see where values came from, compare candidates, and understand why one candidate deserves further investigation.
 
@@ -36,7 +36,7 @@ Find and test at least one appropriate official NASA/MAST-related **candidate ca
 4. Check optional useful factors: estimated irradiation, stellar luminosity/temperature, SNR, number of transits, catalog confidence/disposition flags, follow-up availability and missing data. Never claim these columns exist without finding them.
 5. Establish joins to Zeina's light curves using **real matching IDs** and explain one-to-many cases; coordinate mapping explicitly with Zeina.
 6. Test paging/filters, null values, duplicate identifiers, alternate units, status semantics and access failure.
-7. Write your result using [`docs/templates/source-investigation.md`](docs/templates/source-investigation.md) as `research/fares-ahmed/candidate-catalog.md`.
+7. Write your result using [`docs/templates/source-investigation.md`](../../templates/source-investigation.md) as `docs/research/fares-ahmed/candidate-catalog.md`.
 
 **Deliver by Thu 22 Oct:** official links, working retrieval command/sample IDs, field dictionary, catalog differences, join key proposal, suitability result and missingness summary. Share the join proposal with Zeina before designing ranking.
 
@@ -115,4 +115,4 @@ All values above are *interface placeholders*, not scientific predictions. `null
 **Antigravity:** search/detail UX review, clarity of science explanations, missing-evidence behavior, candidate comparisons, accessibility.  
 **Human Fares Ahmed:** validate real records and ranking criteria, own branch/PR, cross-lane approvals.
 
-See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
+See [`github.md`](../../github.md) for repository policy and [research handoffs](../README.md).
