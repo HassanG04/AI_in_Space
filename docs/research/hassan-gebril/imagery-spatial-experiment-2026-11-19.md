@@ -42,7 +42,7 @@ is retained as historical evidence; the detected overlap did not involve the
 validation groups. New models start afresh on v2. Test performance remains unmeasured.
 
 Catalogues: `landsat-scd-pairs-v2.jsonl`, `landsat-scd-quality-v2.json`, and
-`landsat-scd-spatial-audit-v2.json` under `data/Imagery_Data/catalogs/`.
+`landsat-scd-spatial-audit-v2.json` under `data/Imagery_Data/gold/catalogs/`.
 The original audit and v1 catalogues remain available for provenance.
 
 ## Controlled forest experiment
@@ -142,7 +142,7 @@ are preserved under `raw/landsat-c2-delta/quarantine-uint8-2026-11-19/` and must
 never be used as source data. Current source catalogues and reference provenance
 refer to the corrected files; original unreviewed label templates were retained.
 
-`data/Imagery_Data/processed/delta-reference-v1/` contains 64 non-overlapping
+`data/Imagery_Data/silver/processed/delta-reference-v1/` contains 64 non-overlapping
 128 × 128 paired review tasks from the four application-area pairs. Each task
 has normal-colour and infrared previews, a joint quality mask, two georeferenced
 land-cover label templates and source-linked review metadata. All 128 new label

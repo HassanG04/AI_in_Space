@@ -19,9 +19,9 @@ release is now local, with monthly preparation, audits and an initial measured
 baseline. The other candidate statuses in this historical investigation are
 unchanged.
 
-The [candidate catalogue](../../../data/Imagery_Data/catalogs/imagery-candidates-2026-11-19.json)
+The [candidate catalogue](../../../data/Imagery_Data/gold/catalogs/imagery-candidates-2026-11-19.json)
 records sources, observed sizes, access status and sample evidence. Original
-sample bytes are preserved locally under `data/Imagery_Data/raw/terra-cd-sample/`
+sample bytes are preserved locally under `data/Imagery_Data/bronze/raw/terra-cd-sample/`
 and ignored by Git. Samples are exploratory, not an independent accuracy test.
 
 ## Candidate comparison

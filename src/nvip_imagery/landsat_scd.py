@@ -99,9 +99,24 @@ def provisional_split(group):
     raise ValueError(f"Unknown spatial group: {group}")
 
 
+def checked_pair_mask(before, after, labels, mask):
+    """Validate a stored benchmark record before training or evaluation."""
+    validate_arrays(before, after, labels)
+    if mask.dtype != np.uint8 or mask.shape != labels.shape or not np.isin(mask, [0, 255]).all():
+        raise ValueError("Malformed stored validity mask")
+    valid = mask > 0
+    if not np.array_equal(valid, valid_pixels(before, after)):
+        raise ValueError("Stored mask differs from the padding policy")
+    return valid
+
+
 def pixel_features(before, after):
     """Rendered-color features for an exploratory baseline, not spectral indices."""
-    a, b = before.astype(np.float32) / 255, after.astype(np.float32) / 255
+    from .input_contracts import encoded_input
+    a = encoded_input(before, "landsat-scd-rgb").transpose(1, 2, 0)
+    b = encoded_input(after, "landsat-scd-rgb").transpose(1, 2, 0)
+    if a.shape != b.shape:
+        raise ValueError("Mismatched before/after grids")
     delta = b - a
     # ExG is a visible-color feature. It is deliberately not named NDVI.
     exg_a = 2 * a[..., 1] - a[..., 0] - a[..., 2]

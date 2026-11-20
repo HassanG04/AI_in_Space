@@ -26,7 +26,7 @@ SIZE = 7085823166
 SNAPSHOT_SHA256 = "38a846be3c54df7b3e22a364aa8711c1839a681676b43f9b7a97b49d943a4870"
 NAME = "DynamicEarthNet.zip"
 CHUNK = 32 * 1024 * 1024
-DEFAULT = ROOT / "data/Imagery_Data/raw/dynamic-earthnet"
+DEFAULT = ROOT / "data/Imagery_Data/bronze/raw/dynamic-earthnet"
 BASE = "https://drive.usercontent.google.com/download"
 
 

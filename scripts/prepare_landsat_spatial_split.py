@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOG = ROOT / "data/Imagery_Data/catalogs"
+CATALOG = ROOT / "data/Imagery_Data/gold/catalogs"
 
 
 def main():

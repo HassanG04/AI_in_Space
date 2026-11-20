@@ -554,137 +554,194 @@
       "source_snapshot": "pre-organization owner commits"
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/capabilities.xml",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/capabilities.xml",
       "bytes": 2287386,
       "sha256": "16b01e1735da6acdcf1da4c88475fcb436ea0725ed1676cc096145e1257917b8",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/capabilities.xml"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/capabilities.xml.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/capabilities.xml.json",
       "bytes": 506,
       "sha256": "9e7e7f752bd0723d7b26d4312fe2ef8f11015d8cab1e865cf206b1101ce372ab",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/capabilities.xml.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/invalid-layer-response.xml",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/invalid-layer-response.xml",
       "bytes": 459,
       "sha256": "96a4408fb490451bd6f2401001380472a93a329dc01936298d47cdeb581646a3",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/invalid-layer-response.xml"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/invalid-layer-response.xml.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/invalid-layer-response.xml.json",
       "bytes": 662,
       "sha256": "a0c9aa4b7b2704ab7dac942a4de4b497e213f604756a1c7412c955d5ea6658fe",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/invalid-layer-response.xml.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/layer-metadata.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/layer-metadata.json",
       "bytes": 1915,
       "sha256": "84527a128861945a139e39d5af418fcafddcfe928cf5a6aaf50023dabcc030e9",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/layer-metadata.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/manifest.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/manifest.json",
       "bytes": 15559,
       "sha256": "0a12f367c470ef24e9ec882e971022e94d7d5b45811913ad5c4f6da860661dbd",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/manifest.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/negative-check.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/negative-check.json",
       "bytes": 840,
       "sha256": "62893e7c0e08960863805e68a26569c86b08aad44aa77251ba9baebf9d86641f",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/negative-check.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-01.png",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-06-01.png",
       "bytes": 1579639,
       "sha256": "5685c0012f46719b046817c095abb8dc43386d8ec3f8f7eb80a2ba7877d3c404",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-01.png"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-01.png.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-06-01.png.json",
       "bytes": 664,
       "sha256": "d64943eda6bb4362f8fcde4bb101f761c9c5cc80c2f14c457d15c0cb1a4c6b21",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-01.png.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-15.png",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-06-15.png",
       "bytes": 1416710,
       "sha256": "87f7693956221527d0789a3978176c441eb328c40a4c48b196ef80fc31c018b0",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-15.png"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-15.png.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-06-15.png.json",
       "bytes": 664,
       "sha256": "be5054b00ce271a14791a0e594750ea687176560e2cb8b2e82d2df48de683d08",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-06-15.png.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-07-01.png",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-07-01.png",
       "bytes": 1723640,
       "sha256": "942e41520f44c9f25fdf31bf2a83799231bd0a28fee623feae5d3c5be1863e98",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-07-01.png"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-07-01.png.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/nile-delta_terra-modis_2024-07-01.png.json",
       "bytes": 664,
       "sha256": "28662a09593d0c4fa259b358c2fe4a0d59f996304e3e837c1ab35ff1f1fbd7c4",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/nile-delta_terra-modis_2024-07-01.png.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/product-metadata-0.xml",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/product-metadata-0.xml",
       "bytes": 951,
       "sha256": "bf4cbc783fe443634687822363d3ced99e1b2729ca807194b7b11fe480853d22",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/product-metadata-0.xml"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/product-metadata-0.xml.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/product-metadata-0.xml.json",
       "bytes": 566,
       "sha256": "45e323a67b4c915cb4ced0824d705f4080ad9ecaf93811839b3de7d74f03d170",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/product-metadata-0.xml.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/requests.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/requests.json",
       "bytes": 4612,
       "sha256": "911d37150945fc9123b1e36ce07406f1c266b3b030b6e63ba65ded8c5d18aaa6",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/requests.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/wmts-capabilities.xml",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/wmts-capabilities.xml",
       "bytes": 5322808,
       "sha256": "b3195f2130877dd350666bf9bf731b59bd0f00a660bed695946fc32748277724",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/wmts-capabilities.xml"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/wmts-capabilities.xml.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/wmts-capabilities.xml.json",
       "bytes": 526,
       "sha256": "4225c06223eca970747b980f3e0e1fd7515d4be311fa83aa95d7ac155295f49c",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/wmts-capabilities.xml.json"
+      ]
     },
     {
-      "path": "data/Imagery_Data/raw/hg-01/wmts-layer.json",
+      "path": "data/Imagery_Data/bronze/raw/hg-01/wmts-layer.json",
       "bytes": 4331,
       "sha256": "43d075361b3b04eadb1694e83753c5ef8748d642a6e099596388584ab0d53a6d",
       "previous_path": null,
-      "source_snapshot": "Hassan local HG-01 original cache"
+      "source_snapshot": "Hassan local HG-01 original cache",
+      "path_history": [
+        "data/Imagery_Data/raw/hg-01/wmts-layer.json"
+      ]
     },
     {
       "path": "data/Light_Curve_Data/catalogs/koi.parquet",

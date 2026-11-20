@@ -18,6 +18,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.landsat_scd import valid_pixels
 
 
@@ -39,7 +40,7 @@ def shifted_overlap(a, b, dx, dy):
 
 
 def main():
-    index = ROOT / "data/Imagery_Data/catalogs/landsat-scd-pairs.jsonl"
+    index = ROOT / "data/Imagery_Data/gold/catalogs/landsat-scd-pairs.jsonl"
     rows = [json.loads(line) for line in index.read_text().splitlines()]
     observations = {}
     for row in rows:
@@ -53,7 +54,7 @@ def main():
     detector = cv2.SIFT_create(nfeatures=1600, contrastThreshold=0.02)
     cache, by_year = {}, defaultdict(list)
     for key, item in observations.items():
-        with Image.open(ROOT / item["path"]) as image:
+        with Image.open(resolve_data_path(ROOT, item["path"])) as image:
             rgb = np.asarray(image).copy()
         mask = valid_pixels(rgb, rgb).astype(np.uint8) * 255
         # Keep descriptors away from artificial padding edges.
@@ -112,7 +113,7 @@ def main():
               "limitations": ["Only same-year near-translated overlapping imagery is tested",
                   "Small, textureless or transformed overlaps may be missed",
                   "No georeferencing: geographic independence remains unproven"]}
-    out = ROOT / "data/Imagery_Data/catalogs/landsat-scd-spatial-audit.json"
+    out = ROOT / "data/Imagery_Data/gold/catalogs/landsat-scd-spatial-audit.json"
     out.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({"verified_overlaps": len(evidence), "cross_split_overlaps": len(cross),
                       "unverified_candidates": len(candidates)}, indent=2), flush=True)
