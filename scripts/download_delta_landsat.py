@@ -113,8 +113,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data/Imagery_Data")
     args = parser.parse_args()
-    raw = args.data.resolve() / "raw/landsat-c2-delta"
-    derived = args.data.resolve() / "processed/landsat-c2-delta"
+    raw = args.data.resolve() / "bronze/raw/landsat-c2-delta"
+    derived = args.data.resolve() / "silver/processed/landsat-c2-delta"
     raw.mkdir(parents=True, exist_ok=True)
     derived.mkdir(parents=True, exist_ok=True)
     records = []
@@ -206,7 +206,7 @@ def main():
                       "display_only": "RGB uses fixed 0..0.3 reflectance stretch and gamma 1.5"}
             save_json(record_path, record)
             records.append(record)
-    save_json(args.data / "catalogs/nile-delta-landsat-pairs.json", {
+    save_json(args.data / "gold/catalogs/nile-delta-landsat-pairs.json", {
         "purpose": "Unlabelled application-domain review, never benchmark ground truth",
         "provider": "USGS Landsat Collection 2 L2 via Microsoft Planetary Computer",
         "pairs": len(AREAS), "records": records,
