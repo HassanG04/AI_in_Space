@@ -7,9 +7,22 @@
   and limit/symmetry fields. These outputs are not accepted scientific/model
   inputs until those choices are reviewed. Original catalog snapshots remain
   intact. See the [integration review](../../research/team-integration-2026-11-20.md).
+- `Cleaned/Planets/`: Fares Hesham's cleaned exoplanet table
+  (`Planets_Cleaned.csv`, 6,425 rows × 38 columns), retaining 35 core
+  planetary, stellar, systemic, and observational columns from the full
+  703-column `Planets.csv` catalog alongside 3 binary missingness flags
+  (`pl_orbeccen_is_null`, `st_met_is_null`, `st_age_is_null`) generated
+  during physics-based imputation. Original catalog snapshots remain intact.
 - `catalogs/Kepler.csv` and `catalogs/Tess.csv`: the supplied catalog snapshots
   profiled by Fares Ahmed. Use `python profile_koi.py` / `python profile_toi.py`
   from the repository root; default profile output is `profiles/` in this folder.
+- `catalogs/Planets.rar`: compressed archive containing the raw NASA Exoplanet
+  Archive `Planets.csv` snapshot (6,445 rows × 703 columns) used to build
+  `Cleaned/Planets/Planets_Cleaned.csv`.
+- `catalogs/DONKI.csv`: raw NASA DONKI solar flare event catalog snapshot
+  (10 rows × 15 columns).
+- `catalogs/NeoWs.csv`: raw NASA NeoWs near-Earth object feed snapshot
+  (10 rows × 3 columns).
 - `catalogs/objects_of_interest/`: original supplied Kepler/TESS object-of-interest CSVs.
 - `catalogs/confirmed_planets/K2_Planets.csv`: original supplied K2 table.
 - `supplied_fares_hesham/`: the separate Kepler/TESS exports and `Planets.rar`
