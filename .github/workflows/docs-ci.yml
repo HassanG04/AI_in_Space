@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install data and imagery dependencies
-        run: python -m pip install -r requirements-imagery.txt -r requirements-data.txt
+        run: python -m pip install -r requirements/requirements-imagery.txt -r requirements/requirements-data.txt
       - name: Validate collected dataset integrity
         run: |
           python scripts/validate_project_data.py

@@ -2,7 +2,7 @@
 
 **Owner / branch:** Zeina Emad / `zeina-emad`  
 **Scope:** source and label feasibility; no classifier training or probability claims.  
-**Input sources:** [owner contract](../../Zeina.md), [pipeline](../../pipeline.md),
+**Input sources:** [owner contract](../research/zeina-emad/Zeina.md), [pipeline](../pipeline.md),
 [MAST](https://archive.stsci.edu/) and
 [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/).
 
@@ -25,6 +25,6 @@ results. Future modeling must report PR-AUC/class metrics and calibration eviden
 
 ## Outputs and review
 
-`research/zeina-emad/kepler-tess-lightcurves.md`, dictionary and join evidence using
+`docs/research/zeina-emad/kepler-tess-lightcurves.md`, dictionary and join evidence using
 the [source template](../templates/source-investigation.md). Review with Fares Ahmed
 and Fares Hesham; human source acceptance precedes model work.
