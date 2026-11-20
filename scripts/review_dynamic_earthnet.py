@@ -95,7 +95,7 @@ def main():
     metadata.add_text("Source", "https://mediatum.ub.tum.de/1650201 ; https://github.com/ElliotVincent/SitsSCD")
     metadata.add_text("License", "CC BY-SA 4.0")
     metadata.add_text("Description", "Derived reference-label overlays; selected training pairs, not a random accuracy sample or model predictions.")
-    evidence = ROOT / "research/hassan-gebril/results/dynamic-earthnet-reference-examples.png"
+    evidence = ROOT / "docs/research/hassan-gebril/results/dynamic-earthnet-reference-examples.png"
     evidence.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(evidence, pnginfo=metadata)
     print(json.dumps({"gallery": str(out / "index.html"), "training_examples": len(selected)}))

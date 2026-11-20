@@ -10,12 +10,12 @@
 ## Your mission
 
 **Collection update — 25 October 2026:** supplied space-weather and near-Earth
-object samples are in [data/General_Data](data/General_Data/README.md); the distinct
-catalog exports and archive are in [data/Exoplanet_Data](data/Exoplanet_Data/README.md).
+object samples are in [data/General_Data](../../../data/General_Data/README.md); the distinct
+catalog exports and archive are in [data/Exoplanet_Data](../../../data/Exoplanet_Data/README.md).
 Actual files are available; source acceptance is pending. Next: publish source
 URLs/dates/rights, units and dictionaries, inspect nested NeoWs records/archive,
 agree common identifiers, then implement deterministic preparation with provenance.
-See the [collection audit](research/team-data-audit-2026-10-25.md).
+See the [collection audit](../team-data-audit-2026-10-25.md).
 
 Let users discover selected NASA datasets, understand what each dataset contains and how trustworthy/complete it is, prepare it reproducibly and produce meaningful default visualizations. Your lane also supplies the *common data-contract foundation* for imagery, candidates, and light curves without overwriting their domain-specific science rules.
 
@@ -26,7 +26,7 @@ Let users discover selected NASA datasets, understand what each dataset contains
 3. Actually fetch samples and record source names, official URLs, descriptions, update dates, row/column counts when meaningful, schemas, units, identifiers, nulls and duplicate behavior.
 4. Some archives list files or granules rather than table rows. Be explicit about the **unit of measurement**: a “row count” for a dataset catalog is not the number of pixels inside an image.
 5. Define dataset-type tags (`imagery`, `light_curve`, `candidate`, `general`), provider/source ID, mission/instrument where supplied, observation vs retrieval dates, file format and license/access restrictions.
-6. Document retrieval failure, permissions, API paging, rate limits and sample sizes. Write reports `research/fares-hesham/general-dataset-<name>.md` using the standard template.
+6. Document retrieval failure, permissions, API paging, rate limits and sample sizes. Write reports `docs/research/fares-hesham/general-dataset-<name>.md` using the standard template.
 7. Coordinate the **asset metadata proposal** with Hassan, Zeina and Fares Ahmed before the W2 freeze.
 
 **Deliver by Thu 22 Oct:** two evaluated source options, one real structured sample with complete data dictionary, one visual/space-science dataset listing, verified access commands and a proposed global source registry.
@@ -109,4 +109,4 @@ Do not claim automatic feature engineering works on *all* scientific formats; sh
 **Codex:** connectors, profile code, reproducible transformation jobs, quality checks/tests, API-ready tables.  
 **Antigravity:** dataset selection and chart UX, error/warning clarity, quality score explanation and accessible plotting.
 
-See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
+See [`github.md`](../../github.md) for repository policy and [research handoffs](../README.md).

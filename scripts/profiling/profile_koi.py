@@ -9,8 +9,8 @@ Produces the facts needed for the W1 source report:
   - sanity checks for unusual periods/radii and suspicious zeros
 
 Usage:
-    python profile_koi.py path/to/koi.csv
-    python profile_koi.py path/to/koi.csv --out-dir research/fares-ahmed
+    python scripts/profiling/profile_koi.py path/to/koi.csv
+    python scripts/profiling/profile_koi.py path/to/koi.csv --out-dir docs/research/fares-ahmed
 """
 import argparse
 import sys
@@ -62,9 +62,9 @@ def missingness(df: pd.DataFrame, cols=None) -> pd.DataFrame:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("csv", type=Path, nargs="?",
-                    default=Path(__file__).resolve().parent / "data/Exoplanet_Data/catalogs/Kepler.csv",
+                    default=Path(__file__).resolve().parents[2] / "data/Exoplanet_Data/catalogs/Kepler.csv",
                     help="KOI CSV file")
-    ap.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent / "data/Exoplanet_Data/profiles", help="where to write outputs")
+    ap.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parents[2] / "data/Exoplanet_Data/profiles", help="where to write outputs")
     ap.add_argument("--max-radius", type=float, default=25.0,
                     help="flag radii above this many Earth radii (default 25)")
     ap.add_argument("--max-period", type=float, default=1000.0,

@@ -42,8 +42,8 @@ def main():
         return [p['passage_id'] for p in hits]
 
     project = []
-    for doc_id, rel in [('NVIP_SHAHD_SCOPE','Shahd.md'),('NVIP_PIPELINE','pipeline.md'),
-                        ('NVIP_CURRENT_PROGRESS','research/hassan-gebril/progress-2026-10-23.md')]:
+    for doc_id, rel in [('NVIP_SHAHD_SCOPE','docs/research/shahd-usama/Shahd.md'),('NVIP_PIPELINE','docs/pipeline.md'),
+                        ('NVIP_CURRENT_PROGRESS','docs/research/hassan-gebril/progress-2026-10-23.md')]:
         raw = subprocess.check_output(['git','show',f'{revision}:{rel}'],cwd=ROOT)
         text = raw.decode('utf-8-sig')
         # Preserve Markdown bytes as plain-text evidence, not live relative-link documents.

@@ -11,16 +11,16 @@
 
 **Collection update — 25 October 2026:** the shared initial sample contains 200
 Kepler curves (12,080,728 rows), source catalog tables, signal labels and a
-coverage manifest in [data/Light_Curve_Data](data/Light_Curve_Data/README.md).
+coverage manifest in [data/Light_Curve_Data](../../../data/Light_Curve_Data/README.md).
 Use `python scripts/validate_project_data.py` before processing. Run
-`lightExtract.ipynb` from the repository root if intentionally collecting more.
+`notebooks/lightExtract.ipynb` from the repository root if intentionally collecting more.
 **Integration update — 20 November 2026:** six TESS curve files are now shared,
 with 983,509 rows. They decoded successfully, matched TESS label-table IDs and
 had no duplicate sector/time rows. Missing flux/error values remain preserved.
-See the [integration review](research/team-integration-2026-11-20.md).
+See the [integration review](../team-integration-2026-11-20.md).
 Next: source/header lineage and acknowledgements, mission/label policy, explicit
 mixed-label handling and candidate/star join review before cleaning and model splits.
-See the [collection audit](research/team-data-audit-2026-10-25.md).
+See the [collection audit](../team-data-audit-2026-10-25.md).
 
 Source real Kepler/TESS **light-curve time series**, distinguish planet-like transit patterns from instrumental/astrophysical false positives **using correctly interpreted labels**, train/evaluate a defensible model baseline, and deliver a scientifically qualified **candidate confidence output** to Fares Ahmed.
 
@@ -34,7 +34,7 @@ Start investigations at [MAST](https://archive.stsci.edu/), [NASA Exoplanet Arch
 4. Distinguish stellar variability, eclipsing binaries, instrumental artifacts and genuine transits. A light-curve dip does **not** confirm a planet.
 5. Define candidate/star join keys with **Fares Ahmed**; test real shared sample IDs and document unknown/ambiguous joins.
 6. Investigate class balance, observed cadence/time gaps, repeat observations of the same target, source-level selection bias and licensing/size constraints.
-7. Write `research/zeina-emad/kepler-tess-lightcurves.md` with real download links/commands, 3 sample IDs where feasible, label source, schema and failed cases.
+7. Write `docs/research/zeina-emad/kepler-tess-lightcurves.md` with real download links/commands, 3 sample IDs where feasible, label source, schema and failed cases.
 
 **Deliver by Thu 22 Oct:** at least one real downloaded LC, mission/time/flux dictionary, evidence for positive/negative label availability, and documented link to candidate catalog. If no trustworthy labels exist, **do not** promise a supervised classifier; propose anomaly discovery as a scope change requiring admin review.
 
@@ -112,4 +112,4 @@ Return a score only after model inference. No test fixture may be used as eviden
 **Antigravity:** light-curve display semantics, uncertainty/caveat communication, labeling of confidence, interpretation UX and error/empty states.  
 **Human Zeina:** verify official science definitions and labels, inspect plots and report reproducibility.
 
-See [`github.md`](github.md) for repository policy and [research handoffs](research/README.md).
+See [`github.md`](../../github.md) for repository policy and [research handoffs](../README.md).

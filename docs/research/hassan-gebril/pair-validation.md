@@ -9,7 +9,7 @@ All outputs remain local. H1/H2 scientific acceptance and consumer review remain
 After the [source download](imagery-source.md), run:
 
 ```text
-python -m pip install -r requirements-imagery.txt
+python -m pip install -r requirements/requirements-imagery.txt
 python scripts/validate_hassan_pairs.py
 python -m unittest discover -s tests -v
 python scripts/validate_docs.py

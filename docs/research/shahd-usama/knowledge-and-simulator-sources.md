@@ -14,7 +14,7 @@ Document (BVAD), a 2023 water-consumption technical brief, four W3C accessibilit
 guides and two rights-reference pages. Twenty-one documents contribute reference
 passages; the rights-only references are excluded from the answer corpus.
 
-The full candidate list is [scripts/shahd_ai_sources.json](../../scripts/shahd_ai_sources.json).
+The full candidate list is [scripts/shahd_ai_sources.json](../../../scripts/shahd_ai_sources.json).
 Key authorities include:
 
 - [NASA transit explanation](https://science.nasa.gov/exoplanets/whats-a-transit/),
@@ -38,7 +38,7 @@ redistribution, logo-use, endorsement or flight-certification claim is made.
 ## 2. Actual retrieval evidence
 
 The original local collection is now packaged in the repository's
-[AI_Data](../../data/AI_Data/README.md) directory for continuation on `shahd-usama`.
+[AI_Data](../../../data/AI_Data/README.md) directory for continuation on `shahd-usama`.
 
 It contains original HTML/PDF bytes, `source_manifest.json`, response-header
 metadata, UTC retrieval times, exact URLs, file sizes and SHA-256 hashes. Raw
@@ -64,7 +64,7 @@ it does not recursively crawl or fetch referenced media.
 The external corpus contains **675** passage records; local project documentation
 adds **16** and source-grounded student/navigation material adds **20**, giving
 **711** combined knowledge records. The dictionary is retained as
-[AI_Data/DATA_DICTIONARY.md](../../data/AI_Data/DATA_DICTIONARY.md).
+[AI_Data/DATA_DICTIONARY.md](../../../data/AI_Data/DATA_DICTIONARY.md).
 
 Every external passage has a document ID, source URL, title, retrieval date,
 source version/snapshot, raw hash, locator, text checksum and word offsets. PDF
@@ -133,7 +133,7 @@ acceptance remain outside the completed collection.
 From this branch, with Python 3.12:
 
 ```text
-python -m pip install -r requirements-knowledge.txt
+python -m pip install -r requirements/requirements-knowledge.txt
 python scripts/validate_shahd_ai_data.py --data data/AI_Data
 ```
 

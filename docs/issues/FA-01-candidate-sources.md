@@ -2,8 +2,8 @@
 
 **Owner / branch:** Fares Ahmed / `fares-ahmed`  
 **Scope:** source feasibility only; no model confidence or priority score yet.  
-**Input sources:** [owner contract](../../FaresAhmed.md),
-[pipeline](../../pipeline.md), [original features](../references/Nasa%20Features.md),
+**Input sources:** [owner contract](../research/fares-ahmed/FaresAhmed.md),
+[pipeline](../pipeline.md), [original features](../references/Nasa%20Features.md),
 [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) and
 [MAST](https://archive.stsci.edu/). These portals are unverified starting points.
 
@@ -25,6 +25,6 @@ failure. Record unavailable tests explicitly.
 
 ## Outputs and review
 
-`research/fares-ahmed/candidate-catalog.md` plus a small manifest/dictionary in that
+`docs/research/fares-ahmed/candidate-catalog.md` plus a small manifest/dictionary in that
 directory; no unapproved raw downloads. Review with Zeina and Fares Hesham, then
 request human source acceptance. Use the [source template](../templates/source-investigation.md).
