@@ -3,7 +3,7 @@
 This is a historical bootstrap audit. PRs #1 and #2 have since merged, all five
 owner branches exist, and the root agent instruction files were removed.
 See [current synchronization/protection status](branch-sync.md) and
-[Hassan's next task](../../Hassan.md). Old approval steps below describe the
+[Hassan's next task](../research/hassan-gebril/Hassan.md). Old approval steps below describe the
 original publication only, not an outstanding request to repeat it.
 
 ## Publication authorization — 16 October 2026
@@ -38,14 +38,14 @@ Acceptance for this increment: preserve existing history/data, restore the missi
 documentation scaffold, correct stale branch guidance, supply offline validation
 and a dry-run branch helper, prepare five source issues, and record the exact
 admin actions still needed. Output paths: root governance docs, `.github/`,
-`docs/`, `scripts/`, `tests/` and `research/` in this preparation folder.
+`docs/`, `scripts/`, `tests/` and `docs/research/` in this preparation folder.
 
 ## Project understanding
 
 NVIP has two scientific journeys on a shared provenance and Bronze/Silver/Gold
 foundation: dated NASA imagery comparison/change annotations, and Kepler/TESS
 light curves with candidate confidence and a separate follow-up priority score.
-Azure is the proposed target; [pipeline.md](../../pipeline.md) allows a documented
+Azure is the proposed target; [pipeline.md](../pipeline.md) allows a documented
 local proof while resources are unapproved. The source feasibility gate precedes
 models and broad UI work. Same-area image evidence and real candidate/light-curve
 joins are the first critical dependencies. Source IDs, units, quality flags,
@@ -90,8 +90,8 @@ and provenance were not validated. Their existing tracked state is preserved.
   Markdown link targets and unresolved active CODEOWNERS placeholder checks.
 - `scripts/setup_branches.py` and shell wrapper: read-only default; human-admin
   apply creates missing owner refs from verified remote main; no main update,
-  force push or deletion. See [limitations](../../github.md).
-- Reconstructed [Hassan plan](../../Hassan.md), original references with hashes,
+  force push or deletion. See [limitations](../github.md).
+- Reconstructed [Hassan plan](../research/hassan-gebril/Hassan.md), original references with hashes,
   source template, owner research directories, five [issue drafts](../issues/README.md),
   and the expected `docs/agent-launch-prompts.md` copy. Root launch prompts remain
   for compatibility. The stale `Hassan` branch/H1–H6 references in
@@ -116,7 +116,7 @@ responses to check existing-head preservation, repeat apply, wrong/multiple
 remotes, unsafe config, missing main, extra heads, dirty worktrees, remote changes
 and server refusal. Link tests cover missing/encoded/outside-root paths.
 
-Validation results are recorded in the [handoff](../../research/hassan-gebril/handoff-repo-01.md).
+Validation results are recorded in the [handoff](../research/hassan-gebril/handoff-repo-01.md).
 Documentation validation does not inspect external availability, heading anchors,
 all possible Markdown syntax, scientific correctness or GitHub settings. Apply
 is tested with synthetic responses only; no real remote push has been performed.
@@ -137,7 +137,7 @@ review outputs and temporary validation dependencies must not be committed.
    edit it without that explicit branch instruction. Prefer a separate authorized
    checkout from the current remote main; never reinitialize or replace history.
 3. Transfer only the prepared root Markdown files, `.gitignore`, `.gitattributes`,
-   `.github/`, `docs/`, `scripts/`, `tests/` and `research/`. Preserve the existing
+   `.github/`, `docs/`, `scripts/`, `tests/` and `docs/research/`. Preserve the existing
    root PDF and all `data/` contents; exclude caches and temporary files.
 4. Run the checks, inspect the staged diff, then commit/push the authorized owner
    branch and open a draft PR. No direct `main` writes or automatic merge.
@@ -160,7 +160,7 @@ policy instead of claiming self-approval satisfies it.
 GitHub's [protected-branch documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 explains that available push restrictions depend on ownership/plan. This report
 does not establish which controls this account supports. Verify settings before
-granting writers access; use the fork workflow in [github.md](../../github.md) if
+granting writers access; use the fork workflow in [github.md](../github.md) if
 owner-specific restrictions cannot be enforced.
 
 Record actual tests with a non-admin account: own-branch update succeeds;

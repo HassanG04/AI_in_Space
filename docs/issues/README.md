@@ -1,7 +1,7 @@
 # First source-feasibility issue drafts
 
 These are local drafts for human review, not published or assigned GitHub issues.
-The dates in the [roadmap](../../roadmap.md) remain proposals. Each owner must
+The dates in the [roadmap](../roadmap.md) remain proposals. Each owner must
 verify real source access before implementation or training.
 
 | Draft | Owner / branch | Features | Output |

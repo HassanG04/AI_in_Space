@@ -121,7 +121,7 @@ class DownloadTests(unittest.TestCase):
                 self.assertFalse((root / "oversized.bin").exists())
 
 
-@unittest.skipIf(Image is None, "Install requirements-imagery.txt for decoder tests")
+@unittest.skipIf(Image is None, "Install requirements/requirements-imagery.txt for decoder tests")
 class ImageTests(unittest.TestCase):
     def sample(self, transparent=False):
         image = Image.new("RGBA", (2, 2), (0, 0, 0, 0 if transparent else 255))

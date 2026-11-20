@@ -34,7 +34,7 @@ class DocumentationTests(unittest.TestCase):
                 path.write_text("SYNTHETIC TEST FIXTURE", encoding="utf-8")
             for branch, filename in docs.OWNERS.items():
                 (root / filename).write_text(f"`{branch}`", encoding="utf-8")
-                (root / "research" / branch).mkdir(parents=True)
+                (root / "docs/research" / branch).mkdir(parents=True, exist_ok=True)
             self.assertFalse((root / "AGENTS.md").exists())
             self.assertFalse((root / "ANTIGRAVITY.md").exists())
             self.assertEqual(docs.validate(root), [])

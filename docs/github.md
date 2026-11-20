@@ -10,7 +10,7 @@
 `HassanG04` has admin access, and all six intended branches exist. Automatic
 main-to-owner synchronization is installed. All branches report `protected: false`;
 GitHub rejects protection/ruleset access until the plan or visibility supports it.
-See the [current audit](docs/setup/branch-sync.md). The restrictions below are
+See the [current audit](setup/branch-sync.md). The restrictions below are
 the intended design, not enforced access controls. Collaborator identities remain
 unverified. Do not repeat the new-repository initialization example.
 
@@ -18,11 +18,11 @@ unverified. Do not repeat the new-repository initialization example.
 
 | Human owner | Assigned branch | Instruction file | GitHub login |
 |---|---|---|---|
-| Fares Ahmed | `fares-ahmed` | [FaresAhmed.md](FaresAhmed.md) | **ADMIN TO FILL** |
-| Fares Hesham | `fares-hesham` | [Fareshesham.md](Fareshesham.md) | **ADMIN TO FILL** |
-| Hassan Gebril | `hassan-gebril` | [Hassan.md](Hassan.md) | `HassanG04` |
-| Shahd Usama | `shahd-usama` | [Shahd.md](Shahd.md) | **ADMIN TO FILL** |
-| Zeina Emad | `zeina-emad` | [Zeina.md](Zeina.md) | **ADMIN TO FILL** |
+| Fares Ahmed | `fares-ahmed` | [FaresAhmed.md](research/fares-ahmed/FaresAhmed.md) | **ADMIN TO FILL** |
+| Fares Hesham | `fares-hesham` | [Fareshesham.md](research/fares-hesham/Fareshesham.md) | **ADMIN TO FILL** |
+| Hassan Gebril | `hassan-gebril` | [Hassan.md](research/hassan-gebril/Hassan.md) | `HassanG04` |
+| Shahd Usama | `shahd-usama` | [Shahd.md](research/shahd-usama/Shahd.md) | **ADMIN TO FILL** |
+| Zeina Emad | `zeina-emad` | [Zeina.md](research/zeina-emad/Zeina.md) | **ADMIN TO FILL** |
 | Repository administrator | `main` (merge/release authority) | This file | `HassanG04` |
 
 Do not confuse *Fares Ahmed* with *Fares Hesham*: they have distinct features and branches. Do not manufacture GitHub handles from names.
@@ -157,7 +157,7 @@ gh pr create --base main --head <ASSIGNED_BRANCH> --draft \
   --title "[F#] concise scope" --body-file .github/PULL_REQUEST_TEMPLATE.md
 ```
 
-**Long-lived branches:** the [sync workflow](docs/setup/branch-sync.md) brings main
+**Long-lived branches:** the [sync workflow](setup/branch-sync.md) brings main
 into all five owner branches after each main push. Before working, fetch origin
 and fast-forward your clean local branch from its remote owner branch. Preserve
 any local commits by merging if it has diverged. Conflicts require inspection and
@@ -165,15 +165,15 @@ resolution. Never force-push to make a branch appear current. Ensure each PR
 contains only the intended new delta.
 
 The user requested automatic updates from main. Once its PR is human-merged,
-[`sync-owner-branches.yml`](.github/workflows/sync-owner-branches.yml) brings main
+[`sync-owner-branches.yml`](../.github/workflows/sync-owner-branches.yml) brings main
 into the five owner branches after each main update. It preserves unique commits,
 leaves conflicts for owners, and reports permission failures without bypassing
 rules. It does not merge PRs or update main. Follow the
-[runbook](docs/setup/branch-sync.md), including its CI and protection limitations.
+[runbook](setup/branch-sync.md), including its CI and protection limitations.
 
 ## 6. Pull request and admin review policy
 
-A PR description must link an issue, feature ID(s), exact dataset source/sample evidence, changed interface contracts, tests executed/results, screenshot/demo where UI changed, known limitations and downstream reviewers affected. Template: [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+A PR description must link an issue, feature ID(s), exact dataset source/sample evidence, changed interface contracts, tests executed/results, screenshot/demo where UI changed, known limitations and downstream reviewers affected. Template: [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md).
 
 **No one except the admin merges or closes cross-owner work without agreement.** Admin verifies:
 

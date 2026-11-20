@@ -11,8 +11,8 @@ Companion to profile_koi.py. Produces the facts for the W1 source report:
   - sample records and version stamps
 
 Usage:
-    python profile_toi.py path/to/TOI.csv
-    python profile_toi.py path/to/TOI.csv --out-dir research/fares-ahmed
+    python scripts/profiling/profile_toi.py path/to/TOI.csv
+    python scripts/profiling/profile_toi.py path/to/TOI.csv --out-dir docs/research/fares-ahmed
 """
 import argparse
 import sys
@@ -75,9 +75,9 @@ def num(df, col):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("csv", type=Path, nargs="?",
-                    default=Path(__file__).resolve().parent / "data/Exoplanet_Data/catalogs/Tess.csv",
+                    default=Path(__file__).resolve().parents[2] / "data/Exoplanet_Data/catalogs/Tess.csv",
                     help="TOI CSV file")
-    ap.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent / "data/Exoplanet_Data/profiles", help="where to write outputs")
+    ap.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parents[2] / "data/Exoplanet_Data/profiles", help="where to write outputs")
     ap.add_argument("--max-radius", type=float, default=25.0, help="flag radii above this (Earth radii)")
     ap.add_argument("--max-period", type=float, default=1000.0, help="flag periods above this (days)")
     ap.add_argument("--rank-codes", default="PC,APC",

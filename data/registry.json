@@ -530,25 +530,14 @@
       "source_snapshot": "pre-organization owner commits"
     },
     {
-      "path": "data/Exoplanet_Data/supplied_fares_hesham/Kepler.csv",
-      "bytes": 10749479,
-      "sha256": "37fffa141e05a4fba2a616ee8213631f8859e8770cd6137abfa5122f17c2ac5b",
-      "previous_path": "Fares Hesham/Kepler.csv",
-      "source_snapshot": "pre-organization owner commits"
-    },
-    {
-      "path": "data/Exoplanet_Data/supplied_fares_hesham/Planets.rar",
+      "path": "data/Exoplanet_Data/catalogs/Planets.rar",
       "bytes": 5083807,
       "sha256": "0ac51412dd5f7811c8f1fd31113e13a0a7460d23654c88c9bc6ffb06bfbae447",
       "previous_path": "Fares Hesham/Planets.rar",
-      "source_snapshot": "pre-organization owner commits"
-    },
-    {
-      "path": "data/Exoplanet_Data/supplied_fares_hesham/Tess.csv",
-      "bytes": 4226453,
-      "sha256": "4d61869b2dc32a6e35a0a74f86160ab6b78316f8e24070a13e1375aed8a4baa9",
-      "previous_path": "Fares Hesham/Tess.csv",
-      "source_snapshot": "pre-organization owner commits"
+      "source_snapshot": "pre-organization owner commits",
+      "path_history": [
+        "data/Exoplanet_Data/supplied_fares_hesham/Planets.rar"
+      ]
     },
     {
       "path": "data/General_Data/near_earth_objects/NeoWs.csv",
@@ -2145,6 +2134,40 @@
       "sha256": "2e4889cd73f5ab9166fd3f6dcfe3b2699fc7ff06ec17db8b79919bb3f8408973",
       "previous_path": "data/data_links.docx",
       "source_snapshot": "pre-organization owner commits"
+    }
+  ],
+  "retired_assets": [
+    {
+      "path": "data/Exoplanet_Data/supplied_fares_hesham/Kepler.csv",
+      "bytes": 10749479,
+      "sha256": "37fffa141e05a4fba2a616ee8213631f8859e8770cd6137abfa5122f17c2ac5b",
+      "previous_path": "Fares Hesham/Kepler.csv",
+      "source_snapshot": "pre-organization owner commits",
+      "status": "retired_from_working_tree",
+      "retained_git_revision": "1c834e2795596c5af475e3c9978583710089081c",
+      "retained_git_path": "data/Exoplanet_Data/supplied_fares_hesham/Kepler.csv",
+      "retirement_reason": "Owner branch removed this supplied export; canonical catalogue equivalence has not been established"
+    },
+    {
+      "path": "data/Exoplanet_Data/supplied_fares_hesham/Tess.csv",
+      "bytes": 4226453,
+      "sha256": "4d61869b2dc32a6e35a0a74f86160ab6b78316f8e24070a13e1375aed8a4baa9",
+      "previous_path": "Fares Hesham/Tess.csv",
+      "source_snapshot": "pre-organization owner commits",
+      "status": "retired_from_working_tree",
+      "retained_git_revision": "1c834e2795596c5af475e3c9978583710089081c",
+      "retained_git_path": "data/Exoplanet_Data/supplied_fares_hesham/Tess.csv",
+      "retirement_reason": "Owner branch removed this supplied export; canonical catalogue equivalence has not been established"
+    }
+  ],
+  "layout_updates": [
+    {
+      "date": "2026-11-20",
+      "branch": "fares-hesham",
+      "reason": "Retain owner archive relocation and removed-export provenance while synchronizing main",
+      "verified_against_revision": "1c834e2795596c5af475e3c9978583710089081c",
+      "active_assets": 303,
+      "retired_assets": 2
     }
   ]
 }
