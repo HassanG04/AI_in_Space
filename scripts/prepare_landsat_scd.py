@@ -34,13 +34,13 @@ def main():
     parser.add_argument("--data", type=Path, default=ROOT / "data/Imagery_Data")
     args = parser.parse_args()
     data = args.data.resolve()
-    raw = data / "raw/landsat-scd"
+    raw = data / "bronze/raw/landsat-scd"
     archive = raw / NAME
     md5, archive_sha = hashes(archive)
     if archive.stat().st_size != SIZE or md5 != MD5:
         raise ValueError("Archive fails pinned publisher checksum")
     extracted = raw / "original_pairs"
-    processed = data / "processed/landsat-scd"
+    processed = data / "silver/processed/landsat-scd"
     masks = processed / "valid_masks"
     masks.mkdir(parents=True, exist_ok=True)
     rows, excluded = [], []
@@ -131,7 +131,7 @@ def main():
     collisions = [{"decoded_sha256": sha, "occurrences": occurrences}
                   for sha, occurrences in observation_hashes.items()
                   if len({x["split"] for x in occurrences}) > 1]
-    catalogs = data / "catalogs"
+    catalogs = data / "gold/catalogs"
     catalogs.mkdir(exist_ok=True)
     (catalogs / "landsat-scd-pairs.jsonl").write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
@@ -164,8 +164,8 @@ def main():
                         "Tile-ID split is provisional; spatial overlap not established",
                         "Exact black/white exclusion is heuristic and may exclude genuine pixels"],
     }
-    save_json(data / "catalogs/landsat-scd-quality.json", report)
-    save_json(data / "catalogs/landsat-scd-labels.json", {
+    save_json(data / "gold/catalogs/landsat-scd-quality.json", report)
+    save_json(data / "gold/catalogs/landsat-scd-labels.json", {
         "classes": list(CLASSES), "ignore_value": 255,
         "label_source": "https://raw.githubusercontent.com/DingLei14/SCanNet/5de0d5793dcbad767bbd31a9f956a1592a987d24/datasets/LandsatSCD/MCDlabel_to_SCDlabel.py",
         "zero_semantics": "unchanged, land-cover identity unknown",

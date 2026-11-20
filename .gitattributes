@@ -12,10 +12,10 @@
 /data/** -text
 /data/AI_Data/raw/** -diff
 /data/AI_Data/project/source_snapshots/** -diff
-/data/Imagery_Data/raw/** -diff
+/data/Imagery_Data/bronze/raw/** -diff
 *.parquet binary
 *.png binary
 *.rar binary
 
 # Catalogue hashes include original line endings; accept CRLF without rewriting bytes.
-/data/Imagery_Data/catalogs/** whitespace=cr-at-eol
+/data/Imagery_Data/gold/catalogs/** whitespace=cr-at-eol

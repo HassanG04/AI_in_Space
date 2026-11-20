@@ -17,6 +17,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.input_contracts import require_benchmark_acknowledgement
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.landsat_scd import CLASSES, PALETTE, describe_changes
 from nvip_imagery.spatial_change import (SmallChangeUNet, paired_input, paired_augmentation,
                                        class_weights, masked_loss, confusion_metrics)
@@ -28,14 +30,15 @@ def digest(path):
 
 @lru_cache(maxsize=1500)
 def read_image(path):
-    with Image.open(ROOT / path) as image:
+    with Image.open(resolve_data_path(ROOT, path)) as image:
         return np.asarray(image).copy()
 
 
 def read_pair(row, margin):
     a, b, labels, valid = [read_image(row[key]) for key in
         ("before_path", "after_path", "label_path", "valid_mask_path")]
-    valid = valid > 0
+    from nvip_imagery.landsat_scd import checked_pair_mask
+    valid = checked_pair_mask(a, b, labels, valid)
     if margin:
         valid[:margin] = False; valid[-margin:] = False
         valid[:, :margin] = False; valid[:, -margin:] = False
@@ -96,7 +99,10 @@ def main():
     parser.add_argument("--margin", type=int, default=32)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    parser.add_argument("--allow-unverified-quality", action="store_true",
+                        help="Explicitly accept missing cloud QA for exploratory benchmark training")
     args = parser.parse_args()
+    require_benchmark_acknowledgement(args.allow_unverified_quality)
     if min(args.epochs, args.steps, args.batch_size) < 1 or not 32 <= args.crop_size <= 416:
         raise ValueError("Invalid experiment size")
     if not 0 <= args.margin < 128:
@@ -108,7 +114,7 @@ def main():
         raise FileExistsError("Choose a new output directory to preserve the existing experiment")
     for source in (Path(__file__), ROOT / "src/nvip_imagery/spatial_change.py"):
         (out / ("executed-" + source.name)).write_bytes(source.read_bytes())
-    index = ROOT / "data/Imagery_Data/catalogs/landsat-scd-pairs-v2.jsonl"
+    index = ROOT / "data/Imagery_Data/gold/catalogs/landsat-scd-pairs-v2.jsonl"
     quality = json.loads(index.with_name("landsat-scd-quality-v2.json").read_text())
     audit_path = index.with_name("landsat-scd-spatial-audit-v2.json")
     audit = json.loads(audit_path.read_text())

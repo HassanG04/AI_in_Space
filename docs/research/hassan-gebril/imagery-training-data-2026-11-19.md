@@ -44,7 +44,7 @@ The Earth-observation data selected below support the owner's explicit use case.
   source granule IDs, original calibrated bands, quality rasters and georeferencing
   are unavailable in this archive. Do not manufacture them.
 
-The full archive is retained in `data/Imagery_Data/raw/landsat-scd/`, ignored by
+The full archive is retained in `data/Imagery_Data/bronze/raw/landsat-scd/`, ignored by
 Git. Only original-named pairs are extracted for the experiment; their exact
 source bytes and hashes are preserved. The preparation reports any further exact
 duplicates, missing pairs, invalid dimensions and unexpected label values.
@@ -125,7 +125,7 @@ python scripts/download_delta_landsat.py
 python scripts/review_landsat_dataset.py
 ```
 
-Generated catalogues are `data/Imagery_Data/catalogs/landsat-scd-pairs.jsonl`,
+Generated catalogues are `data/Imagery_Data/gold/catalogs/landsat-scd-pairs.jsonl`,
 `landsat-scd-quality.json`, `landsat-scd-labels.json` and
 `nile-delta-landsat-pairs.json`. Their presence and contents establish actual
 completion; this document's source selection alone does not.

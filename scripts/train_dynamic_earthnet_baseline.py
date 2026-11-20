@@ -22,8 +22,11 @@ from torch.nn import functional as F
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.input_contracts import require_benchmark_acknowledgement
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.dynamic_earthnet import (CLASSES, CHANGE_BITS, read_rgb_infra,
     image_validity, transitions)
+from nvip_imagery.input_contracts import encoded_input
 from nvip_imagery.spatial_change import SmallChangeUNet
 
 
@@ -32,16 +35,19 @@ def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
 @lru_cache(maxsize=16)
 def load_image(rgb, infra):
-    return read_rgb_infra((ROOT / rgb).read_bytes(), (ROOT / infra).read_bytes())
+    return read_rgb_infra((resolve_data_path(ROOT, rgb)).read_bytes(), (resolve_data_path(ROOT, infra)).read_bytes())
 
 
 @lru_cache(maxsize=64)
 def load_labels(path):
-    return np.load(ROOT / path, mmap_mode="r", allow_pickle=False)
+    labels = np.load(resolve_data_path(ROOT, path), mmap_mode="r", allow_pickle=False)
+    if labels.shape != (24, 1024, 1024) or labels.dtype != np.uint8 or np.any(labels > 6):
+        raise ValueError("DynamicEarthNet labels must preserve the publisher monthly class schema")
+    return labels
 
 
 def input_tensor(image):
-    return np.ascontiguousarray((image.astype(np.float32) / 255).transpose(2, 0, 1))
+    return encoded_input(image, "dynamic-earthnet-rgbnir")
 
 
 def sample_batch(rows, batch, crop, rng):
@@ -116,12 +122,15 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    parser.add_argument("--allow-unverified-quality", action="store_true",
+                        help="Explicitly accept missing cloud QA for exploratory benchmark training")
     args = parser.parse_args()
+    require_benchmark_acknowledgement(args.allow_unverified_quality)
     if min(args.epochs, args.steps, args.batch_size) < 1: raise ValueError("Positive training budget required")
     if args.device == "cuda" and not torch.cuda.is_available(): raise RuntimeError("CUDA unavailable")
     out = args.output.resolve()
     if (out / "config.json").exists(): raise FileExistsError("Use a new output directory to preserve the previous run")
-    catalog = ROOT / "data/Imagery_Data/catalogs"
+    catalog = ROOT / "data/Imagery_Data/gold/catalogs"
     index = catalog / "dynamic-earthnet-pairs-v1.jsonl"
     quality = json.loads((catalog / "dynamic-earthnet-quality-v1.json").read_text())
     audit = json.loads((catalog / "dynamic-earthnet-spatial-audit-v1.json").read_text())

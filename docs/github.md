@@ -10,6 +10,19 @@
 `HassanG04` has admin access, and all six intended branches exist. Automatic
 main-to-owner synchronization is installed. All branches report `protected: false`;
 GitHub rejects protection/ruleset access until the plan or visibility supports it.
+Rechecked on 20 November 2026 with repository administrator access: both APIs
+returned HTTP 403, requiring GitHub Pro or a public repository. Main protection
+is **not enabled**. The owner must choose an eligible plan or visibility before
+the requested rules can be applied; CI and branch synchronization are not access protection.
+
+The prepared [main protection payload](setup/main-protection.json) requires a
+pull request, one approval from someone other than the last pusher, fresh approval
+after changes, an up-to-date passing `validate` check, and resolved conversations.
+It covers administrators and disallows force pushes and deletion. It permits
+merge commits. This payload is **prepared, not applied**: when the plan supports
+private-repository protection, an administrator can apply it with
+`PUT /repos/HassanG04/AI_in_Space/branches/main/protection`, then verify the returned
+rule. Do not treat this file or workflow checks as enforced protection.
 See the [current audit](setup/branch-sync.md). The restrictions below are
 the intended design, not enforced access controls. Collaborator identities remain
 unverified. Do not repeat the new-repository initialization example.

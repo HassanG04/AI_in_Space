@@ -10,7 +10,10 @@ import rasterio
 from rasterio.windows import Window, transform, bounds
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data/Imagery_Data/processed/delta-reference-v1"
+import sys
+sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
+OUT = ROOT / "data/Imagery_Data/silver/processed/delta-reference-v1"
 CLASSES = {"1": "water", "2": "cultivated farmland", "3": "other vegetation",
            "4": "built surface", "5": "bare ground", "254": "uncertain", "255": "unreviewed"}
 
@@ -22,21 +25,21 @@ def preview(bands):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    source = ROOT / "data/Imagery_Data/catalogs/nile-delta-landsat-pairs.json"
+    source = ROOT / "data/Imagery_Data/gold/catalogs/nile-delta-landsat-pairs.json"
     records = json.loads(source.read_text())["records"]
     tasks = []
     for area in sorted({r["area"] for r in records}):
         observations = sorted([r for r in records if r["area"] == area], key=lambda r: r["year"])
         arrays, masks, profiles = [], [], []
         for row in observations:
-            path = ROOT / row["path"]
+            path = resolve_data_path(ROOT, row["path"])
             if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
                 raise ValueError("Source window changed")
             with rasterio.open(path) as src:
                 if src.dtypes != ("uint16",) * 9:
                     raise ValueError("Source window must preserve all native uint16 values")
                 arrays.append(src.read()); profiles.append(src.profile)
-            with Image.open(ROOT / "data/Imagery_Data/processed/landsat-c2-delta" /
+            with Image.open(ROOT / "data/Imagery_Data/silver/processed/landsat-c2-delta" /
                             f"{area}_{row['year']}_valid.png") as im:
                 masks.append(np.asarray(im) > 0)
         for y in range(0, 512, 128):
@@ -78,7 +81,7 @@ def main():
                     if existing.get("status") != "unreviewed":
                         raise ValueError("Source changed underneath a reviewed task; explicit review is required")
                     for observation in task["observations"]:
-                        with rasterio.open(ROOT / observation["label_path"]) as src:
+                        with rasterio.open(resolve_data_path(ROOT, observation["label_path"])) as src:
                             if np.any(src.read(1) != 255):
                                 raise ValueError("Preserve existing labels for review after the source change")
                     metadata.write_text(json.dumps(task, indent=2) + "\n")
@@ -87,7 +90,7 @@ def main():
             "classes": CLASSES, "source_catalog_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "task_count": len(tasks), "tasks": tasks,
             "acceptance": "Both dates labelled on joint-valid pixels; named independent review; uncertainty excluded"}
-    (ROOT / "data/Imagery_Data/catalogs/nile-delta-reference-plan.json").write_text(json.dumps(plan, indent=2)+"\n")
+    (ROOT / "data/Imagery_Data/gold/catalogs/nile-delta-reference-plan.json").write_text(json.dumps(plan, indent=2)+"\n")
     (OUT / "README.md").write_text("""# Nile Delta reference labelling packet
 
 64 non-overlapping paired review tiles from four 2018/2026 area pairs. Each tile

@@ -18,12 +18,14 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
 sys.path.insert(0, str(ROOT / "scripts"))
 from audit_landsat_spatial_split import shifted_overlap
 
 
 def image_features(row):
-    with Image.open(ROOT / row["rgb_path"]) as image:
+    with Image.open(resolve_data_path(ROOT, row["rgb_path"])) as image:
         rgb = np.asarray(image).copy()
     small = cv2.resize(rgb, (512, 512), interpolation=cv2.INTER_AREA)
     detector = cv2.SIFT_create(nfeatures=1200, contrastThreshold=0.02)
@@ -71,7 +73,7 @@ def main():
     started = time.monotonic()
     cv2.setNumThreads(1)
     cv2.setRNGSeed(42)
-    catalog = ROOT / "data/Imagery_Data/catalogs"
+    catalog = ROOT / "data/Imagery_Data/gold/catalogs"
     obs = [json.loads(line) for line in (catalog / "dynamic-earthnet-observations-v1.jsonl").read_text().splitlines()]
     index = catalog / "dynamic-earthnet-pairs-v1.jsonl"
     sampled_months = {"01", "07", "10"}
