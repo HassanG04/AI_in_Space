@@ -225,3 +225,12 @@ Linux CI reports them as skipped. Test counts do not establish scientific accura
 Documentation validation checks structure and links only.
 
 Use [github.md](../../github.md) for repository policy and current protection limitations.
+
+## 20 November 2026: imagery input preparation
+
+Moved imagery to `data/Imagery_Data/bronze/raw/`, `silver/processed/`, and
+`gold/catalogs/`. See [ADR 002](../../adr/002-imagery-medallion-layout.md) for
+strict RGB/RGB-NIR/reflectance profiles, QA handling and immutable catalogue
+lineage. Further benchmark training requires `--allow-unverified-quality`.
+Application-domain reference labels and model acceptance remain pending.
+No new training or website model release was performed in this update.
