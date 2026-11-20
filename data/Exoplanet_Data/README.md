@@ -25,10 +25,7 @@
   (10 rows × 3 columns).
 - `catalogs/objects_of_interest/`: original supplied Kepler/TESS object-of-interest CSVs.
 - `catalogs/confirmed_planets/K2_Planets.csv`: original supplied K2 table.
-- `supplied_fares_hesham/`: the separate Kepler/TESS exports and `Planets.rar`
-  previously under `Fares Hesham/`. They have different bytes from the primary
-  snapshots and have deliberately not been deduplicated or replaced. The archive
-  remains unexpanded and unverified as a science source.
+
 - `profiles/`: historical reports and missingness tables. Their embedded input
   paths describe the original run; the files now live here.
 
