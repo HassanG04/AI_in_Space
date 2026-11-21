@@ -8,17 +8,23 @@
 **Source gate:** 22 October 2026 (hardened prototype; acceptance pending).
 
 This owner plan was reconstructed on 15 October 2026 from the original
-[features 3–5](docs/references/Nasa%20Features.md), the
-[proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf)
-(pp. 3, 5–7, 10–11), and [pipeline.md](pipeline.md). It does not replace an
+[features 3–5](../../references/Nasa%20Features.md), the
+[proposal](../../references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf)
+(pp. 3, 5–7, 10–11), and [pipeline.md](../../pipeline.md). It does not replace an
 approved issue or claim that proposed infrastructure already exists.
 
 ## Active imagery work — 19 November 2026
 
+**Layer/status update — 20 November 2026:** source collection and Silver preparation
+support ongoing training; curated pairs/masks and measured baselines are
+experimental Gold outputs under the project contract. Saved model weights exist
+locally, but quality acceptance, independent Delta labels and website prediction
+integration remain pending. See [imagery data readiness](imagery-data-readiness-2026-11-20.md).
+
 The owner clarified the required model behavior: compare one area across years,
 highlight water/vegetation gains and losses, and generate descriptions from those
 changes. Three browse images did not complete the training-data requirement.
-The [new source and preparation report](research/hassan-gebril/imagery-training-data-2026-11-19.md)
+The [new source and preparation report](imagery-training-data-2026-11-19.md)
 documents the full Landsat-SCD collection, original/augmented separation, label
 semantics, provisional tile-group splits, initial pixel-model experiment and
 separate calibrated 2018/2026 Nile Delta windows. Actual completion and results
@@ -33,7 +39,7 @@ An initial Random Forest was fitted on 1,212 pairs and evaluated on sampled pixe
 from 567 validation pairs. Change precision is 40.33%, change IoU is 38.49%, and
 mean IoU across ten transition classes is 11.71%. These weak results do not meet
 scientific acceptance. The 606-pair test split remains unevaluated.
-The [follow-up spatial experiment](research/hassan-gebril/imagery-spatial-experiment-2026-11-19.md)
+The [follow-up spatial experiment](imagery-spatial-experiment-2026-11-19.md)
 supersedes the original split: feature matching found 137-pixel overlaps between
 training and reserved test tiles. The v2 index excludes groups 20–22, leaving
 606 training, 567 validation, 606 reserved test and 606 excluded pairs. Original
@@ -54,7 +60,7 @@ The initial Delta GeoTIFF writer's uint8 truncation defect was also corrected:
 all eight windows were recollected as uint16 and verified against native source
 arrays. Faulty files are quarantined; the reference packet uses corrected sources.
 
-The [additional dataset investigation](research/hassan-gebril/imagery-dataset-shortlist-2026-11-19.md)
+The [additional dataset investigation](imagery-dataset-shortlist-2026-11-19.md)
 recommends DynamicEarthNet for broader geographic coverage and infrared input,
 with SECOND as a complementary labelled benchmark. Verified archive metadata
 and a pinned TERRA-CD inventory are recorded in the candidate catalogue. Three
@@ -63,7 +69,7 @@ uint8 RGB without geographic coordinates, and the published split shares city
 groups. These samples have not been accepted for training. No new complete
 dataset download or new model result is claimed by this investigation.
 
-The subsequent [DynamicEarthNet preparation](research/hassan-gebril/dynamic-earthnet-preparation-2026-11-19.md)
+The subsequent [DynamicEarthNet preparation](dynamic-earthnet-preparation-2026-11-19.md)
 has collected the 7.09 GB compressed source release, verified every archive
 member and prepared 1,800 monthly observations into 900 annual pairs. Complete
 source locations define the 660/120/120 train/validation/test pairs. All derived
@@ -82,15 +88,15 @@ bulk imagery, model weights and assistant instructions remain local.
 
 **Data organization update — 25 October 2026:** the three original browse images
 and their source responses are now shared in
-[data/Imagery_Data](data/Imagery_Data/README.md), with original hashes preserved.
+[data/Imagery_Data](../../../data/Imagery_Data/README.md), with original hashes preserved.
 Download, validation, viewer and local-database paths follow that layout.
 Next: scientific source acceptance/calibrated data and shared consumer contracts;
 the exploratory prototype's existing limits remain. See the
-[team collection audit](research/team-data-audit-2026-10-25.md).
+[team collection audit](../team-data-audit-2026-10-25.md).
 
-Work on `hassan-gebril` under [HG-01](docs/issues/HG-01-imagery-sources.md).
-The [current integration report](research/hassan-gebril/progress-2026-10-23.md)
-records the current evidence and remaining work. The [22 October audit](research/hassan-gebril/progress-2026-10-22.md)
+Work on `hassan-gebril` under [HG-01](../../issues/HG-01-imagery-sources.md).
+The [current integration report](progress-2026-10-23.md)
+records the current evidence and remaining work. The [22 October audit](progress-2026-10-22.md)
 is retained as a historical snapshot; several of its implementation defects have since been fixed.
 
 1. **Three Independent Persistence Workflows Verified (`check_workflows.cjs` - 3 of 3 PASS)**:
@@ -146,8 +152,8 @@ size, checksum, access terms and original metadata. Mark unavailable values as
 unknown. Test failed access, corrupt downloads and missing fields. Bound requests
 and storage before downloading. Preserve source headers and immutable originals.
 
-Output: `research/hassan-gebril/imagery-source.md`, based on the
-[source investigation template](docs/templates/source-investigation.md), with
+Output: `docs/research/hassan-gebril/imagery-source.md`, based on the
+[source investigation template](../../templates/source-investigation.md), with
 retrieval instructions, a data dictionary and explicit suitability decision.
 
 ## H2 — Metadata, quality and pair validation
@@ -189,7 +195,7 @@ Comments and history currently have local API/store support; a shared comments U
 
 Connect accepted outputs to the shared API/storage contract and Shahd's consumer
 flows. Supply a reproducible demo, actual source identifiers, transformation
-versions, test results and [handoff](research/README.md). No source, infrastructure, model
+versions, test results and [handoff](../README.md). No source, infrastructure, model
 performance or deployed UI may be described as complete without evidence.
 
 ## Acceptance criteria and tests
@@ -218,4 +224,13 @@ The five browser tests require a local generated review page and Microsoft Edge.
 Linux CI reports them as skipped. Test counts do not establish scientific accuracy.
 Documentation validation checks structure and links only.
 
-Use [github.md](github.md) for repository policy and current protection limitations.
+Use [github.md](../../github.md) for repository policy and current protection limitations.
+
+## 20 November 2026: imagery input preparation
+
+Moved imagery to `data/Imagery_Data/bronze/raw/`, `silver/processed/`, and
+`gold/catalogs/`. See [ADR 002](../../adr/002-imagery-medallion-layout.md) for
+strict RGB/RGB-NIR/reflectance profiles, QA handling and immutable catalogue
+lineage. Further benchmark training requires `--allow-unverified-quality`.
+Application-domain reference labels and model acceptance remain pending.
+No new training or website model release was performed in this update.

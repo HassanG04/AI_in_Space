@@ -7,7 +7,7 @@ All local dataset files use `data/<domain>/`, including `data/AI_Data` for
 Shahd's knowledge. Catalogs, light curves, imagery and general source samples
 remain distinct. Source research, code and generated viewer pages retain their
 existing locations. This is the local path contract; it does not provision Azure
-or change the logical Bronze/Silver/Gold contracts in [pipeline.md](../../pipeline.md).
+or change the logical Bronze/Silver/Gold contracts in [pipeline.md](../pipeline.md).
 
 Preserve committed source bytes, source manifests and original snapshot citations.
 Different catalog exports remain separate until provenance and identity are

@@ -66,13 +66,17 @@ output/
 !/data/Light_Curve_Data/catalogs/toi.parquet
 !/data/Light_Curve_Data/tess/TESS_*.parquet
 /data/Imagery_Data/local/
-/data/Imagery_Data/raw/landsat-scd/
-/data/Imagery_Data/raw/landsat-c2-delta/
-/data/Imagery_Data/raw/terra-cd-sample/
-/data/Imagery_Data/raw/dynamic-earthnet/
+# Retired paths stay ignored in older local checkouts during migration.
+/data/Imagery_Data/raw/
+/data/Imagery_Data/processed/
+/data/Imagery_Data/bronze/raw/landsat-scd/
+/data/Imagery_Data/bronze/raw/landsat-c2-delta/
+/data/Imagery_Data/bronze/raw/terra-cd-sample/
+/data/Imagery_Data/bronze/raw/dynamic-earthnet/
 /data/Exoplanet_Data/processed/
 /data/Light_Curve_Data/processed/
-/data/Imagery_Data/processed/
+/data/Imagery_Data/silver/processed/*
+!/data/Imagery_Data/silver/processed/README.md
 /data/General_Data/processed/
 *.pt
 *.pth

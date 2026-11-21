@@ -59,13 +59,13 @@ Use **Parquet/Delta** for tables when available; raw imagery and FITS remain as 
 
 **Local path contract (25 October 2026):** the initial shared sample uses
 `data/{AI_Data,Exoplanet_Data,Light_Curve_Data,Imagery_Data,General_Data}/`.
-See the [data index](data/README.md) and [layout decision](docs/adr/001-local-data-layout.md).
+See the [data index](../data/README.md) and [layout decision](adr/001-local-data-layout.md).
 This purpose-based local layout retains the logical Bronze/Silver/Gold distinctions;
 source originals and derived outputs must remain separate within each domain.
 
 ## 4. Dataset source gate — do this before implementation
 
-Every member **must** file one or more `research/<branch>/<source-name>.md` investigations, based on [`docs/templates/source-investigation.md`](docs/templates/source-investigation.md). A source is **ACCEPTED** only if all relevant checks are demonstrated:
+Every member **must** file one or more `docs/research/<branch>/<source-name>.md` investigations, based on [`docs/templates/source-investigation.md`](templates/source-investigation.md). A source is **ACCEPTED** only if all relevant checks are demonstrated:
 
 - An authoritative URL, access terms/licensing and a dated retrieval attempt.
 - Working programmatic access/download of **at least 3 representative records** (or a documented small-source exception); record identifiers, file types, sizes and errors.
@@ -203,7 +203,7 @@ When blocked for >1 working day: record the blocker, attempted evidence, owner, 
 
 ## 10. References and science safeguards
 
-- Source PDF: [`docs/references/NASA Visual Intelligence Platform Proposal.pdf`](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf), especially §§6–8 (architecture, Medallion, AI), §§14–16 (MVP, implementation phases, risks).
-- Detailed Arabic/English feature set: [`docs/references/Nasa Features.md`](docs/references/Nasa%20Features.md).
+- Source PDF: [`docs/references/NASA Visual Intelligence Platform Proposal.pdf`](references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf), especially §§6–8 (architecture, Medallion, AI), §§14–16 (MVP, implementation phases, risks).
+- Detailed Arabic/English feature set: [`docs/references/Nasa Features.md`](references/Nasa%20Features.md).
 - Challenge inspiration cited by the team: [NASA Space Apps — A World Away](https://www.spaceappschallenge.org/2025/challenges/a-world-away-hunting-for-exoplanets-with-ai/) and [Embiggen Your Eyes!](https://www.spaceappschallenge.org/2025/challenges/embiggen-your-eyes/). Links are **research starting points, not validated dataset endpoints**.
 - Keep `source_url`, processing differences and limitations visible. NASA association through public data **does not imply NASA endorsement**.

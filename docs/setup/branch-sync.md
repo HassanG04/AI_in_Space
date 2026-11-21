@@ -93,7 +93,7 @@ setting was changed by this work.
 
 GitHub documents [private-repository protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
 The human admin must select a supported plan/ownership model and configure/test
-the policy in [github.md](../../github.md). Keep the repository private unless the
+the policy in [github.md](../github.md). Keep the repository private unless the
 owner deliberately decides otherwise. Per-owner actor restrictions may require
 an organization or the documented fork model; Pro alone is not proof that every
 restriction in the governance design is supported.

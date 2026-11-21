@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from nvip_imagery.data_paths import resolve_data_path
 from nvip_imagery.dynamic_earthnet import CHANGE_BITS
 
 
@@ -23,7 +24,7 @@ def overlay(rgb, bits, gain, loss, colours):
 
 
 def main():
-    catalog = ROOT / "data/Imagery_Data/catalogs"
+    catalog = ROOT / "data/Imagery_Data/gold/catalogs"
     rows = [json.loads(line) for line in (catalog / "dynamic-earthnet-pairs-v1.jsonl").read_text().splitlines()]
     rows = [r for r in rows if r["split"] == "train" and r["status"] == "eligible_for_benchmark_experiment"]
     quality = json.loads((catalog / "dynamic-earthnet-quality-v1.json").read_text())
@@ -43,9 +44,9 @@ def main():
     cards = []
     preview_rows = []
     for row in selected.values():
-        with Image.open(ROOT / row["before_rgb_path"]) as im: before = np.asarray(im).copy()
-        with Image.open(ROOT / row["after_rgb_path"]) as im: after = np.asarray(im).copy()
-        with Image.open(ROOT / row["gain_loss_path"]) as im: bits = np.asarray(im).copy()
+        with Image.open(resolve_data_path(ROOT, row["before_rgb_path"])) as im: before = np.asarray(im).copy()
+        with Image.open(resolve_data_path(ROOT, row["after_rgb_path"])) as im: after = np.asarray(im).copy()
+        with Image.open(resolve_data_path(ROOT, row["gain_loss_path"])) as im: bits = np.asarray(im).copy()
         vegetation = overlay(after, bits, 1, 2, [(25, 230, 105), (245, 70, 110)])
         water = overlay(after, bits, 4, 8, [(30, 190, 255), (255, 150, 30)])
         if row["pair_id"] in preview_ids:
@@ -95,7 +96,7 @@ def main():
     metadata.add_text("Source", "https://mediatum.ub.tum.de/1650201 ; https://github.com/ElliotVincent/SitsSCD")
     metadata.add_text("License", "CC BY-SA 4.0")
     metadata.add_text("Description", "Derived reference-label overlays; selected training pairs, not a random accuracy sample or model predictions.")
-    evidence = ROOT / "research/hassan-gebril/results/dynamic-earthnet-reference-examples.png"
+    evidence = ROOT / "docs/research/hassan-gebril/results/dynamic-earthnet-reference-examples.png"
     evidence.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(evidence, pnginfo=metadata)
     print(json.dumps({"gallery": str(out / "index.html"), "training_examples": len(selected)}))

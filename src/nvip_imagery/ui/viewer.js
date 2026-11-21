@@ -366,10 +366,10 @@
 
     // Update images src
     const srcA = recordA.local_filename
-      ? `../../../data/Imagery_Data/raw/hg-01/${recordA.local_filename}`
+      ? `../../../data/Imagery_Data/bronze/raw/hg-01/${recordA.local_filename}`
       : "";
     const srcB = recordB.local_filename
-      ? `../../../data/Imagery_Data/raw/hg-01/${recordB.local_filename}`
+      ? `../../../data/Imagery_Data/bronze/raw/hg-01/${recordB.local_filename}`
       : "";
 
     dom.imgAEls.forEach((el) => { el.src = srcA; });

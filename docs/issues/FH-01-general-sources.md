@@ -2,7 +2,7 @@
 
 **Owner / branch:** Fares Hesham / `fares-hesham`  
 **Scope:** source selection, actual samples and metadata proposal.  
-**Input sources:** [owner contract](../../Fareshesham.md), [pipeline](../../pipeline.md),
+**Input sources:** [owner contract](../research/fares-hesham/Fareshesham.md), [pipeline](../pipeline.md),
 [NASA Open Data](https://data.nasa.gov/), [Earthdata](https://www.earthdata.nasa.gov/)
 and official mission catalogs. Exact endpoints require investigation.
 
@@ -23,6 +23,6 @@ sample size and measured or estimated cost separately.
 
 ## Outputs and review
 
-`research/fares-hesham/general-dataset-<name>.md` reports, a dictionary and proposed
+`docs/research/fares-hesham/general-dataset-<name>.md` reports, a dictionary and proposed
 registry using the [source template](../templates/source-investigation.md). Review
 shared fields with Hassan, Fares Ahmed and Zeina before schema implementation.

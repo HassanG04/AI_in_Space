@@ -52,7 +52,7 @@ one request at a time. Reruns verified cached hashes and made no new requests.
 The [manifest](imagery-manifest.json) contains full URLs, original HTTP metadata,
 SHA-256 checksums, UTC retrieval times and source-field mappings. Raw originals,
 capabilities, extracted layer XML and response sidecars are stored locally under
-`data/Imagery_Data/raw/hg-01/`, which Git ignores. Source files are never overwritten
+`data/Imagery_Data/bronze/raw/hg-01/`, which Git ignores. Source files are never overwritten
 by the downloader; a changed cached checksum causes a stop.
 
 ## Reproduction
@@ -62,7 +62,7 @@ From the owner checkout, with Python 3.12:
 ```text
 python -m venv .venv
 # Activate .venv for your shell, then:
-python -m pip install -r requirements-imagery.txt
+python -m pip install -r requirements/requirements-imagery.txt
 python scripts/download_hassan_imagery.py --negative-check --wmts-metadata
 python scripts/validate_hassan_pairs.py
 python -m unittest discover -s tests -v
@@ -139,7 +139,7 @@ calibrated science source for F4.
 - Cached rerun: all original hashes verified; no duplicate downloads.
 - Synthetic tests cover corrupt images, wrong MIME type/dimensions, blank images,
   unsupported dates, missing fields, tampered originals and request/byte limits.
-- Decoder tests require `requirements-imagery.txt`; they explicitly skip if Pillow
+- Decoder tests require `requirements/requirements-imagery.txt`; they explicitly skip if Pillow
   is absent. All decoder tests were run locally for this sample.
 - Full local unit suite: **57 tests passed**, including known-shift and pair
   rejection fixtures. Documentation links/structure passed.

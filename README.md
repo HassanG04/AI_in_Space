@@ -6,10 +6,10 @@
 ![Status](https://img.shields.io/badge/status-planning%20%26%20source%20validation-2563eb) ![Project](https://img.shields.io/badge/project-academic%20MVP-64748b) ![Features](https://img.shields.io/badge/features-13-0f766e) ![Data](https://img.shields.io/badge/data-NASA%20%2F%20MAST-475569)
 
 **Project status (25 October 2026):** initial samples collected across the team and
-organized under [data/](data/README.md). Read the [collection audit](research/team-data-audit-2026-10-25.md)
+organized under [data/](data/README.md). Read the [collection audit](docs/research/team-data-audit-2026-10-25.md)
 for verified files and remaining source/science gaps. Hassan's
 imagery comparison, exploratory difference and annotation prototype has executable
-code and tests; see the [integration review](research/hassan-gebril/progress-2026-10-23.md).
+code and tests; see the [integration review](docs/research/hassan-gebril/progress-2026-10-23.md).
 Scientific performance, actual shared-consumer integration and Azure deployment remain
 unverified. The proposed architecture and timelines below are design targets.
 
@@ -54,7 +54,7 @@ flowchart LR
     J --> N[Student & research tools]
 ```
 
-This is the **target** Azure architecture described in the proposal, not a claim that infrastructure has been provisioned. See [pipeline.md](pipeline.md) for the local-first validation path, contracts and testing gates.
+This is the **target** Azure architecture described in the proposal, not a claim that infrastructure has been provisioned. See [pipeline.md](docs/pipeline.md) for the local-first validation path, contracts and testing gates.
 
 ## The 13 features and owners
 
@@ -76,7 +76,7 @@ The **13 feature IDs** below come from the team's detailed feature notes. The pr
 | 12 | Reports & Export | **Shahd Usama** | Basic CSV/JSON/PDF design; advanced later |
 | 13 | Accessibility | **Shahd Usama** | Baseline requirement from day one |
 
-**Owner instructions:** [FaresAhmed.md](FaresAhmed.md) · [Fareshesham.md](Fareshesham.md) · [Hassan.md](Hassan.md) · [Zeina.md](Zeina.md) · [Shahd.md](Shahd.md)
+**Owner instructions:** [FaresAhmed.md](docs/research/fares-ahmed/FaresAhmed.md) · [Fareshesham.md](docs/research/fares-hesham/Fareshesham.md) · [Hassan.md](docs/research/hassan-gebril/Hassan.md) · [Zeina.md](docs/research/zeina-emad/Zeina.md) · [Shahd.md](docs/research/shahd-usama/Shahd.md)
 
 ## Team and branch ownership
 
@@ -93,7 +93,7 @@ work on their assigned branches and open pull requests. Main updates require the
 repository administrator's authorization. **No branch is protected as of
 21 October 2026:** GitHub reports that this private repository needs a supported
 plan to enable protection. See [the audit and sync behavior](docs/setup/branch-sync.md)
-and [the intended access policy](github.md).
+and [the intended access policy](docs/github.md).
 
 ## MVP demonstration paths
 
@@ -105,8 +105,21 @@ Both paths must reuse the core source registry, provenance model, Bronze/Silver/
 
 ## Getting started (engineers)
 
+**Organized layout (20 November 2026):** project plans live in `docs/`, owner
+plans and research in `docs/research/<branch>/`, notebooks in `notebooks/`,
+dependency files in `requirements/`, and profiling commands in
+`scripts/profiling/`. Data remains grouped by domain under `data/`.
+Populated notebooks locate the repository when started from a nested notebook
+folder or the checkout root; collection notebooks still make live requests.
+The empty light-curve silver/gold notebooks are placeholders.
+
+For the current imagery layer mapping and model gates, read
+[imagery data readiness](docs/research/hassan-gebril/imagery-data-readiness-2026-11-20.md).
+Validated benchmark inputs and experimental gold outputs exist; baseline
+weights are local and are not an accepted website prediction service.
+
 1. Read [the proposal](docs/references/NASA%20Visual%20Intelligence%20Platform%20Proposal.pdf) and [the detailed feature notes](docs/references/Nasa%20Features.md), then your assigned `.md` file.
-2. Read [roadmap.md](roadmap.md), [pipeline.md](pipeline.md), and [github.md](github.md).
+2. Read [roadmap.md](docs/roadmap.md), [pipeline.md](docs/pipeline.md), and [github.md](docs/github.md).
 3. Confirm your assigned branch and repository access with the administrator;
    review the protection limitation above.
 4. Clone the initialized repository, then check out your assigned branch:
@@ -118,13 +131,13 @@ Both paths must reuse the core source registry, provenance model, Bronze/Silver/
    git switch --track origin/<YOUR_ASSIGNED_BRANCH>
    ```
 
-5. Create a source investigation record from [the research template](docs/templates/source-investigation.md) and put it under `research/<your-branch>/`. Validate real sample downloads and metadata rather than relying on a landing-page link.
+5. Create a source investigation record from [the research template](docs/templates/source-investigation.md) and put it under `docs/research/<your-branch>/`. Validate real sample downloads and metadata rather than relying on a landing-page link.
 6. Commit evidence, tests and documentation to your own branch; open a **draft pull request** to `main` when ready for technical feedback.
 
 Verify the shared data first with Python 3.12:
 
 ```text
-python -m pip install -r requirements-data.txt -r requirements-imagery.txt
+python -m pip install -r requirements/requirements-data.txt -r requirements/requirements-imagery.txt
 python scripts/validate_project_data.py
 python scripts/validate_shahd_ai_data.py --data data/AI_Data
 ```
@@ -132,7 +145,7 @@ python scripts/validate_shahd_ai_data.py --data data/AI_Data
 The local imagery prototype can then be reproduced:
 
 ```text
-python -m pip install -r requirements-imagery.txt
+python -m pip install -r requirements/requirements-imagery.txt
 python scripts/download_hassan_imagery.py
 python scripts/validate_hassan_pairs.py
 python scripts/serve_hassan_imagery.py --port 8000
@@ -140,8 +153,8 @@ python scripts/serve_hassan_imagery.py --port 8000
 
 Open `http://127.0.0.1:8000/`. The bounded downloader retrieves three NASA browse
 images and source metadata; the validator checks immutable originals and generates
-the viewer and exploratory maps. See the [source investigation](research/hassan-gebril/imagery-source.md)
-for limits and the [pair report](research/hassan-gebril/pair-validation.md) for interpretation.
+the viewer and exploratory maps. See the [source investigation](docs/research/hassan-gebril/imagery-source.md)
+for limits and the [pair report](docs/research/hassan-gebril/pair-validation.md) for interpretation.
 The loopback server uses caller-supplied demo identities and is intended for local use.
 Scientific validation and shared authentication remain pending.
 
@@ -158,27 +171,27 @@ Microsoft Edge and the generated viewer; other environments report those checks 
 | End-to-end controlled-data MVP | **3 Dec 2026** | Reproducible visual + candidate demos |
 | Demo, documentation, review and freeze | **24 Dec 2026** | Admin-accepted PRs, provenance, tests and presentation |
 
-Dates are **planning proposals** beginning 16 Oct 2026; the admin should confirm the team's availability, data access and Azure budget before freezing dates. The full week-by-week plan is in [roadmap.md](roadmap.md).
+Dates are **planning proposals** beginning 16 Oct 2026; the admin should confirm the team's availability, data access and Azure budget before freezing dates. The full week-by-week plan is in [roadmap.md](docs/roadmap.md).
 
 ## Collaboration with Codex and Antigravity
 
 Assistants work within the human's authorized scope. Keep work on the assigned
 branch, serialize writes to a checkout, and record changes, evidence, tests and
-open decisions in a [handoff](research/README.md). Repository documents describe
-project plans; they do not grant account permissions. See [github.md](github.md).
+open decisions in a [handoff](docs/research/README.md). Repository documents describe
+project plans; they do not grant account permissions. See [github.md](docs/github.md).
 
 ## Docs index
 
-- [pipeline.md](pipeline.md) — ingestion, lakehouse, metadata, ML, QA, contracts, dependencies.
-- [roadmap.md](roadmap.md) — phases, milestone dates, critical dependencies, release criteria.
-- [github.md](github.md) — repo setup, five branches, security, PR and admin-only merge policy.
+- [pipeline.md](docs/pipeline.md) — ingestion, lakehouse, metadata, ML, QA, contracts, dependencies.
+- [roadmap.md](docs/roadmap.md) — phases, milestone dates, critical dependencies, release criteria.
+- [github.md](docs/github.md) — repo setup, five branches, security, PR and admin-only merge policy.
 - [research template](docs/templates/source-investigation.md) — mandatory dataset suitability report.
 - [desktop agent launch prompts](docs/agent-launch-prompts.md) — ready-to-paste Codex/Antigravity kickoff and review instructions.
-- [source references](docs/references/) — user-provided academic proposal and 13-feature specification.
+- [source references](docs/references) — user-provided academic proposal and 13-feature specification.
 - [repository setup report](docs/setup/repository-readiness.md) — verified Git state, bootstrap scope and admin handoff.
 - [first research issue drafts](docs/issues/README.md) — five owner-scoped source-feasibility tasks, not yet published.
 - [branch synchronization and protection status](docs/setup/branch-sync.md) — automatic updates from main, conflict handling and verified protection limits.
-- [Hassan's starting point](research/hassan-gebril/imagery-source.md) — HG-01 preparation, retrieval limits and evidence still needed.
+- [Hassan's starting point](docs/research/hassan-gebril/imagery-source.md) — HG-01 preparation, retrieval limits and evidence still needed.
 
 ## Scientific integrity and project scope
 

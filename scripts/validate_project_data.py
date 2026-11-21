@@ -76,7 +76,7 @@ def validate(root=ROOT):
         frame = pd.read_csv(catalogs / name, comment='#', low_memory=False)
         if frame.empty or key not in frame:
             failures.append('Missing candidate identifiers in ' + name)
-    image_dir = root / 'data/Imagery_Data/raw/hg-01'
+    image_dir = root / 'data/Imagery_Data/bronze/raw/hg-01'
     images = json.loads((image_dir / 'manifest.json').read_text(encoding='utf-8'))['records']
     for record in images:
         path = (image_dir / record['local_filename']).resolve()

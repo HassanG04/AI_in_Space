@@ -1,7 +1,7 @@
 # Project data
 
 All shared dataset files live under `data/`, grouped by their purpose. Source
-research stays in `research/`, executable code stays in `scripts/` and `src/`,
+research stays in `docs/research/`, executable code stays in `scripts/` and `src/`,
 and generated viewer pages stay in ignored `output/`.
 
 | Folder | Contents | Main consumers |
@@ -11,11 +11,11 @@ and generated viewer pages stay in ignored `output/`.
 | [Light_Curve_Data](Light_Curve_Data/README.md) | 200 extracted Kepler and six TESS time series, catalogs, signal labels and Kepler coverage manifest | Zeina, F7 |
 | [Imagery_Data](Imagery_Data/README.md) | Original browse sample plus reproducible Landsat-SCD, calibrated Delta and DynamicEarthNet catalogues; bulk imagery stays local | Hassan, F3–F5 |
 | [General_Data](General_Data/README.md) | Supplied space-weather and near-Earth-object CSVs | Fares Hesham, F1/F2 |
-| [references](references/) | Original supplied data-links document | All owners |
+| [references](references) | Original supplied data-links document | All owners |
 
 ## Verify before processing
 
-The [20 November integration review](../research/team-integration-2026-11-20.md)
+The [20 November integration review](../docs/research/team-integration-2026-11-20.md)
 records the newer cleaned exoplanet exports, TESS files and supplemental Shahd
 tables, with separate hashes. The 25 October `registry.json` remains a historical
 305-file inventory; its validator does not cover these newer additions. Shahd's
@@ -25,7 +25,7 @@ are not yet incorporated into the verified `AI_Data` knowledge corpus.
 From the repository root, using Python 3.12:
 
 ```text
-python -m pip install -r requirements-data.txt -r requirements-imagery.txt
+python -m pip install -r requirements/requirements-data.txt -r requirements/requirements-imagery.txt
 python scripts/validate_project_data.py
 python scripts/validate_shahd_ai_data.py --data data/AI_Data
 python scripts/validate_hassan_pairs.py
@@ -40,8 +40,15 @@ run context. Use this index for current paths.
 
 ## Processing rules and next work
 
+Bronze/Silver/Gold describe data-product roles, not completed-model certifications.
+Imagery uses `bronze/raw/`, `silver/processed/` and `gold/catalogs/`, with experimental
+model outputs in ignored `output/`; see the [imagery layer review](../docs/research/hassan-gebril/imagery-data-readiness-2026-11-20.md).
+Zeina's separate `data/lightcurves/bronze/` currently publishes a snapshot note;
+its referenced `targets.parquet` is not tracked. The newly named silver/gold
+notebooks are empty and do not establish completed light-curve preparation.
+
 1. Review source terms, units, identifiers, quality flags and missing metadata.
-   See the [branch collection audit](../research/team-data-audit-2026-10-25.md).
+   See the [branch collection audit](../docs/research/team-data-audit-2026-10-25.md).
 2. Preserve originals. Put derived outputs in a separate `processed/` directory
    within the relevant domain, with parent hashes and transformation versions.
 3. Agree the shared source registry and candidate/star joins. Exclude or explicitly

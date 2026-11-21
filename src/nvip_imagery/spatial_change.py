@@ -3,6 +3,7 @@
 Optional training module: importing the existing viewer never imports PyTorch.
 All model outputs remain experimental transition predictions.
 """
+from .input_contracts import paired_rgb_input
 import numpy as np
 import torch
 from torch import nn
@@ -10,10 +11,7 @@ from torch.nn import functional as F
 
 
 def paired_input(before, after, valid):
-    a, b = before.astype(np.float32) / 255, after.astype(np.float32) / 255
-    x = np.concatenate((a, b, b - a), axis=-1)
-    x[~valid] = 0
-    return np.ascontiguousarray(x.transpose(2, 0, 1))
+    return paired_rgb_input(before, after, valid)
 
 
 def paired_augmentation(before, after, labels, valid, rotation, flip):
