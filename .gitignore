@@ -49,7 +49,12 @@ output/
 /bronze/
 /silver/
 /gold/
-/models/
+/models/*
+!/models/paired-land-cover-v1/
+/models/paired-land-cover-v1/*
+!/models/paired-land-cover-v1/README.md
+!/models/paired-land-cover-v1/manifest.json
+!/models/paired-land-cover-v1/LICENSE-torchvision.txt
 /mlruns/
 *.fits
 *.fits.gz
@@ -81,4 +86,5 @@ output/
 *.pt
 *.pth
 *.onnx
+!/models/paired-land-cover-v1/model.pt
 

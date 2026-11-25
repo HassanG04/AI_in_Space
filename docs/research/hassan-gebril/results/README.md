@@ -2,9 +2,18 @@
 
 The JSON files preserve measured local experiment results and hashes linking
 them to the original metrics. Paths inside the repository are made relative for
-portability. Model binaries, raw images and full galleries remain local and
-ignored by Git. Results from different datasets, class definitions or sampling
+portability. The selected [website model](../../../../models/paired-land-cover-v1/README.md)
+ships with its adapter and inference contract. Training checkpoints, raw imagery
+and full galleries stay local. Results from different datasets, class definitions or sampling
 schemes are not directly comparable.
+
+The [paired YOLO experiment](../yolo-paired-change.md) records the first RGB
+YOLO comparison, held-out localization and directional accuracy, and the local
+browser workflow for two dates. Its [metrics](yolo-paired-dynamic-earthnet-v1.json)
+include the model checksum and validation-based input-size selection.
+
+The [paired model comparison](../paired-model-comparison.md) includes two
+Hugging Face initializations and the YOLO baseline on the same geographic split.
 
 - `landsat-pixel-forest-v1.json`: historical first forest run. Its split was later
   found to contain overlapping train/test strips. Do not score that model on
