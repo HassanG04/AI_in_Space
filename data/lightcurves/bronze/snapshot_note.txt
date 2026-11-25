@@ -5,5 +5,5 @@ Row count:          17,594
 Kepler source:      Kepler.csv
 TESS source:        Tess.csv
 TOI release_date:   2026-10-01
-Run date:           2026-11-20
+Run date:           2026-11-21
 Notes:              Dropped 2 TESS rows with missing disposition.

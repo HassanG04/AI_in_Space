@@ -1,0 +1,4 @@
+# Python 3.12. The exported model runs on CPU without torchvision or Ultralytics.
+torch==2.7.1
+numpy==2.3.5
+Pillow==13.0.0

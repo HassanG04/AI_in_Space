@@ -15,6 +15,7 @@
 /data/Imagery_Data/bronze/raw/** -diff
 *.parquet binary
 *.png binary
+/models/paired-land-cover-v1/model.pt binary
 *.rar binary
 
 # Catalogue hashes include original line endings; accept CRLF without rewriting bytes.
