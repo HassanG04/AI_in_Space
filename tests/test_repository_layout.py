@@ -14,6 +14,10 @@ NOTEBOOKS = (
     "notebooks/exoplanet/Kepler.ipynb",
     "notebooks/exoplanet/Tess.ipynb",
     "notebooks/exoplanet/exploration.ipynb",
+    "notebooks/exoplanet/Donki.ipynb",
+    "notebooks/exoplanet/NeoWs.ipynb",
+    "notebooks/exoplanet/Understanding_Data.ipynb",
+    "notebooks/exoplanet/Planets.ipynb",
     "notebooks/lightExtract.ipynb",
     "notebooks/lightcurves/lightcurvers_bronze.ipynb",
 )
