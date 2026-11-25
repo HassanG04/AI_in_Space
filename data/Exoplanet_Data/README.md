@@ -22,8 +22,8 @@
   and retains duplicate entity IDs (`3014117` and `2660096` for asteroid
   `1998 SL36`) without alteration so downstream deduplication choices remain
   explicit. Original catalog snapshots remain intact.
-- `Cleaned/DONKI/`: Fares Hesham's cleaned solar flare event table
-  (`DONKI_Cleaned.csv`, 10 rows × 18 columns), parsed from `catalogs/DONKI.csv`
+- `Cleaned/Donki/`: Fares Hesham's cleaned solar flare event table
+  (`Donki_cleaned.csv`, 10 rows × 19 columns), parsed from `catalogs/DONKI.csv`
   covering GOES-P EXIS flare observations from `2026-10-04` to `2026-10-10`.
   Converts UTC timestamps to compute event durations (`duration_min`) and peak
   rise times (`rise_time_min`), decomposes `classType` into logarithmic flare
@@ -42,7 +42,7 @@
   Archive `Planets.csv` snapshot (6,445 rows × 703 columns) used to build
   `Cleaned/Planets/Planets_Cleaned.csv`.
 - `catalogs/DONKI.csv`: raw NASA DONKI solar flare event catalog snapshot
-  (10 rows × 15 columns) used to build `Cleaned/DONKI/DONKI_Cleaned.csv`.
+  (10 rows × 15 columns) used to build `Cleaned/Donki/Donki_cleaned.csv`.
 - `catalogs/NeoWs.csv`: raw NASA NeoWs near-Earth object feed snapshot
   (10 rows × 3 columns).
 - `catalogs/objects_of_interest/`: original supplied Kepler/TESS object-of-interest CSVs.
@@ -55,6 +55,19 @@ Read [candidate-catalog.md](../../docs/candidate-catalog.md) for known schema/la
 limitations and pending source review. Original download timestamps and exact
 provenance remain unknown where the supplied files do not record them.
 The repository inventory records existing snapshot hashes, not invented retrieval dates.
+
+To rerun the planet notebooks, extract the single `Planets.csv` member from
+[`catalogs/Planets.rar`](catalogs/Planets.rar) into `output/exoplanet/` at the
+repository root. Run [Understanding_Data](../../notebooks/exoplanet/Understanding_Data.ipynb)
+first to produce `output/exoplanet/Planets_pre_cleaned.csv`, then run
+[Planets](../../notebooks/exoplanet/Planets.ipynb). The
+[DONKI](../../notebooks/exoplanet/Donki.ipynb) and
+[NeoWs](../../notebooks/exoplanet/NeoWs.ipynb) notebooks read their CSVs directly
+from `catalogs/`. The cleaning notebooks write to the corresponding `Cleaned/` folders.
+Use pandas 2.3.3 from the [data requirements](../../requirements/requirements-data.txt)
+to reproduce the supplied tables. With that version, an offline rerun matched all
+three cleaned CSVs within numerical rounding. With pandas 3.1.0, the same planet
+notebook produced different imputed values in nine columns.
 
 Before preparing combined tables, check units and versions, retain mission-specific
 signal/star IDs and distinguish disposition, model confidence and research priority.
