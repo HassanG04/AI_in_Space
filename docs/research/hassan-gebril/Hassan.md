@@ -15,6 +15,10 @@ approved issue or claim that proposed infrastructure already exists.
 
 ## Active imagery work — 19 November 2026
 
+**25 November 2026 model update.** The [paired model comparison](paired-model-comparison.md)
+documents the three candidates and site-facing evaluation. The [model and integration guide](../../../models/paired-land-cover-v1/README.md)
+provide the released weights, a CPU backend adapter, and the frontend overlay contract.
+
 **Layer/status update — 20 November 2026:** source collection and Silver preparation
 support ongoing training; curated pairs/masks and measured baselines are
 experimental Gold outputs under the project contract. Saved model weights exist
@@ -30,7 +34,8 @@ semantics, provisional tile-group splits, initial pixel-model experiment and
 separate calibrated 2018/2026 Nile Delta windows. Actual completion and results
 are recorded in the generated catalogues and experiment metrics described there.
 Code, catalogues and experiment evidence are published on `hassan-gebril`.
-Bulk training imagery and model weights remain local; production accuracy is not claimed.
+Bulk training imagery and intermediate checkpoints stay local. The release linked above
+contains the selected model for website integration and its measured benchmark accuracy.
 
 Completed locally: verified 4.4 GB source archive, 2,385 original labelled pairs
 (333 distinct observation patches), 6,083 augmented copies excluded, and four
