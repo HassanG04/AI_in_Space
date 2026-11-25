@@ -88,3 +88,7 @@ output/
 *.onnx
 !/models/paired-land-cover-v1/model.pt
 
+
+data/lightcurves/bronze/kepler/
+data/lightcurves/bronze/tess/
+
