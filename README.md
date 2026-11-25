@@ -13,6 +13,11 @@ code and tests; see the [integration review](docs/research/hassan-gebril/progres
 Scientific performance, actual shared-consumer integration and Azure deployment remain
 unverified. The proposed architecture and timelines below are design targets.
 
+The imagery team's [model and website integration guide](models/paired-land-cover-v1/README.md)
+provides a CPU model for comparing two aligned RGB dates. The
+[experiment report](docs/research/hassan-gebril/paired-model-comparison.md)
+compares YOLO and two Hugging Face initializations on vegetation and water change.
+
 **Repository:** [HassanG04/AI_in_Space](https://github.com/HassanG04/AI_in_Space).
 The repository has six branches, documentation checks and automatic owner-branch
 synchronization. See [current repository status](docs/setup/branch-sync.md) and
