@@ -2,7 +2,7 @@
   padding-top: 42px;
 }
 
-header a, .card a, .note a {
+.card a, .note a {
   color: #b4e473;
 }
 
@@ -26,6 +26,49 @@ header a, .card a, .note a {
 .muted {
   color: #b4c0c4;
   font-size: .88rem;
+}
+
+.drop-zone {
+  min-width: 0;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed #74898e;
+  border-radius: 6px;
+  background: #131b20;
+}
+
+.drop-zone.is-dragging {
+  border-color: #b4e473;
+  outline: 2px solid #b4e473;
+  background: #233123;
+}
+
+.drop-zone label {
+  margin: 0;
+  font-weight: 700;
+  color: #eef2ef;
+}
+
+.drop-zone p {
+  margin: 5px 0 8px;
+  font-size: .88rem;
+  color: #b4c0c4;
+  overflow-wrap: anywhere;
+}
+
+.drop-zone input {
+  min-width: 0;
+}
+
+.mask-options {
+  border-top: 1px solid #394047;
+  margin: 14px 0;
+  padding-top: 12px;
+}
+
+.mask-options summary {
+  color: #d0eea1;
+  cursor: pointer;
 }
 
 #satellite-status {

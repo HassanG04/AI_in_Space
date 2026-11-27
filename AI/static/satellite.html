@@ -9,9 +9,12 @@
   <script defer src="/satellite.js"></script>
 </head>
 <body>
-  <header>
+  <header class="site-header">
     <div class="brand"><span class="orbit" aria-hidden="true">✦</span><span>NVIP <small>EARTH OBSERVATION</small></span></div>
-    <a href="/">Exoplanet Lab</a>
+    <nav class="site-nav" aria-label="NVIP demos">
+      <a href="/">Exoplanet Lab</a>
+      <a href="/satellite-change" aria-current="page">Satellite Change</a>
+    </nav>
   </header>
   <main>
     <section class="intro satellite-intro">
@@ -22,23 +25,37 @@
     </section>
     <section class="card" aria-labelledby="comparison-title">
       <h2 id="comparison-title">Choose an image pair</h2>
-      <p id="pair-guide">Use two aligned RGB JPEG or PNG images with the same dimensions and map coverage. Each side can be up to 4,096 pixels. The full upload, including the optional mask, must fit within 16 MiB.</p>
+      <p id="pair-guide">Use two full-color JPG or PNG images aligned to the same map footprint, with matching pixel dimensions. Each side can be up to 4,096 pixels. Total upload limit: 16 MiB.</p>
       <form id="satellite-form" aria-describedby="pair-guide">
         <fieldset id="satellite-inputs">
           <legend class="visually-hidden">Satellite image inputs</legend>
           <button type="button" id="satellite-example" class="secondary">Try the April 2018–2019 example</button>
           <div class="fields">
             <div>
-              <label>Earlier image <input type="file" name="before" accept="image/jpeg,image/png"></label>
-              <label>Earlier date (optional) <input type="date" name="before_date"></label>
+              <div class="drop-zone" data-drop-role="before">
+                <label for="before-image">Earlier image</label>
+                <p id="before-file-help">Drop one JPG or PNG here, or choose a file.</p>
+                <input type="file" id="before-image" name="before" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="before-file-help before-file-name">
+                <p class="muted" id="before-file-name" hidden></p>
+              </div>
+              <label>Earlier date (optional) <input type="date" name="before_date" aria-describedby="date-guide"></label>
             </div>
             <div>
-              <label>Later image <input type="file" name="after" accept="image/jpeg,image/png"></label>
-              <label>Later date (optional) <input type="date" name="after_date"></label>
+              <div class="drop-zone" data-drop-role="after">
+                <label for="after-image">Later image</label>
+                <p id="after-file-help">Drop one JPG or PNG here, or choose a file.</p>
+                <input type="file" id="after-image" name="after" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="after-file-help after-file-name">
+                <p class="muted" id="after-file-name" hidden></p>
+              </div>
+              <label>Later date (optional) <input type="date" name="after_date" aria-describedby="date-guide"></label>
             </div>
           </div>
-          <label>Quality mask (optional)<input type="file" name="valid_mask" accept="image/png" aria-describedby="mask-guide"></label>
-          <p id="mask-guide" class="muted">Use a matching grayscale PNG. White marks pixels usable on both dates. Black excludes clouds, shadows, and gaps.</p>
+          <p id="date-guide" class="muted">The dates label your previews. The model uses the images in the order you put them, so reversing the images reverses gains and losses.</p>
+          <details class="mask-options">
+            <summary>Quality mask (optional)</summary>
+            <p id="mask-guide" class="muted">A mask keeps clouds, shadows, and gaps out of the estimates. If you have one, upload a grayscale PNG with the same dimensions as both images. White keeps usable pixels and black excludes them. You can compare without a mask.</p>
+            <label>Mask PNG <input type="file" name="valid_mask" accept="image/png,.png" aria-describedby="mask-guide"></label>
+          </details>
           <button type="submit">Compare images</button>
         </fieldset>
       </form>
