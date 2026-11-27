@@ -24,12 +24,15 @@ class Element {
   dispatch(name, event) { return this.events.get(name)(event); }
   toggleAttribute(name, enabled) { enabled ? this.attributes.add(name) : this.attributes.delete(name); }
   removeAttribute(name) { this.attributes.delete(name); }
-  decode() { return Promise.resolve(); }
+  setAttribute(name) { this.attributes.add(name); }
+  append() {}
+  replaceChildren() {}
 }
 
-function loadPage() {
+function loadPage(prediction = null) {
   const elements = new Map();
   const document = new Element();
+  document.createElement = () => { const item = new Element(); item.style = {}; return item; };
   document.querySelector = selector => {
     if (!elements.has(selector)) elements.set(selector, new Element());
     return elements.get(selector);
@@ -41,6 +44,7 @@ function loadPage() {
   const requests = [];
   const fetch = async (url, request) => {
     requests.push([url, Array.from(request.body.entries())]);
+    if (prediction) return { ok: true, json: async () => prediction };
     return { ok: false, status: 400, json: async () => ({ error: 'End of form wiring check' }) };
   };
   vm.runInNewContext(pageScript, { document, fetch, URL, FormData });
@@ -74,18 +78,26 @@ test('drop and browse populate the earlier and later multipart fields', async ()
   form.elements.before_date.value = '2016-06-13';
   form.elements.after_date.value = '2025-12-18';
   await form.dispatch('submit', fileDrag());
-  assert.equal(requests[0][0], '/api/v1/images/predict-change');
+  assert.equal(requests[0][0], '/api/v1/images/predict-change?previews=1');
   assert.deepEqual(requests[0][1].map(([key, file]) => [key, file.name]),
     [['before', 'earlier.png'], ['after', 'later.jpg']]);
 });
 
-test('mismatched dimensions are reported before any upload', async () => {
-  const { form, get, requests } = loadPage();
-  const file = new File(['pixels'], 'scene.png', { type: 'image/png' });
-  get('[data-drop-role="before"]').dispatch('drop', fileDrag(file));
-  get('[data-drop-role="after"]').dispatch('drop', fileDrag(file));
-  get('#after-preview').naturalHeight = 33;
+test('mixed formats and different sizes use the server previews and geometry', async () => {
+  const { form, get, requests } = loadPage({
+    input_geometry: { before_dimensions: [605, 680], after_dimensions: [598, 665], comparison_dimensions: [598, 665],
+      earlier_resized: true, aspect_ratio_adjusted: true },
+    input_formats: { before: { format: 'HEIF' }, after: { format: 'TIFF' } },
+    previews: { before: 'data:image/jpeg;base64,a', after: 'data:image/jpeg;base64,b' },
+    overlay_png: 'data:image/png;base64,c', description: [], valid_pixels: 500,
+    changes: { vegetation_gain: { percent: 0 }, vegetation_loss: { percent: 0 }, water_gain: { percent: 0 }, water_loss: { percent: 0 } },
+  });
+  get('[data-drop-role="before"]').dispatch('drop', fileDrag(new File(['pixels'], 'scene.heic')));
+  get('[data-drop-role="after"]').dispatch('drop', fileDrag(new File(['pixels'], 'scene.tiff')));
   await form.dispatch('submit', fileDrag());
-  assert.match(get('#satellite-status').textContent, /earlier 64 × 32, later 64 × 33/);
-  assert.equal(requests.length, 0);
+  assert.equal(requests.length, 1);
+  assert.match(get('#satellite-input-note').textContent, /605 × 680 to 598 × 665 px/);
+  assert.match(get('#satellite-input-note').textContent, /aspect ratios differed/);
+  assert.equal(get('#before-preview').src, 'data:image/jpeg;base64,a');
+  assert.equal(get('#after-preview').src, 'data:image/jpeg;base64,b');
 });
