@@ -9,11 +9,17 @@
 
 ## Your mission
 
+**27 November integration.** The current Bronze and Silver tables and notebooks
+are merged for classification preparation. The repository contains 17,594 targets,
+940 reported successful downloads from the 1,000-star plan, and 1,437 Silver signal
+records. The latest individual curve and signal files need separate transfer from
+Zeina. The prior 206 shared curves are preserved in `data/lightcurves/legacy_sample/`.
+
 **Collection update — 25 October 2026:** the shared initial sample contains 200
 Kepler curves (12,080,728 rows), source catalog tables, signal labels and a
-coverage manifest in [data/Light_Curve_Data](../../../data/Light_Curve_Data/README.md).
+coverage manifest in [data/lightcurves](../../../data/lightcurves/README.md).
 Use `python scripts/validate_project_data.py` before processing. Run
-`notebooks/lightExtract.ipynb` from the repository root if intentionally collecting more.
+`notebooks/lightcurves/lightcurvers_bronze.ipynb` if intentionally collecting more.
 **Integration update — 20 November 2026:** six TESS curve files are now shared,
 with 983,509 rows. They decoded successfully, matched TESS label-table IDs and
 had no duplicate sector/time rows. Missing flux/error values remain preserved.
