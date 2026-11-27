@@ -11,11 +11,11 @@ from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangePredictor
-from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, read_upload
+from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
 
 STATIC = Path(__file__).resolve().parent / "static"
 MANIFEST = json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
@@ -32,6 +32,13 @@ CHANGE_SLOT = BoundedSemaphore(1)
 
 def load_satellite_model():
     return ChangePredictor(runtime="onnx")
+
+
+def satellite_preview(image):
+    preview = ImageOps.contain(image, (768, 768), Image.Resampling.LANCZOS)
+    buffer = BytesIO()
+    preview.save(buffer, "JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -64,7 +71,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200,(STATIC/rel).read_bytes(),mime)
         if url.path=="/api/health":
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
-                                     "satellite_change":self.server.change_predictor is not None})
+                                     "satellite_change":self.server.change_predictor is not None,
+                                     "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
             return self.respond(200,MANIFEST)
         if url.path=="/api/catalog":
@@ -78,8 +86,9 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(404,{"error":"Unknown endpoint."})
 
     def do_POST(self):
-        if self.path == ROUTE:
-            return self.predict_satellite_change()
+        url = urlsplit(self.path)
+        if url.path == ROUTE:
+            return self.predict_satellite_change(previews=parse_qs(url.query).get("previews") == ["1"])
         if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
@@ -108,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                 OSError, Image.DecompressionBombError) as error:
             self.respond(400,{"error":"Invalid input: "+str(error)[:220]})
 
-    def predict_satellite_change(self):
+    def predict_satellite_change(self, previews=False):
         predictor = self.server.change_predictor
         if predictor is None:
             return self.respond(503, {"error": "Satellite comparison is unavailable."})
@@ -117,8 +126,13 @@ class Handler(BaseHTTPRequestHandler):
         prior_timeout = self.connection.gettimeout()
         try:
             self.connection.settimeout(30)
-            images = read_upload(self.headers, self.rfile)
+            details = {}
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details))
             result = predictor.predict(**images)
+            result["input_geometry"] = geometry
+            result["input_formats"] = details
+            if previews:
+                result["previews"] = {role: satellite_preview(images[role]) for role in ("before", "after")}
         except ChangeUploadError as error:
             return self.respond(error.status, {"error": str(error)})
         except TimeoutError:

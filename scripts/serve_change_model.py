@@ -10,7 +10,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from nvip_imagery.change_prediction import ChangePredictor, DEFAULT_RELEASE
-from nvip_imagery.change_upload import ChangeUploadError, ROUTE, read_parts, read_upload
+from nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_parts, read_upload
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,8 +27,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != ROUTE:
             return self.send_json(404, {"error": "Unknown endpoint"})
         try:
-            images = read_upload(self.headers, self.rfile)
+            details = {}
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details))
             result = self.server.predictor.predict(**images)
+            result["input_geometry"] = geometry
+            result["input_formats"] = details
         except ChangeUploadError as exc:
             return self.send_json(exc.status, {"error": str(exc)})
         except (ValueError, OSError, Image.DecompressionBombError) as exc:
