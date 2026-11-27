@@ -60,7 +60,6 @@ output/
 *.fits.gz
 *.h5
 *.hdf5
-*.parquet
 # Reviewed initial light-curve sample and its supporting tables.
 /data/Imagery_Data/local/
 # Retired paths stay ignored in older local checkouts during migration.
@@ -82,4 +81,4 @@ output/
 
 data/lightcurves/bronze/kepler/
 data/lightcurves/bronze/tess/
-
+data/lightcurves/silver/signals/
