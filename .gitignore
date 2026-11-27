@@ -62,14 +62,6 @@ output/
 *.hdf5
 *.parquet
 # Reviewed initial light-curve sample and its supporting tables.
-!/data/Light_Curve_Data/kepler/Kepler_*.parquet
-!/data/Light_Curve_Data/metadata/lightcurves_raw_manifest.parquet
-!/data/Light_Curve_Data/metadata/koi_signals.parquet
-!/data/Light_Curve_Data/metadata/labels.parquet
-!/data/Light_Curve_Data/catalogs/koi.parquet
-!/data/Light_Curve_Data/catalogs/tce.parquet
-!/data/Light_Curve_Data/catalogs/toi.parquet
-!/data/Light_Curve_Data/tess/TESS_*.parquet
 /data/Imagery_Data/local/
 # Retired paths stay ignored in older local checkouts during migration.
 /data/Imagery_Data/raw/
@@ -79,7 +71,6 @@ output/
 /data/Imagery_Data/bronze/raw/terra-cd-sample/
 /data/Imagery_Data/bronze/raw/dynamic-earthnet/
 /data/Exoplanet_Data/processed/
-/data/Light_Curve_Data/processed/
 /data/Imagery_Data/silver/processed/*
 !/data/Imagery_Data/silver/processed/README.md
 /data/General_Data/processed/
