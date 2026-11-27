@@ -38,7 +38,7 @@ Priority evaluates plausible follow-up value, not measured habitability. Radius 
 
 ## Reproduce and integrate
 
-Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1, Pillow 13.0.0, PyArrow). From the root run `python scripts/train_exoplanet_demo.py`. The runtime requires only NumPy and Pillow.
+Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1, Pillow 13.0.0, PyArrow). From the root run `python scripts/train_exoplanet_demo.py`. The exoplanet tools use NumPy and Pillow. Enabling satellite change additionally requires ONNX Runtime.
 
 | Endpoint | Input | Output |
 |---|---|---|
@@ -50,3 +50,20 @@ Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1
 | GET /api/catalog | optional q, mission, priority | up to 40 matched entries |
 
 The deployment workflow runs manually on main. It requires the documented Azure connection and an approved pre-existing App Service, the `AZURE_EXOPLANET_APP` GitHub Actions variable, and scoped deployment permissions to the app. The free F1 plan is suitable for demonstration traffic; Azure availability and deployment must be verified once the service is provisioned.
+
+## Satellite change demo
+
+The same site serves `/satellite-change` and `POST /api/v1/images/predict-change`.
+The page compares aligned, earlier and later RGB JPEG or PNG images. It displays
+the two dates, an adjustable change overlay and estimated net vegetation and water
+changes. An optional binary grayscale PNG excludes clouds, shadows and other
+invalid pixels. The April 2018–2019 DynamicEarthNet validation example has no
+cloud mask. The [model release](../models/paired-land-cover-v1/README.md) documents
+the multipart request, benchmark, limitations and attribution.
+
+The Azure package includes the checked ONNX export and its source model hash.
+Azure enables the route with `NVIP_ENABLE_SATELLITE_CHANGE=1`, uses one CPU
+inference at a time and keeps uploads in memory for the request. To run the same
+site from the repo root locally, install `AI/runtime-requirements.txt` and set
+`NVIP_ENABLE_SATELLITE_CHANGE=1` before `python -m AI.app`. The app reports model
+availability at `/api/health` under `satellite_change`.
