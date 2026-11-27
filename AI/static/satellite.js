@@ -18,6 +18,7 @@ const legend = [
   ['water_loss', 'Water loss', '#cc66ff'],
 ];
 const objectUrls = {};
+const selectedFiles = { before: null, after: null };
 let sampleSelected = false;
 
 function setStatus(message, isError = false) {
@@ -35,14 +36,16 @@ function updateDates() {
   for (const role of roles) {
     const label = role === 'before' ? 'Earlier image' : 'Later image';
     const date = fields[`${role}_date`].value;
-    document.querySelector(`#${role}-caption`).textContent = date ? `${label} · ${date}` : label;
+    const preview = document.querySelector(`#${role}-preview`);
+    const dimensions = preview.complete && preview.naturalWidth ? `${preview.naturalWidth} × ${preview.naturalHeight} px` : '';
+    document.querySelector(`#${role}-caption`).textContent = [label, date, dimensions].filter(Boolean).join(' · ');
   }
 }
 
 function updatePreviews() {
   for (const role of roles) {
     if (objectUrls[role]) URL.revokeObjectURL(objectUrls[role]);
-    const file = fields[role].files[0];
+    const file = selectedFiles[role];
     objectUrls[role] = !sampleSelected && file ? URL.createObjectURL(file) : '';
     const url = sampleSelected ? example[role].url : objectUrls[role];
     const img = document.querySelector(`#${role}-preview`);
@@ -50,6 +53,9 @@ function updatePreviews() {
     else img.removeAttribute('src');
     img.hidden = !url;
     document.querySelector(`#${role}-empty`).hidden = Boolean(url);
+    const fileName = document.querySelector(`#${role}-file-name`);
+    fileName.textContent = file ? `Selected: ${file.name}` : '';
+    fileName.hidden = !file;
   }
   updateDates();
 }
@@ -57,6 +63,7 @@ function updatePreviews() {
 document.querySelector('#satellite-example').addEventListener('click', () => {
   sampleSelected = true;
   for (const role of roles) {
+    selectedFiles[role] = null;
     fields[role].value = '';
     fields[`${role}_date`].value = example[role].date;
   }
@@ -67,19 +74,78 @@ document.querySelector('#satellite-example').addEventListener('click', () => {
   setStatus('Example loaded. Select Compare images to run the model.');
 });
 
+function restoreFileMode() {
+  if (sampleSelected) {
+    for (const role of roles) fields[`${role}_date`].value = '';
+    fields.valid_mask.value = '';
+  }
+  sampleSelected = false;
+  exampleCredit.hidden = true;
+}
+
+function selectFile(role, file) {
+  restoreFileMode();
+  const label = role === 'before' ? 'Earlier image' : 'Later image';
+  const supported = !file || /^image\/(jpeg|png)$/i.test(file.type) || /\.(jpe?g|png)$/i.test(file.name);
+  selectedFiles[role] = supported ? file : null;
+  if (!supported) fields[role].value = '';
+  clearResult();
+  updatePreviews();
+  if (!supported) setStatus(`${label}: choose a full-color JPG or PNG.`, true);
+  else if (!file) setStatus(`${label} cleared. Choose an image or drop one into its box.`);
+  else setStatus(`${label} selected: ${file.name}.`);
+}
+
+function isFileDrag(event) {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+}
+
 for (const role of roles) {
-  fields[role].addEventListener('change', () => {
-    if (sampleSelected) {
-      for (const dateRole of roles) fields[`${dateRole}_date`].value = '';
-      fields.valid_mask.value = '';
+  const zone = document.querySelector(`[data-drop-role="${role}"]`);
+  let dragDepth = 0;
+  zone.addEventListener('dragenter', event => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    if (!inputs.disabled) {
+      dragDepth += 1;
+      zone.classList.add('is-dragging');
     }
-    sampleSelected = false;
-    exampleCredit.hidden = true;
-    clearResult();
-    updatePreviews();
-    setStatus('Choose both images, then select Compare images.');
   });
+  zone.addEventListener('dragover', event => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = inputs.disabled ? 'none' : 'copy';
+  });
+  zone.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) zone.classList.remove('is-dragging');
+  });
+  zone.addEventListener('drop', event => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    dragDepth = 0;
+    zone.classList.remove('is-dragging');
+    if (inputs.disabled) return;
+    const files = event.dataTransfer.files;
+    if (files.length !== 1) {
+      setStatus('Drop one image at a time into its earlier or later box.', true);
+      return;
+    }
+    fields[role].value = '';
+    selectFile(role, files[0]);
+  });
+  fields[role].addEventListener('change', () => selectFile(role, fields[role].files[0] ?? null));
   fields[`${role}_date`].addEventListener('input', updateDates);
+  const preview = document.querySelector(`#${role}-preview`);
+  preview.addEventListener('load', updateDates);
+  preview.addEventListener('error', updateDates);
+}
+
+// Dropping a file outside a target should not navigate the browser away.
+for (const name of ['dragover', 'drop']) {
+  document.addEventListener(name, event => {
+    if (isFileDrag(event)) event.preventDefault();
+  });
 }
 
 fields.valid_mask.addEventListener('change', clearResult);
@@ -118,6 +184,23 @@ async function sampleFile(role) {
   return response.blob();
 }
 
+async function checkDimensions() {
+  const previews = roles.map(role => document.querySelector(`#${role}-preview`));
+  try {
+    await Promise.all(previews.map(preview => preview.decode()));
+  } catch {
+    throw new Error('A preview could not open. Export both images as full-color JPG or PNG.');
+  }
+  const [before, after] = previews;
+  if (before.naturalWidth !== after.naturalWidth || before.naturalHeight !== after.naturalHeight) {
+    const size = preview => `${preview.naturalWidth} × ${preview.naturalHeight}`;
+    throw new Error(`Sizes differ (earlier ${size(before)}, later ${size(after)}). Export both on the same pixel grid and map footprint.`);
+  }
+  if (Math.max(before.naturalWidth, before.naturalHeight) > 4096) {
+    throw new Error('Each image side must be 4,096 pixels or smaller.');
+  }
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearResult();
@@ -133,12 +216,13 @@ form.addEventListener('submit', async (event) => {
   try {
     const [before, after] = sampleSelected
       ? await Promise.all(roles.map(sampleFile))
-      : roles.map(role => fields[role].files[0]);
+      : roles.map(role => selectedFiles[role]);
     if (!before || !after) throw new Error('Choose both an earlier and a later image.');
     const mask = fields.valid_mask.files[0];
     if (before.size + after.size + (mask?.size ?? 0) >= 16 * 1024 * 1024) {
       throw new Error('Use smaller files so the full upload fits within 16 MiB.');
     }
+    await checkDimensions();
     const body = new FormData();
     body.append('before', before, before.name || 'earlier.jpg');
     body.append('after', after, after.name || 'later.jpg');

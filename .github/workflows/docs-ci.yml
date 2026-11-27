@@ -36,7 +36,7 @@ jobs:
         run: python scripts/validate_docs.py
       - name: Test repository tooling
         run: python -m unittest discover -s tests -v
-      - name: Test annotation import workflow
-        run: node --test tests/test_imagery_client.cjs
+      - name: Test imagery browser logic
+        run: node --test tests/test_imagery_client.cjs tests/test_satellite_uploads.cjs
       - name: Check branch helper shell syntax
         run: bash -n scripts/setup_branches.sh
