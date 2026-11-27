@@ -1,6 +1,7 @@
 """Same-origin demo integration tests for the satellite change route."""
 
 import importlib.util
+from io import BytesIO
 import json
 from pathlib import Path
 from threading import Thread
@@ -8,8 +9,9 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from PIL import Image
 from AI.app import DemoServer, STATIC, load_satellite_model
-from src.nvip_imagery.change_upload import MAX_BYTES, ROUTE
+from src.nvip_imagery.change_upload import MAX_BYTES, ROUTE, read_parts
 from src.nvip_imagery.yolo_pairs import digest
 
 
@@ -17,11 +19,43 @@ def multipart(fields):
     boundary = "nvip-satellite-test"
     segments = []
     for name, filename, content in fields:
+        content_type = "image/png" if filename.endswith(".png") else "image/jpeg"
         segments.append(
             f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
-            'Content-Type: image/jpeg\r\n\r\n'.encode("ascii") + content + b"\r\n"
+            f'Content-Type: {content_type}\r\n\r\n'.encode("ascii") + content + b"\r\n"
         )
     return b"".join(segments) + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
+
+
+def png(image):
+    target = BytesIO()
+    image.save(target, format="PNG")
+    return target.getvalue()
+
+
+class SatelliteUploadTests(unittest.TestCase):
+    def test_rgba_and_palette_normalize_without_retaining_transparent_pixels(self):
+        rgba = Image.new("RGBA", (4, 3), (23, 45, 67, 255))
+        rgba.putpixel((0, 0), (250, 40, 20, 0))
+        rgba.putpixel((1, 0), (250, 40, 20, 128))
+        palette = Image.new("RGB", rgba.size, (14, 80, 130)).convert("P", palette=Image.Palette.ADAPTIVE)
+        images = read_parts(*multipart([("before", "before.png", png(rgba)), ("after", "after.png", png(palette))]))
+        self.assertEqual(images["before"].mode, "RGB")
+        self.assertEqual(images["after"].mode, "RGB")
+        self.assertEqual(images["before"].getpixel((2, 0)), (23, 45, 67))
+        self.assertEqual(images["before"].getpixel((0, 0)), (0, 0, 0))
+        self.assertEqual(images["before"].getpixel((1, 0)), (0, 0, 0))
+        self.assertEqual(images["after"].getpixel((0, 0)), (14, 80, 130))
+
+    def test_grayscale_error_names_side_and_detected_mode(self):
+        with self.assertRaisesRegex(ValueError, r"Later image: .*Detected PNG \(L\)"):
+            read_parts(*multipart([("before", "before.png", png(Image.new("RGB", (4, 3)))),
+                                   ("after", "after.png", png(Image.new("L", (4, 3))))]))
+
+    def test_mismatched_dimensions_identify_both_images(self):
+        with self.assertRaisesRegex(ValueError, r"earlier 4 × 3, later 4 × 2"):
+            read_parts(*multipart([("before", "before.png", png(Image.new("RGB", (4, 3)))),
+                                   ("after", "after.png", png(Image.new("RGB", (4, 2))))]))
 
 
 class SatelliteDemoTests(unittest.TestCase):
@@ -56,7 +90,12 @@ class SatelliteDemoTests(unittest.TestCase):
                 return error.read()
 
     def test_same_origin_navigation_and_sample(self):
-        self.assertIn(b'href="/satellite-change"', self.request("/"))
+        for path in ("/", "/satellite-change"):
+            page = self.request(path)
+            with self.subTest(path=path):
+                header = page.split(b"</header>", 1)[0]
+                self.assertIn(b'href="/satellite-change"', header)
+                self.assertIn(b'href="/"', header)
         self.assertIn(b"Compare images", self.request("/satellite-change"))
         self.assertEqual(self.request("/examples/satellite-2018.jpg"), self.before)
         self.assertEqual(self.request("/examples/satellite-2019.jpg"), self.after)
