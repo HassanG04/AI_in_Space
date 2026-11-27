@@ -23,7 +23,7 @@ The repository has six branches, documentation checks and automatic owner-branch
 synchronization. See [current repository status](docs/setup/branch-sync.md) and
 the [original setup audit](docs/setup/repository-readiness.md).
 The [data index](data/README.md) links `AI_Data`, `Exoplanet_Data`,
-`Light_Curve_Data`, `Imagery_Data`, `General_Data` and supplied references.
+`lightcurves`, `Imagery_Data`, `General_Data` and supplied references.
 Catalog variants are preserved separately. Actual files establish initial
 collection; they do not establish source acceptance, model quality or deployment.
 
@@ -191,7 +191,6 @@ project plans; they do not grant account permissions. See [github.md](docs/githu
 - [roadmap.md](docs/roadmap.md) — phases, milestone dates, critical dependencies, release criteria.
 - [github.md](docs/github.md) — repo setup, five branches, security, PR and admin-only merge policy.
 - [research template](docs/templates/source-investigation.md) — mandatory dataset suitability report.
-- [desktop agent launch prompts](docs/agent-launch-prompts.md) — ready-to-paste Codex/Antigravity kickoff and review instructions.
 - [source references](docs/references) — user-provided academic proposal and 13-feature specification.
 - [repository setup report](docs/setup/repository-readiness.md) — verified Git state, bootstrap scope and admin handoff.
 - [first research issue drafts](docs/issues/README.md) — five owner-scoped source-feasibility tasks, not yet published.
