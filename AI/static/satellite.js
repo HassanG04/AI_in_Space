@@ -19,6 +19,7 @@ const legend = [
 ];
 const objectUrls = {};
 const selectedFiles = { before: null, after: null };
+let sourceDimensions = {};
 let sampleSelected = false;
 
 function setStatus(message, isError = false) {
@@ -37,12 +38,14 @@ function updateDates() {
     const label = role === 'before' ? 'Earlier image' : 'Later image';
     const date = fields[`${role}_date`].value;
     const preview = document.querySelector(`#${role}-preview`);
-    const dimensions = preview.complete && preview.naturalWidth ? `${preview.naturalWidth} × ${preview.naturalHeight} px` : '';
+    const size = sourceDimensions[role] ?? (preview.complete && preview.naturalWidth ? [preview.naturalWidth, preview.naturalHeight] : null);
+    const dimensions = size ? `${size.join(' × ')} px` : '';
     document.querySelector(`#${role}-caption`).textContent = [label, date, dimensions].filter(Boolean).join(' · ');
   }
 }
 
 function updatePreviews() {
+  sourceDimensions = {};
   for (const role of roles) {
     if (objectUrls[role]) URL.revokeObjectURL(objectUrls[role]);
     const file = selectedFiles[role];
@@ -52,7 +55,9 @@ function updatePreviews() {
     if (url) img.src = url;
     else img.removeAttribute('src');
     img.hidden = !url;
-    document.querySelector(`#${role}-empty`).hidden = Boolean(url);
+    const empty = document.querySelector(`#${role}-empty`);
+    empty.textContent = role === 'before' ? 'Choose an earlier image' : 'Choose a later image';
+    empty.hidden = Boolean(url);
     const fileName = document.querySelector(`#${role}-file-name`);
     fileName.textContent = file ? `Selected: ${file.name}` : '';
     fileName.hidden = !file;
@@ -86,13 +91,10 @@ function restoreFileMode() {
 function selectFile(role, file) {
   restoreFileMode();
   const label = role === 'before' ? 'Earlier image' : 'Later image';
-  const supported = !file || /^image\/(jpeg|png)$/i.test(file.type) || /\.(jpe?g|png)$/i.test(file.name);
-  selectedFiles[role] = supported ? file : null;
-  if (!supported) fields[role].value = '';
+  selectedFiles[role] = file;
   clearResult();
   updatePreviews();
-  if (!supported) setStatus(`${label}: choose a full-color JPG or PNG.`, true);
-  else if (!file) setStatus(`${label} cleared. Choose an image or drop one into its box.`);
+  if (!file) setStatus(`${label} cleared. Choose an image or drop one into its box.`);
   else setStatus(`${label} selected: ${file.name}.`);
 }
 
@@ -138,7 +140,15 @@ for (const role of roles) {
   fields[`${role}_date`].addEventListener('input', updateDates);
   const preview = document.querySelector(`#${role}-preview`);
   preview.addEventListener('load', updateDates);
-  preview.addEventListener('error', updateDates);
+  preview.addEventListener('error', () => {
+    if (preview.getAttribute('src')) {
+      preview.hidden = true;
+      const empty = document.querySelector(`#${role}-empty`);
+      empty.textContent = 'The preview will appear after comparison.';
+      empty.hidden = false;
+    }
+    updateDates();
+  });
 }
 
 // Dropping a file outside a target should not navigate the browser away.
@@ -154,6 +164,30 @@ opacity.addEventListener('input', () => {
 });
 
 function renderPrediction(data) {
+  const geometry = data.input_geometry;
+  sourceDimensions = { before: geometry.before_dimensions, after: geometry.after_dimensions };
+  for (const role of roles) {
+    const preview = document.querySelector(`#${role}-preview`);
+    preview.src = data.previews[role];
+    preview.hidden = false;
+    document.querySelector(`#${role}-empty`).hidden = true;
+  }
+  updateDates();
+  const inputNotes = [];
+  if (geometry.earlier_resized) {
+    inputNotes.push(`Earlier image resized from ${geometry.before_dimensions.join(' × ')} to ${geometry.comparison_dimensions.join(' × ')} px.`);
+    if (geometry.aspect_ratio_adjusted) inputNotes.push('The aspect ratios differed, so the earlier image was stretched to fit.');
+    inputNotes.push('Check that landmarks line up before interpreting the overlay.');
+  }
+  if (roles.some(role => data.input_formats[role].still_selected)) {
+    inputNotes.push('For multi-frame images, the comparison uses one still image.');
+  }
+  if (roles.some(role => data.input_formats[role].grayscale)) {
+    inputNotes.push('A grayscale image has no color information, so vegetation and water estimates are less reliable.');
+  }
+  const note = document.querySelector('#satellite-input-note');
+  note.textContent = inputNotes.join(' ');
+  note.hidden = !inputNotes.length;
   overlay.src = data.overlay_png;
   overlay.hidden = false;
   const summary = data.description.map(sentence => {
@@ -184,23 +218,6 @@ async function sampleFile(role) {
   return response.blob();
 }
 
-async function checkDimensions() {
-  const previews = roles.map(role => document.querySelector(`#${role}-preview`));
-  try {
-    await Promise.all(previews.map(preview => preview.decode()));
-  } catch {
-    throw new Error('A preview could not open. Export both images as full-color JPG or PNG.');
-  }
-  const [before, after] = previews;
-  if (before.naturalWidth !== after.naturalWidth || before.naturalHeight !== after.naturalHeight) {
-    const size = preview => `${preview.naturalWidth} × ${preview.naturalHeight}`;
-    throw new Error(`Sizes differ (earlier ${size(before)}, later ${size(after)}). Export both on the same pixel grid and map footprint.`);
-  }
-  if (Math.max(before.naturalWidth, before.naturalHeight) > 4096) {
-    throw new Error('Each image side must be 4,096 pixels or smaller.');
-  }
-}
-
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearResult();
@@ -222,12 +239,11 @@ form.addEventListener('submit', async (event) => {
     if (before.size + after.size + (mask?.size ?? 0) >= 16 * 1024 * 1024) {
       throw new Error('Use smaller files so the full upload fits within 16 MiB.');
     }
-    await checkDimensions();
     const body = new FormData();
     body.append('before', before, before.name || 'earlier.jpg');
     body.append('after', after, after.name || 'later.jpg');
     if (mask) body.append('valid_mask', mask);
-    const response = await fetch('/api/v1/images/predict-change', { method: 'POST', body });
+    const response = await fetch('/api/v1/images/predict-change?previews=1', { method: 'POST', body });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Comparison unavailable (HTTP ${response.status}).`);
     renderPrediction(data);

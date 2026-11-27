@@ -60,9 +60,9 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(set(map(tuple, pixels[3, :, :3])), {(239,156,66), (40,184,255)})
 
     def test_multipart_requires_two_distinct_rgb_dates(self):
-        rgb, gray = png(Image.new("RGB", (6, 4))), png(Image.new("L", (6, 4)))
+        rgb = png(Image.new("RGB", (6, 4)))
         for parts in ([("before", rgb)], [("before", rgb), ("before", rgb)],
-                      [("before", rgb), ("after", gray)]):
+                      [("before", rgb), ("after", b"invalid image")]):
             with self.assertRaises(ValueError):
                 read_parts(*multipart(parts))
 

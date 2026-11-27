@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 from AI.app import DemoServer, STATIC, load_satellite_model
-from src.nvip_imagery.change_upload import MAX_BYTES, ROUTE, read_parts
+from src.nvip_imagery.change_upload import IMAGE_FORMATS, MAX_BYTES, ROUTE, prepare_comparison, read_parts
 from src.nvip_imagery.yolo_pairs import digest
 
 
@@ -27,10 +27,14 @@ def multipart(fields):
     return b"".join(segments) + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
 
 
-def png(image):
+def encode(image, format="PNG", **options):
     target = BytesIO()
-    image.save(target, format="PNG")
+    image.save(target, format=format, **options)
     return target.getvalue()
+
+
+def png(image):
+    return encode(image)
 
 
 class SatelliteUploadTests(unittest.TestCase):
@@ -47,15 +51,45 @@ class SatelliteUploadTests(unittest.TestCase):
         self.assertEqual(images["before"].getpixel((1, 0)), (0, 0, 0))
         self.assertEqual(images["after"].getpixel((0, 0)), (14, 80, 130))
 
-    def test_grayscale_error_names_side_and_detected_mode(self):
-        with self.assertRaisesRegex(ValueError, r"Later image: .*Detected PNG \(L\)"):
-            read_parts(*multipart([("before", "before.png", png(Image.new("RGB", (4, 3)))),
-                                   ("after", "after.png", png(Image.new("L", (4, 3))))]))
+    def test_grayscale_formats_are_converted_with_a_warning_flag(self):
+        details = {}
+        data = multipart([("before", "before.bmp", encode(Image.new("RGB", (4, 3)), "BMP")),
+                          ("after", "after.png", png(Image.new("L", (4, 3), 75)))])
+        images = read_parts(*data, details)
+        self.assertEqual(images["after"].getpixel((0, 0)), (75, 75, 75))
+        self.assertTrue(details["after"]["grayscale"])
+        self.assertEqual(details["before"]["format"], "BMP")
 
-    def test_mismatched_dimensions_identify_both_images(self):
-        with self.assertRaisesRegex(ValueError, r"earlier 4 × 3, later 4 × 2"):
-            read_parts(*multipart([("before", "before.png", png(Image.new("RGB", (4, 3)))),
-                                   ("after", "after.png", png(Image.new("RGB", (4, 2))))]))
+    def test_resize_preserves_padding_and_uses_the_later_grid(self):
+        before = Image.new("RGB", (4, 3), (70, 140, 210))
+        before.paste(0, (0, 0, 2, 3))
+        after = Image.new("RGB", (6, 4), (80, 100, 200))
+        mask = Image.new("L", before.size, 255)
+        aligned, geometry = prepare_comparison({"before": before, "after": after, "valid_mask": mask})
+        self.assertEqual(aligned["before"].size, after.size)
+        self.assertEqual(aligned["before"].getpixel((2, 1)), (0, 0, 0))
+        self.assertEqual(aligned["valid_mask"].size, after.size)
+        self.assertIs(aligned["after"], after)
+        self.assertEqual(geometry["before_dimensions"], [4, 3])
+        self.assertTrue(geometry["aspect_ratio_adjusted"])
+
+    def test_multipage_gif_uses_one_frame_and_reports_it(self):
+        frame = Image.new("RGB", (6, 4), (10, 180, 60))
+        later = Image.new("RGB", frame.size, (50, 60, 170))
+        animation = encode(frame, "GIF", save_all=True, append_images=[later])
+        details = {}
+        images = read_parts(*multipart([("before", "before.gif", animation), ("after", "after.png", png(later))]), details)
+        self.assertTrue(details["before"]["still_selected"])
+        self.assertEqual(images["before"].getpixel((0, 0)), (10, 180, 60))
+
+    @unittest.skipUnless("HEIF" in IMAGE_FORMATS, "HEIC decoder is optional in data-only CI")
+    def test_heic_can_be_decoded_without_filename_or_mime_hints(self):
+        source = Image.new("RGB", (64, 48), (10, 180, 60))
+        details = {}
+        images = read_parts(*multipart([("before", "before.dat", encode(source, "HEIF")),
+                                       ("after", "after.png", png(source))]), details)
+        self.assertEqual(details["before"]["format"], "HEIF")
+        self.assertEqual(images["before"].size, source.size)
 
 
 class SatelliteDemoTests(unittest.TestCase):
@@ -124,3 +158,17 @@ class SatelliteDemoTests(unittest.TestCase):
         self.request(ROUTE, b"{}", "application/json", 415)
         self.request(ROUTE, b"", ctype, 413, {"Content-Length": str(MAX_BYTES + 1)})
         self.request(ROUTE, *multipart([("before", "before.jpg", self.before)]), status=400)
+
+    def test_mixed_formats_and_mismatched_dimensions_return_resized_previews(self):
+        if self.predictor is None:
+            self.skipTest("ONNX Runtime is optional in data-only CI")
+        before = encode(Image.new("RGB", (605, 680), (30, 140, 180)), "TIFF")
+        after = encode(Image.new("RGB", (598, 665), (25, 180, 30)), "WEBP")
+        body, ctype = multipart([("before", "before.tiff", before), ("after", "after.webp", after)])
+        result = json.loads(self.request(ROUTE + "?previews=1", body, ctype))
+        self.assertEqual(result["source_dimensions"], [598, 665])
+        self.assertEqual(result["input_geometry"]["before_dimensions"], [605, 680])
+        self.assertTrue(result["input_geometry"]["earlier_resized"])
+        self.assertEqual(result["input_formats"]["before"]["format"], "TIFF")
+        self.assertEqual(result["input_formats"]["after"]["format"], "WEBP")
+        self.assertTrue(all(uri.startswith("data:image/jpeg;base64,") for uri in result["previews"].values()))

@@ -4,11 +4,22 @@ from email import policy
 from email.parser import BytesParser
 from io import BytesIO
 
-from PIL import Image, UnidentifiedImageError
+import numpy as np
+from PIL import Image, ImageChops, ImageOps, UnidentifiedImageError
+
+try:
+    from pillow_heif import register_heif_opener
+except ImportError:
+    register_heif_opener = None
+else:
+    register_heif_opener(thumbnails=False, depth_images=False, aux_images=False, decode_threads=1)
 
 ROUTE = "/api/v1/images/predict-change"
 MAX_BYTES = 16 * 1024 * 1024
 DATE_IMAGES = {"before": "Earlier image", "after": "Later image"}
+IMAGE_FORMATS = ("JPEG", "PNG", "WEBP", "TIFF", "GIF", "BMP", "AVIF", "JPEG2000", "ICO", "PPM", "TGA", "PCX")
+if register_heif_opener is not None:
+    IMAGE_FORMATS += ("HEIF",)
 
 
 class ChangeUploadError(ValueError):
@@ -17,20 +28,35 @@ class ChangeUploadError(ValueError):
         self.status = status
 
 
-def read_date_image(image, label):
-    if image.format == "JPEG" and image.mode == "RGB":
-        return image.copy()
-    if image.format == "PNG" and image.mode in ("RGB", "RGBA", "P"):
-        if image.mode == "RGBA" or "transparency" in image.info:
-            rgba = image.convert("RGBA")
-            opaque = rgba.getchannel("A").point([0] * 255 + [255])
-            # The existing model treats black padding as invalid coverage.
-            return Image.composite(rgba.convert("RGB"), Image.new("RGB", rgba.size), opaque)
-        return image.convert("RGB")
-    raise ValueError(f"{label}: export a full-color JPG or PNG. Detected {image.format} ({image.mode}).")
+def orient_date_image(image):
+    if image.getexif().get(274, 1) != 1:
+        return ImageOps.exif_transpose(image)
+    return image
 
 
-def read_parts(body, content_type):
+def color_image(image):
+    if image.mode.startswith("I;16"):
+        # Render unsigned grayscale using the fixed 16-bit display range.
+        values = np.asarray(image, dtype=np.uint16)
+        return Image.fromarray((values >> 8).astype(np.uint8)).convert("RGB")
+    if image.mode in ("I", "F"):
+        values = np.asarray(image, dtype=np.float64)
+        usable = np.isfinite(values)
+        rendered = np.zeros(image.size[::-1], dtype=np.uint8)
+        if usable.any():
+            low, high = values[usable].min(), values[usable].max()
+            rendered[usable] = (1 + (values[usable] - low) / (high - low) * 254
+                                if high > low else (128 if high != 0 else 0))
+        return Image.fromarray(rendered).convert("RGB")
+    if any(band in ("A", "a") for band in image.getbands()) or "transparency" in image.info:
+        rgba = image.convert("RGBA")
+        opaque = rgba.getchannel("A").point([0] * 255 + [255])
+        # The model treats black padding as invalid coverage.
+        return Image.composite(rgba.convert("RGB"), Image.new("RGB", rgba.size), opaque)
+    return image.convert("RGB")
+
+
+def read_parts(body, content_type, details=None):
     if not content_type.isascii() or "\r" in content_type or "\n" in content_type:
         raise ValueError("Invalid multipart content type")
     message = BytesParser(policy=policy.default).parsebytes(
@@ -46,33 +72,64 @@ def read_parts(body, content_type):
         if part.is_multipart() or part.defects:
             raise ValueError("Each field must contain a single image")
         label = DATE_IMAGES.get(name, "Quality mask")
+        formats = ("PNG",) if name == "valid_mask" else IMAGE_FORMATS
         try:
-            uploaded = Image.open(BytesIO(part.get_payload(decode=True)))
+            uploaded = Image.open(BytesIO(part.get_payload(decode=True)), formats=formats)
         except UnidentifiedImageError as error:
-            raise ValueError(f"{label}: could not open this file. Export it as a JPG or PNG.") from error
+            raise ValueError(f"{label}: this file could not be decoded. Try a standard image such as PNG, JPEG or TIFF.") from error
         with uploaded as image:
-            if max(image.size) > 4096 or getattr(image, "n_frames", 1) != 1:
-                raise ValueError(f"{label}: use a single still image up to 4,096 pixels per side.")
-            if image.getexif().get(274, 1) != 1:
-                raise ValueError(f"{label}: re-export with rotation applied to the pixels before aligning the pair.")
+            if max(image.size) > 4096:
+                raise ValueError(f"{label}: use an image up to 4,096 pixels per side.")
             if name == "valid_mask":
-                if image.format != "PNG" or image.mode != "L":
+                if image.mode not in ("1", "L") or getattr(image, "is_animated", False):
                     raise ValueError("Quality mask: use a grayscale PNG with only black and white pixels.")
-                images[name] = image.copy()
+                mask = orient_date_image(image).convert("L")
+                colors = mask.getcolors(2)
+                if colors is None or any(pixel not in (0, 255) for _, pixel in colors):
+                    raise ValueError("Quality mask values must be 0 or 255.")
+                images[name] = mask
             else:
-                images[name] = read_date_image(image, label)
+                if details is not None:
+                    details[name] = {
+                        "format": image.format,
+                        "still_selected": bool(getattr(image, "is_animated", False)),
+                        "grayscale": image.mode in ("1", "L", "LA", "I", "F") or image.mode.startswith("I;16"),
+                    }
+                images[name] = color_image(orient_date_image(image))
     if not {"before", "after"} <= images.keys():
         raise ValueError("Both before and after images are required")
-    before, after = images["before"].size, images["after"].size
-    if before != after:
-        raise ValueError(f"Image sizes differ (earlier {before[0]} × {before[1]}, later {after[0]} × {after[1]}). "
-                         "Export both dates on the same pixel grid and map footprint.")
-    if "valid_mask" in images and images["valid_mask"].size != before:
-        raise ValueError("The quality mask must match the dimensions of both date images.")
     return images
 
 
-def read_upload(headers, stream):
+def prepare_comparison(images):
+    """Place the earlier image on the later image's grid without spatial registration."""
+    before, after = images["before"], images["after"]
+    resized = before.size != after.size
+    metadata = {
+        "before_dimensions": list(before.size),
+        "after_dimensions": list(after.size),
+        "comparison_dimensions": list(after.size),
+        "earlier_resized": resized,
+        "aspect_ratio_adjusted": before.width * after.height != after.width * before.height,
+    }
+    aligned = dict(images)
+    if resized:
+        r, g, b = before.split()
+        coverage = ImageChops.lighter(ImageChops.lighter(r, g), b).point([0] + [255] * 255)
+        coverage = coverage.resize(after.size, Image.Resampling.NEAREST)
+        image = before.resize(after.size, Image.Resampling.LANCZOS)
+        aligned["before"] = Image.composite(image, Image.new("RGB", after.size), coverage)
+
+    if "valid_mask" in images:
+        mask = images["valid_mask"]
+        if mask.size not in (before.size, after.size):
+            raise ValueError("The quality mask must match the original earlier or later image dimensions.")
+        if mask.size != after.size:
+            aligned["valid_mask"] = mask.resize(after.size, Image.Resampling.NEAREST)
+    return aligned, metadata
+
+
+def read_upload(headers, stream, details=None):
     content_type = headers.get("Content-Type", "")
     if content_type.split(";", 1)[0].strip().lower() != "multipart/form-data":
         raise ChangeUploadError(415, "Use multipart/form-data")
@@ -85,4 +142,4 @@ def read_upload(headers, stream):
     body = stream.read(length)
     if len(body) != length:
         raise ChangeUploadError(400, "Incomplete upload")
-    return read_parts(body, content_type)
+    return read_parts(body, content_type, details)
