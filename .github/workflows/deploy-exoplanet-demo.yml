@@ -63,11 +63,16 @@ jobs:
         run: |
           set -euo pipefail
           app=(--resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP")
-          az webapp config appsettings set "${app[@]}" --settings \
-            SCM_DO_BUILD_DURING_DEPLOYMENT=false PYTHONPATH=/home/site/wwwroot/.python_packages \
-            OPENBLAS_NUM_THREADS=1 NVIP_ENABLE_SATELLITE_CHANGE=1
+          expected=(SCM_DO_BUILD_DURING_DEPLOYMENT=false PYTHONPATH=/home/site/wwwroot/.python_packages
+                    OPENBLAS_NUM_THREADS=1 NVIP_ENABLE_SATELLITE_CHANGE=1)
+          query="[?contains(['SCM_DO_BUILD_DURING_DEPLOYMENT', 'PYTHONPATH', 'OPENBLAS_NUM_THREADS', 'NVIP_ENABLE_SATELLITE_CHANGE'], name)].{name:name,value:value}"
+          current=$(az webapp config appsettings list "${app[@]}" --query "$query" --output json)
+          if ! python -c 'import json,sys; have={item["name"]:item["value"] for item in json.load(sys.stdin)}; want=dict(item.split("=",1) for item in sys.argv[1:]); sys.exit(have != want)' "${expected[@]}" <<< "$current"; then
+            az webapp config appsettings set "${app[@]}" --settings "${expected[@]}"
+          fi
+          # Queue extraction and let Azure CLI poll for completion instead of holding the upload request open.
           az webapp deploy "${app[@]}" --src-path demo.zip --type zip \
-            --async false --track-status false --restart false --clean true --timeout 180000
+            --async true --track-status false --restart false --clean true --timeout 300000
           az webapp config set "${app[@]}" --startup-file 'cd /home/site/wwwroot && exec python -m AI.app'
           az webapp start "${app[@]}"
           az webapp restart "${app[@]}"
@@ -94,5 +99,7 @@ jobs:
       - name: Read startup errors if deployment fails
         if: failure() && steps.azure-login.outcome == 'success'
         run: |
+          timeout 30s az webapp log deployment show --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_EXOPLANET_APP" --output tsv | tail -n 25
           az webapp log startup show --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_EXOPLANET_APP" --output tsv | tail -n 35
