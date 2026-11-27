@@ -6,6 +6,19 @@ This release compares an earlier and a later RGB view of the same footprint. It 
 
 The selected model is a Sentinel-2-initialized ResNet18 fine-tuned on 660 DynamicEarthNet date pairs. It scored **13.81% mean change IoU** on 120 test pairs. Net vegetation direction was correct for 60/120 and net water direction for 76/120. Surface these limitations with the estimates. The package contains [the exported weights](model.pt) for 512 × 512 inputs and a 256 × 256 prediction grid.
 
+The [Azure demo](../../AI/README.md) uses the [ONNX export](model.onnx) of the
+same weights. Its [export manifest](onnx-manifest.json) records the source and
+runtime artifact hashes. [The export script](../../scripts/export_change_onnx.py)
+checks the dated example, reversed order, identical dates, and a synthetic pair
+against the TorchScript model pixel for pixel. A Windows CPU parity check on
+all 120 held-out pairs found eight differing cells across 7,864,320 cells
+before QA masking. The published accuracy benchmark uses TorchScript.
+To regenerate this export, use Python 3.12 with PyTorch 2.7.1, ONNX 1.19.0,
+ONNX Runtime 1.23.2, NumPy and Pillow, then run
+`python scripts/export_change_onnx.py --output output/change-onnx-export` from
+the repository root. Add `--benchmark-root <checkout>` to compare the full test
+split when the local DynamicEarthNet RGB files are available.
+
 From the repository root, use Python 3.12 and install the [inference dependencies](../../requirements/requirements-change-inference.txt). The service loads the TorchScript artifact once on the CPU. It works offline after installation. The local reference server validates both uploads before inference.
 
 ```sh
@@ -47,7 +60,7 @@ summaryElement.textContent = result.description.join(" ");
 
 | Response field | How to use it |
 |---|---|
-| `model_id`, `model_sha256` | Identify the exact release alongside a saved comparison. |
+| `model_id`, `model_sha256`, `runtime_artifact_sha256` | Identify the released model and the exact weights used to serve the comparison. |
 | `benchmark` | Display measured accuracy on the benchmark's test regions. This is a release-level statistic. An individual upload has no measured accuracy without independent labels. |
 | `source_dimensions`, `grid_size`, `valid_pixels` | Source width/height, output grid side, and denominator for area shares. |
 | `quality_mask_applied` | Show whether the caller supplied a joint QA mask. |
