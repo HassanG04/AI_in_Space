@@ -25,7 +25,7 @@
     </section>
     <section class="card" aria-labelledby="comparison-title">
       <h2 id="comparison-title">Choose an image pair</h2>
-      <p id="pair-guide">Use two full-color JPG or PNG images aligned to the same map footprint, with matching pixel dimensions. Each side can be up to 4,096 pixels. Total upload limit: 16 MiB.</p>
+      <p id="pair-guide">Use two images of the same map footprint, in the same orientation. JPG, PNG, TIFF, WebP, GIF, BMP, AVIF and HEIC are supported. If sizes differ, the earlier image is resized to the later one. Each side can be up to 4,096 pixels. Total upload limit: 16 MiB.</p>
       <form id="satellite-form" aria-describedby="pair-guide">
         <fieldset id="satellite-inputs">
           <legend class="visually-hidden">Satellite image inputs</legend>
@@ -34,8 +34,8 @@
             <div>
               <div class="drop-zone" data-drop-role="before">
                 <label for="before-image">Earlier image</label>
-                <p id="before-file-help">Drop one JPG or PNG here, or choose a file.</p>
-                <input type="file" id="before-image" name="before" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="before-file-help before-file-name">
+                <p id="before-file-help">Drop one image here, or choose a file.</p>
+                <input type="file" id="before-image" name="before" accept="image/*,.heic,.heif,.tif,.tiff,.jp2,.j2k,.tga,.pcx,.ppm,.pgm,.pbm" aria-describedby="before-file-help before-file-name">
                 <p class="muted" id="before-file-name" hidden></p>
               </div>
               <label>Earlier date (optional) <input type="date" name="before_date" aria-describedby="date-guide"></label>
@@ -43,8 +43,8 @@
             <div>
               <div class="drop-zone" data-drop-role="after">
                 <label for="after-image">Later image</label>
-                <p id="after-file-help">Drop one JPG or PNG here, or choose a file.</p>
-                <input type="file" id="after-image" name="after" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="after-file-help after-file-name">
+                <p id="after-file-help">Drop one image here, or choose a file.</p>
+                <input type="file" id="after-image" name="after" accept="image/*,.heic,.heif,.tif,.tiff,.jp2,.j2k,.tga,.pcx,.ppm,.pgm,.pbm" aria-describedby="after-file-help after-file-name">
                 <p class="muted" id="after-file-name" hidden></p>
               </div>
               <label>Later date (optional) <input type="date" name="after_date" aria-describedby="date-guide"></label>
@@ -53,7 +53,7 @@
           <p id="date-guide" class="muted">The dates label your previews. The model uses the images in the order you put them, so reversing the images reverses gains and losses.</p>
           <details class="mask-options">
             <summary>Quality mask (optional)</summary>
-            <p id="mask-guide" class="muted">A mask keeps clouds, shadows, and gaps out of the estimates. If you have one, upload a grayscale PNG with the same dimensions as both images. White keeps usable pixels and black excludes them. You can compare without a mask.</p>
+            <p id="mask-guide" class="muted">A mask keeps clouds, shadows, and gaps out of the estimates. If you have one, upload a grayscale PNG that matches the earlier or later image. White keeps usable pixels and black excludes them.</p>
             <label>Mask PNG <input type="file" name="valid_mask" accept="image/png,.png" aria-describedby="mask-guide"></label>
           </details>
           <button type="submit">Compare images</button>
@@ -78,6 +78,7 @@
         </figure>
       </div>
       <div id="satellite-result" hidden>
+        <p id="satellite-input-note" class="muted"></p>
         <label class="opacity-control">Overlay opacity <input id="overlay-opacity" type="range" min="0" max="100" value="70"></label>
         <h3>Estimated change</h3>
         <ul id="satellite-summary" class="summary"></ul>

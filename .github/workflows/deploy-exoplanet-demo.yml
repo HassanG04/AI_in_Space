@@ -42,10 +42,19 @@ jobs:
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
               python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B - <<'PY'
-          from PIL import Image
+          import os
+          from pathlib import Path
+          from PIL import Image, features
           from AI.app import load_satellite_model
+          from src.nvip_imagery.change_upload import IMAGE_FORMATS
+          assert 'HEIF' in IMAGE_FORMATS and features.check('avif') and features.check('webp')
+          temp = Path(os.environ['RUNNER_TEMP'])
           with Image.open('AI/static/examples/satellite-2018.jpg') as before, Image.open('AI/static/examples/satellite-2019.jpg') as after:
               result = load_satellite_model().predict(before, after)
+              before.resize((605, 680)).save(temp / 'earlier.heic', 'HEIF')
+              after.resize((598, 665)).save(temp / 'later.webp', 'WEBP')
+          with Image.open(temp / 'earlier.heic') as heic:
+              assert heic.format == 'HEIF' and heic.convert('RGB').size == (605, 680)
           assert result['model_id'] == 'paired-land-cover-v1' and result['valid_pixels'] > 0
           assert len(result['description']) == 2 and result['overlay_png'].startswith('data:image/png;base64,')
           PY
@@ -83,7 +92,7 @@ jobs:
           test -n "$host"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --max-time 12 "https://$host/api/health" \
-              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not health.get("satellite_change"))'; then
+              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not (health.get("satellite_change") and health.get("satellite_upload_policy") == "raster-resize-v1"))'; then
               break
             fi
             if [[ "$attempt" -eq 18 ]]; then exit 1; fi
@@ -92,10 +101,10 @@ jobs:
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
           curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/satellite-change" -o /dev/null
           curl --fail --max-time 45 --retry 2 --retry-all-errors \
-            -F 'before=@AI/static/examples/satellite-2018.jpg;type=image/jpeg' \
-            -F 'after=@AI/static/examples/satellite-2019.jpg;type=image/jpeg' \
-            "https://$host/api/v1/images/predict-change" \
-            | python -c 'import json,sys; result=json.load(sys.stdin); assert result["model_id"] == "paired-land-cover-v1"; assert result["overlay_png"].startswith("data:image/png;base64,"); print(result["description"])'
+            -F "before=@$RUNNER_TEMP/earlier.heic;type=image/heic" \
+            -F "after=@$RUNNER_TEMP/later.webp;type=image/webp" \
+            "https://$host/api/v1/images/predict-change?previews=1" \
+            | python -c 'import json,sys; result=json.load(sys.stdin); assert result["model_id"] == "paired-land-cover-v1"; geometry=result["input_geometry"]; assert geometry["earlier_resized"] and geometry["before_dimensions"] == [605,680] and geometry["comparison_dimensions"] == [598,665]; assert result["overlay_png"].startswith("data:image/png;base64,") and len(result["previews"]) == 2; print(geometry)'
       - name: Read startup errors if deployment fails
         if: failure() && steps.azure-login.outcome == 'success'
         run: |
