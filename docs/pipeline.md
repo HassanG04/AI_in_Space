@@ -58,7 +58,7 @@ gold/{image_index,image_embeddings,change_detection,visual_annotations,
 Use **Parquet/Delta** for tables when available; raw imagery and FITS remain as source objects with manifests. Every new dataset must have a data dictionary and record-level provenance key.
 
 **Local path contract (25 October 2026):** the initial shared sample uses
-`data/{AI_Data,Exoplanet_Data,Light_Curve_Data,Imagery_Data,General_Data}/`.
+`data/{AI_Data,Exoplanet_Data,lightcurves,Imagery_Data,General_Data}/`.
 See the [data index](../data/README.md) and [layout decision](adr/001-local-data-layout.md).
 This purpose-based local layout retains the logical Bronze/Silver/Gold distinctions;
 source originals and derived outputs must remain separate within each domain.

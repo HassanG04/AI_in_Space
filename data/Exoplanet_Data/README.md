@@ -15,7 +15,7 @@
   during physics-based imputation. Original catalog snapshots remain intact.
 - `Cleaned/NeoWs/`: Fares Hesham's flattened and cleaned near-Earth object
   table (`NeoWs_Cleaned.csv`, 34 rows × 21 columns), parsed from the nested
-  JSON feed in `catalogs/NeoWs.csv` covering close approaches from
+  JSON feed in `../General_Data/near_earth_objects/NeoWs.csv` covering close approaches from
   `2026-10-01` to `2026-10-07`. Drops the 3 API pagination link rows, expands
   estimated diameters (`min`/`max`/`avg` in meters and kilometers), relative
   velocities (`km/s` and `km/h`), and miss distances (`AU`, `lunar`, `km`),
@@ -23,7 +23,7 @@
   `1998 SL36`) without alteration so downstream deduplication choices remain
   explicit. Original catalog snapshots remain intact.
 - `Cleaned/Donki/`: Fares Hesham's cleaned solar flare event table
-  (`Donki_cleaned.csv`, 10 rows × 19 columns), parsed from `catalogs/DONKI.csv`
+  (`Donki_cleaned.csv`, 10 rows × 19 columns), parsed from `../General_Data/space_weather/DONKI.csv`
   covering GOES-P EXIS flare observations from `2026-10-04` to `2026-10-10`.
   Converts UTC timestamps to compute event durations (`duration_min`) and peak
   rise times (`rise_time_min`), decomposes `classType` into logarithmic flare
@@ -41,10 +41,8 @@
 - `catalogs/Planets.rar`: compressed archive containing the raw NASA Exoplanet
   Archive `Planets.csv` snapshot (6,445 rows × 703 columns) used to build
   `Cleaned/Planets/Planets_Cleaned.csv`.
-- `catalogs/DONKI.csv`: raw NASA DONKI solar flare event catalog snapshot
-  (10 rows × 15 columns) used to build `Cleaned/Donki/Donki_cleaned.csv`.
-- `catalogs/NeoWs.csv`: raw NASA NeoWs near-Earth object feed snapshot
-  (10 rows × 3 columns).
+- [General_Data](../General_Data/README.md) holds the canonical raw DONKI and NeoWs
+  snapshots used by the corresponding cleaning notebooks.
 - `catalogs/objects_of_interest/`: original supplied Kepler/TESS object-of-interest CSVs.
 - `catalogs/confirmed_planets/K2_Planets.csv`: original supplied K2 table.
 
@@ -63,7 +61,7 @@ first to produce `output/exoplanet/Planets_pre_cleaned.csv`, then run
 [Planets](../../notebooks/exoplanet/Planets.ipynb). The
 [DONKI](../../notebooks/exoplanet/Donki.ipynb) and
 [NeoWs](../../notebooks/exoplanet/NeoWs.ipynb) notebooks read their CSVs directly
-from `catalogs/`. The cleaning notebooks write to the corresponding `Cleaned/` folders.
+from the domain folders in `../General_Data/`. The cleaning notebooks write to the corresponding `Cleaned/` folders.
 Use pandas 2.3.3 from the [data requirements](../../requirements/requirements-data.txt)
 to reproduce the supplied tables. With that version, an offline rerun matched all
 three cleaned CSVs within numerical rounding. With pandas 3.1.0, the same planet

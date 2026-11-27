@@ -20,6 +20,7 @@
 **/anti-gravity-handoff*.md
 **/codex-prompt*.md
 **/codex-handoff*.md
+/docs/agent-launch-prompts.md
 
 # Python, editors and generated output
 __pycache__/
@@ -60,7 +61,20 @@ output/
 *.fits.gz
 *.h5
 *.hdf5
-# Reviewed initial light-curve sample and its supporting tables.
+*.parquet
+# Shared light-curve sample and compact pipeline tables, not bulk downloads.
+!/data/lightcurves/legacy_sample/kepler/Kepler_*.parquet
+!/data/lightcurves/legacy_sample/tess/TESS_*.parquet
+!/data/lightcurves/catalogs/*.parquet
+!/data/lightcurves/metadata/*.parquet
+!/data/lightcurves/bronze/download_failures.parquet
+!/data/lightcurves/bronze/download_plan.parquet
+!/data/lightcurves/bronze/lc_manifest.parquet
+!/data/lightcurves/bronze/targets.parquet
+!/data/lightcurves/silver/silver_signals.parquet
+/data/lightcurves/bronze/kepler/
+/data/lightcurves/bronze/tess/
+/data/lightcurves/silver/signals/
 /data/Imagery_Data/local/
 # Retired paths stay ignored in older local checkouts during migration.
 /data/Imagery_Data/raw/
@@ -77,8 +91,3 @@ output/
 *.pth
 *.onnx
 !/models/paired-land-cover-v1/model.pt
-
-
-data/lightcurves/bronze/kepler/
-data/lightcurves/bronze/tess/
-data/lightcurves/silver/signals/
