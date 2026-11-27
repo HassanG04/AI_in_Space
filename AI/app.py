@@ -8,11 +8,14 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.transit import numeric_features, visual_features
+from src.nvip_imagery.change_prediction import ChangePredictor
+from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, read_upload
 
 STATIC = Path(__file__).resolve().parent / "static"
 MANIFEST = json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
@@ -24,6 +27,11 @@ if hashlib.sha256(catalog_bytes).hexdigest()!=MANIFEST["priority_catalog"]["sha2
     raise ValueError("Invalid priority catalog checksum.")
 CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
+CHANGE_SLOT = BoundedSemaphore(1)
+
+
+def load_satellite_model():
+    return ChangePredictor(runtime="onnx")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -43,6 +51,11 @@ class Handler(BaseHTTPRequestHandler):
         static={"/":("index.html","text/html; charset=utf-8"),
                 "/style.css":("style.css","text/css"),
                 "/app.js":("app.js","application/javascript"),
+                "/satellite-change":("satellite.html","text/html; charset=utf-8"),
+                "/satellite.css":("satellite.css","text/css"),
+                "/satellite.js":("satellite.js","application/javascript"),
+                "/examples/satellite-2018.jpg":("examples/satellite-2018.jpg","image/jpeg"),
+                "/examples/satellite-2019.jpg":("examples/satellite-2019.jpg","image/jpeg"),
                 "/examples/planet.png":("examples/planet.png","image/png"),
                 "/examples/not_planet.png":("examples/not_planet.png","image/png"),
                 "/examples/negative_correct.png":("examples/negative_correct.png","image/png")}
@@ -50,7 +63,8 @@ class Handler(BaseHTTPRequestHandler):
             rel,mime=static[url.path]
             return self.respond(200,(STATIC/rel).read_bytes(),mime)
         if url.path=="/api/health":
-            return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS)})
+            return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
+                                     "satellite_change":self.server.change_predictor is not None})
         if url.path=="/api/metrics":
             return self.respond(200,MANIFEST)
         if url.path=="/api/catalog":
@@ -64,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(404,{"error":"Unknown endpoint."})
 
     def do_POST(self):
+        if self.path == ROUTE:
+            return self.predict_satellite_change()
         if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
@@ -92,9 +108,42 @@ class Handler(BaseHTTPRequestHandler):
                 OSError, Image.DecompressionBombError) as error:
             self.respond(400,{"error":"Invalid input: "+str(error)[:220]})
 
+    def predict_satellite_change(self):
+        predictor = self.server.change_predictor
+        if predictor is None:
+            return self.respond(503, {"error": "Satellite comparison is unavailable."})
+        if not CHANGE_SLOT.acquire(blocking=False):
+            return self.respond(429, {"error": "One comparison is already running. Try again shortly."})
+        prior_timeout = self.connection.gettimeout()
+        try:
+            self.connection.settimeout(30)
+            images = read_upload(self.headers, self.rfile)
+            result = predictor.predict(**images)
+        except ChangeUploadError as error:
+            return self.respond(error.status, {"error": str(error)})
+        except TimeoutError:
+            return self.respond(408, {"error": "The upload timed out. Try a smaller image pair."})
+        except (ValueError, OSError, Image.DecompressionBombError) as error:
+            return self.respond(400, {"error": str(error)[:220]})
+        except Exception as error:
+            self.log_error("Satellite inference failed: %s", type(error).__name__)
+            return self.respond(500, {"error": "Satellite inference failed."})
+        else:
+            return self.respond(200, result)
+        finally:
+            CHANGE_SLOT.release()
+            self.connection.settimeout(prior_timeout)
+
+
+class DemoServer(ThreadingHTTPServer):
+    def __init__(self, address, change_predictor=None):
+        self.change_predictor = change_predictor
+        super().__init__(address, Handler)
+
 
 if __name__=="__main__":
     port=int(os.environ.get("PORT","8000"))
-    with ThreadingHTTPServer(("0.0.0.0",port),Handler) as server:
+    predictor = load_satellite_model() if os.environ.get("NVIP_ENABLE_SATELLITE_CHANGE") == "1" else None
+    with DemoServer(("0.0.0.0", port), predictor) as server:
         print(f"NVIP demo listening on port {port}",flush=True)
         server.serve_forever()

@@ -58,6 +58,7 @@ output/
 !/models/paired-land-cover-v1/README.md
 !/models/paired-land-cover-v1/manifest.json
 !/models/paired-land-cover-v1/LICENSE-torchvision.txt
+!/models/paired-land-cover-v1/onnx-manifest.json
 /mlruns/
 *.fits
 *.fits.gz
@@ -93,3 +94,4 @@ output/
 *.pth
 *.onnx
 !/models/paired-land-cover-v1/model.pt
+!/models/paired-land-cover-v1/model.onnx
