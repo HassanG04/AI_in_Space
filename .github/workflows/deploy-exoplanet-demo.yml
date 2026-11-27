@@ -21,21 +21,26 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
       - name: Prepare demo-only package
         run: |
           set -euo pipefail
           test -n "$AZURE_RESOURCE_GROUP" && test -n "$AZURE_EXOPLANET_APP"
-          cp AI/runtime-requirements.txt requirements-demo.txt
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile, ZIP_DEFLATED
-          with ZipFile("demo.zip", "w", ZIP_DEFLATED) as package:
-              for path in Path("AI").rglob("*"):
-                  if path.is_file() and "__pycache__" not in path.parts:
-                      package.write(path, path.as_posix())
-              package.write("requirements-demo.txt", "requirements.txt")
-          PY
+          package_dir="$RUNNER_TEMP/exoplanet-package"
+          mkdir "$package_dir"
+          git archive HEAD AI | tar -x -C "$package_dir"
+          python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
+            --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
+          (
+            cd "$package_dir"
+            PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
+              python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'
+            zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI .python_packages
+          )
       - name: Sign in with GitHub OIDC
+        id: azure-login
         uses: azure/login@7ddb5af1ef8758cf1353cf3b42f940aee27ba21c # v3.0.2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -45,12 +50,22 @@ jobs:
       - name: Configure and deploy the approved web app
         run: |
           set -euo pipefail
-          az webapp config appsettings set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true
-          az webapp config set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --startup-file "python -m AI.app"
-          az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --src-path demo.zip --type zip
+          app=(--resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP")
+          az webapp config appsettings set "${app[@]}" --settings \
+            SCM_DO_BUILD_DURING_DEPLOYMENT=false PYTHONPATH=/home/site/wwwroot/.python_packages OPENBLAS_NUM_THREADS=1
+          az webapp deploy "${app[@]}" --src-path demo.zip --type zip \
+            --async false --track-status false --restart false --clean true --timeout 180000
+          az webapp config set "${app[@]}" --startup-file 'cd /home/site/wwwroot && exec python -m AI.app'
+          az webapp start "${app[@]}"
       - name: Verify live backend
         run: |
           set -euo pipefail
           host=$(az webapp show --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --query defaultHostName --output tsv)
-          curl --fail --retry 12 --retry-delay 10 --retry-all-errors "https://$host/api/health"
-          curl --fail --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
+          test -n "$host"
+          curl --fail --max-time 20 --retry 18 --retry-delay 10 --retry-all-errors "https://$host/api/health"
+          curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
+      - name: Read startup errors if deployment fails
+        if: failure() && steps.azure-login.outcome == 'success'
+        run: |
+          az webapp log startup show --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_EXOPLANET_APP" --output tsv | tail -n 35
