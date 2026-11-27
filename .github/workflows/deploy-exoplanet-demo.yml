@@ -1,5 +1,16 @@
-name: Deploy exoplanet demo
+name: Deploy NVIP demo to Azure
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'AI/**'
+      - 'src/nvip_imagery/__init__.py'
+      - 'src/nvip_imagery/change_prediction.py'
+      - 'src/nvip_imagery/change_upload.py'
+      - 'src/nvip_imagery/data_paths.py'
+      - 'src/nvip_imagery/yolo_pairs.py'
+      - 'models/paired-land-cover-v1/**'
+      - '.github/workflows/deploy-exoplanet-demo.yml'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -35,6 +46,7 @@ jobs:
             src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
             models/paired-land-cover-v1/{model.onnx,manifest.json,onnx-manifest.json,README.md,LICENSE-torchvision.txt} \
             | tar -x -C "$package_dir"
+          printf '%s\n' "$GITHUB_SHA" > "$package_dir/AI/deployment-commit.txt"
           python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
             --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
           (
@@ -92,7 +104,7 @@ jobs:
           test -n "$host"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --max-time 12 "https://$host/api/health" \
-              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not (health.get("satellite_change") and health.get("satellite_upload_policy") == "raster-resize-v1"))'; then
+              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not (health.get("satellite_change") and health.get("deployment_commit") == sys.argv[1]))' "$GITHUB_SHA"; then
               break
             fi
             if [[ "$attempt" -eq 18 ]]; then exit 1; fi
