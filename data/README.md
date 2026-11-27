@@ -8,7 +8,7 @@ and generated viewer pages stay in ignored `output/`.
 |---|---|---|
 | [AI_Data](AI_Data/README.md) | 23 original NASA/W3C references, 711 knowledge records, student material and simulator assumptions | Shahd, F9–F13 |
 | [Exoplanet_Data](Exoplanet_Data/README.md) | Catalog CSV snapshots, supplied archive and historical profiling outputs | Fares Ahmed and Fares Hesham, F1/F2/F6/F8 |
-| [Light_Curve_Data](Light_Curve_Data/README.md) | 200 extracted Kepler and six TESS time series, catalogs, signal labels and Kepler coverage manifest | Zeina, F7 |
+| [lightcurves](lightcurves/README.md) | Bronze targets, download records, Silver signal metadata and 206 shared historical light curves | Zeina, F7 |
 | [Imagery_Data](Imagery_Data/README.md) | Original browse sample plus reproducible Landsat-SCD, calibrated Delta and DynamicEarthNet catalogues; bulk imagery stays local | Hassan, F3–F5 |
 | [General_Data](General_Data/README.md) | Supplied space-weather and near-Earth-object CSVs | Fares Hesham, F1/F2 |
 | [references](references) | Original supplied data-links document | All owners |
@@ -43,9 +43,9 @@ run context. Use this index for current paths.
 Bronze/Silver/Gold describe data-product roles, not completed-model certifications.
 Imagery uses `bronze/raw/`, `silver/processed/` and `gold/catalogs/`, with experimental
 model outputs in ignored `output/`; see the [imagery layer review](../docs/research/hassan-gebril/imagery-data-readiness-2026-11-20.md).
-Zeina's separate `data/lightcurves/bronze/` currently publishes a snapshot note;
-its referenced `targets.parquet` is not tracked. The newly named silver/gold
-notebooks are empty and do not establish completed light-curve preparation.
+Zeina's `data/lightcurves/` contains Bronze and Silver tables and the processing
+notebooks are under `notebooks/lightcurves/`. Bulk time series from the latest
+run require separate transfer. The historical shared sample is in `legacy_sample/`.
 
 1. Review source terms, units, identifiers, quality flags and missing metadata.
    See the [branch collection audit](../docs/research/team-data-audit-2026-10-25.md).
