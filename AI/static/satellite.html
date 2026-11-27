@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NVIP | Satellite Change</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/satellite.css">
+  <script defer src="/satellite.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="orbit" aria-hidden="true">✦</span><span>NVIP <small>EARTH OBSERVATION</small></span></div>
+    <a href="/">Exoplanet Lab</a>
+  </header>
+  <main>
+    <section class="intro satellite-intro">
+      <div>
+        <h1>Satellite change</h1>
+        <p>Compare the same area on two dates to see where vegetation and water may have changed.</p>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">Choose an image pair</h2>
+      <p id="pair-guide">Use two aligned RGB JPEG or PNG images with the same dimensions and map coverage. Each side can be up to 4,096 pixels. The full upload, including the optional mask, must fit within 16 MiB.</p>
+      <form id="satellite-form" aria-describedby="pair-guide">
+        <fieldset id="satellite-inputs">
+          <legend class="visually-hidden">Satellite image inputs</legend>
+          <button type="button" id="satellite-example" class="secondary">Try the April 2018–2019 example</button>
+          <div class="fields">
+            <div>
+              <label>Earlier image <input type="file" name="before" accept="image/jpeg,image/png"></label>
+              <label>Earlier date (optional) <input type="date" name="before_date"></label>
+            </div>
+            <div>
+              <label>Later image <input type="file" name="after" accept="image/jpeg,image/png"></label>
+              <label>Later date (optional) <input type="date" name="after_date"></label>
+            </div>
+          </div>
+          <label>Quality mask (optional)<input type="file" name="valid_mask" accept="image/png" aria-describedby="mask-guide"></label>
+          <p id="mask-guide" class="muted">Use a matching grayscale PNG. White marks pixels usable on both dates. Black excludes clouds, shadows, and gaps.</p>
+          <button type="submit">Compare images</button>
+        </fieldset>
+      </form>
+      <p id="satellite-status" role="status" aria-live="polite">Choose two images or try the sample pair.</p>
+      <p id="sample-credit" class="muted" hidden>
+        April 1, 2018 and April 1, 2019. DynamicEarthNet imagery by Toker et al., compressed by Vincent et al.
+        <a href="https://mediatum.ub.tum.de/1650201">Dataset</a> · <a href="https://github.com/ElliotVincent/SitsSCD">Compressed source</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+      </p>
+    </section>
+    <section class="card comparison" aria-labelledby="preview-title">
+      <h2 id="preview-title">Compare the two dates</h2>
+      <div class="satellite-pair">
+        <figure>
+          <figcaption id="before-caption">Earlier image</figcaption>
+          <div class="satellite-frame"><img id="before-preview" alt="Earlier satellite image" hidden><span id="before-empty">Choose an earlier image</span></div>
+        </figure>
+        <figure>
+          <figcaption id="after-caption">Later image</figcaption>
+          <div class="satellite-frame"><img id="after-preview" alt="Later satellite image" hidden><img id="satellite-overlay" alt="Estimated vegetation and water changes" hidden><span id="after-empty">Choose a later image</span></div>
+        </figure>
+      </div>
+      <div id="satellite-result" hidden>
+        <label class="opacity-control">Overlay opacity <input id="overlay-opacity" type="range" min="0" max="100" value="70"></label>
+        <h3>Estimated change</h3>
+        <ul id="satellite-summary" class="summary"></ul>
+        <ul id="satellite-legend" class="legend" aria-label="Change overlay legend"></ul>
+        <p id="satellite-coverage" class="muted"></p>
+      </div>
+    </section>
+    <section class="note" aria-labelledby="limitations-title">
+      <h2 id="limitations-title">How to interpret the overlay</h2>
+      <p>Use these estimates to guide inspection. The model correctly identified the net direction of vegetation change on 60 of 120 held-out pairs and water change on 76 of 120. Its mean overlap with labeled change areas was 13.8% IoU. Clouds, seasons, and misalignment can resemble change.</p>
+      <p><a href="https://github.com/HassanG04/AI_in_Space/blob/main/docs/research/hassan-gebril/paired-model-comparison.md">Read the benchmark and limitations</a></p>
+    </section>
+  </main>
+  <footer>NVIP research prototype</footer>
+</body>
+</html>

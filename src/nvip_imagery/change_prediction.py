@@ -13,6 +13,16 @@ DEFAULT_RELEASE = Path(__file__).resolve().parents[2] / "models/paired-land-cove
 KEYS = tuple(name.lower().replace(" ", "_") for name in NAMES)
 
 
+def onnx_session(weights):
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+    return ort.InferenceSession(str(weights), sess_options=options, providers=["CPUExecutionProvider"])
+
+
 def png_uri(image):
     target = BytesIO()
     image.save(target, format="PNG")
@@ -31,22 +41,42 @@ def draw_overlay(bits, valid):
 
 
 class ChangePredictor:
-    def __init__(self, release=DEFAULT_RELEASE):
-        import torch
-
+    def __init__(self, release=DEFAULT_RELEASE, *, runtime="torch"):
         release = Path(release)
         self.manifest = json.loads((release / "manifest.json").read_text(encoding="utf-8"))
-        weights = release / "model.pt"
-        if digest(weights) != self.manifest["sha256"]:
-            raise ValueError("Change model checksum mismatch")
-        self.model = torch.jit.load(str(weights), map_location="cpu").eval()
         self.size = self.manifest["input_size"]
         self.grid = self.manifest["output_size"]
+        if runtime == "onnx":
+            export = json.loads((release / "onnx-manifest.json").read_text(encoding="utf-8"))
+            weights = release / "model.onnx"
+            if export["source_sha256"] != self.manifest["sha256"] or digest(weights) != export["sha256"]:
+                raise ValueError("ONNX change model checksum or source mismatch")
+            self.model = onnx_session(weights)
+            self.artifact_sha256 = export["sha256"]
+            self._forward = self._forward_onnx
+        elif runtime == "torch":
+            import torch
+
+            weights = release / "model.pt"
+            if digest(weights) != self.manifest["sha256"]:
+                raise ValueError("Change model checksum mismatch")
+            self.model = torch.jit.load(str(weights), map_location="cpu").eval()
+            self.artifact_sha256 = self.manifest["sha256"]
+            self._forward = self._forward_torch
+        else:
+            raise ValueError("Unknown change model runtime")
+
+    def _forward_torch(self, inputs):
+        import torch
+
+        with torch.inference_mode():
+            return self.model(torch.from_numpy(inputs)).numpy().copy()
+
+    def _forward_onnx(self, inputs):
+        return self.model.run(["bits"], {"images": inputs})[0]
 
     def predict(self, before, after, valid_mask=None):
         """Compare aligned PIL RGB observations. Optional binary L mask uses 255 for jointly usable data."""
-        import torch
-
         if max(*before.size, *after.size) > 4096:
             raise ValueError("Each source side must be at most 4096 pixels")
         inputs, support, box = paired_grid(before, after, self.size)
@@ -64,8 +94,7 @@ class ChangePredictor:
         count = int(valid.sum())
         if not count:
             raise ValueError("No jointly valid pixels in these images")
-        with torch.inference_mode():
-            bits = self.model(torch.from_numpy(inputs)).numpy().copy()
+        bits = self._forward(inputs)
         changes = {}
         for i, key in enumerate(KEYS):
             pixels = int((((bits & (1 << i)) != 0) & valid).sum())
@@ -85,7 +114,8 @@ class ChangePredictor:
         crop = tuple(v * self.grid / self.size for v in box)
         overlay = overlay.resize(before.size, Image.Resampling.NEAREST, box=crop)
         bits[~valid] = 255
-        return dict(model_id=self.manifest["model_id"], model_sha256=self.manifest["sha256"], benchmark=self.manifest["benchmark"],
+        return dict(model_id=self.manifest["model_id"], model_sha256=self.manifest["sha256"],
+                    runtime_artifact_sha256=self.artifact_sha256, benchmark=self.manifest["benchmark"],
                     source_dimensions=list(before.size), grid_size=self.grid, valid_pixels=count,
                     quality_mask_applied=valid_mask is not None, changes=changes, net=net,
                     description=descriptions, mask_png=png_uri(Image.fromarray(bits)), overlay_png=png_uri(overlay))
