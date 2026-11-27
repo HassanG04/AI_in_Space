@@ -49,7 +49,7 @@ Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1
 | POST /api/priority | mission, planet_radius (Earth radii), insolation (Earth flux), depth_ppm, magnitude | score, priority, evidence coverage, components |
 | GET /api/catalog | optional q, mission, priority | up to 40 matched entries |
 
-The deployment workflow runs manually on main. It requires the documented Azure connection and an approved pre-existing App Service, the `AZURE_EXOPLANET_APP` GitHub Actions variable, and scoped deployment permissions to the app. The free F1 plan is suitable for demonstration traffic; Azure availability and deployment must be verified once the service is provisioned.
+The [deployment workflow](../.github/workflows/deploy-exoplanet-demo.yml) runs when a change to the packaged app, satellite model, or deployment workflow reaches `main`. It can also be run manually from `main`. It uses the documented Azure connection, an existing App Service and the `AZURE_EXOPLANET_APP` GitHub Actions variable. The workflow verifies the deployed Git commit through `/api/health` and tests both model families on the live site.
 
 ## Satellite change demo
 
