@@ -54,7 +54,6 @@ NVIP/
 ├── Shahd.md                  # Features 9, 10, 11, 12, 13
 ├── Zeina.md                  # Feature 7
 ├── docs/
-│   ├── agent-launch-prompts.md
 │   ├── templates/source-investigation.md
 │   └── references/          # Provided project proposal and features
 ├── research/                 # Each member stores verified source findings

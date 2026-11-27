@@ -93,9 +93,8 @@ and provenance were not validated. Their existing tracked state is preserved.
   force push or deletion. See [limitations](../github.md).
 - Reconstructed [Hassan plan](../research/hassan-gebril/Hassan.md), original references with hashes,
   source template, owner research directories, five [issue drafts](../issues/README.md),
-  and the expected `docs/agent-launch-prompts.md` copy. Root launch prompts remain
-  for compatibility. The stale `Hassan` branch/H1–H6 references in
-  the former `anti-gravity.md` were corrected to `hassan-gebril` / `Hassan.md`.
+  and the original launch prompt documentation, now retired from the working
+  tree. Historical versions remain available in Git.
 - Root README and GitHub guidance now identify the existing repository and avoid
   reinitializing its history. No shared science/API field was changed.
 
