@@ -18,8 +18,8 @@ NOTEBOOKS = (
     "notebooks/exoplanet/NeoWs.ipynb",
     "notebooks/exoplanet/Understanding_Data.ipynb",
     "notebooks/exoplanet/Planets.ipynb",
-    "notebooks/lightExtract.ipynb",
     "notebooks/lightcurves/lightcurvers_bronze.ipynb",
+    "notebooks/lightcurves/lightcurves_silver.ipynb",
 )
 
 

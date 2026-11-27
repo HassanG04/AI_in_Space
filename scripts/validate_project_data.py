@@ -28,10 +28,10 @@ def validate(root=ROOT):
         if len(raw) != item['bytes'] or hashlib.sha256(raw).hexdigest() != item['sha256']:
             failures.append('Snapshot bytes changed: ' + item['path'])
 
-    lc = root / 'data/Light_Curve_Data'
+    lc = root / 'data/lightcurves'
     manifest = pd.read_parquet(lc / 'metadata/lightcurves_raw_manifest.parquet')
     signals = pd.read_parquet(lc / 'metadata/koi_signals.parquet')
-    curve_paths = sorted((lc / 'kepler').glob('Kepler_*.parquet'))
+    curve_paths = sorted((lc / 'legacy_sample/kepler').glob('Kepler_*.parquet'))
     ids = set()
     total_points = 0
     required = {'time', 'flux', 'flux_err', 'quality', 'quarter'}
@@ -70,6 +70,21 @@ def validate(root=ROOT):
     labels = pd.read_parquet(lc / 'metadata/labels.parquet')
     if not set(labels.label.dropna().unique()).issubset({0, 1}):
         failures.append('Unexpected label values')
+
+    targets = pd.read_parquet(lc / 'bronze/targets.parquet')
+    plan = pd.read_parquet(lc / 'bronze/download_plan.parquet')
+    new_manifest = pd.read_parquet(lc / 'bronze/lc_manifest.parquet')
+    silver = pd.read_parquet(lc / 'silver/silver_signals.parquet')
+    star_key = ['mission', 'star_id']
+    if targets.signal_id.duplicated().any() or silver.signal_id.duplicated().any():
+        failures.append('Duplicate signal IDs in Bronze or Silver')
+    if plan.duplicated(star_key).any() or new_manifest.duplicated(star_key).any():
+        failures.append('Duplicate mission/star keys in the plan or manifest')
+    if not set(silver.signal_id).issubset(set(targets.signal_id)):
+        failures.append('Silver signal missing from Bronze targets')
+    joined = plan.merge(new_manifest, on=star_key, how='inner')
+    print(f'Latest light-curve tables: {len(targets)} targets, {len(plan)} planned stars, '
+          f'{int(joined.read_ok.sum())} reported successful planned downloads, {len(silver)} Silver signals')
 
     catalogs = root / 'data/Exoplanet_Data/catalogs'
     for name, key in [('Kepler.csv', 'kepoi_name'), ('Tess.csv', 'toi')]:

@@ -20,6 +20,7 @@
 **/anti-gravity-handoff*.md
 **/codex-prompt*.md
 **/codex-handoff*.md
+/docs/agent-launch-prompts.md
 
 # Python, editors and generated output
 __pycache__/
@@ -61,15 +62,19 @@ output/
 *.h5
 *.hdf5
 *.parquet
-# Reviewed initial light-curve sample and its supporting tables.
-!/data/Light_Curve_Data/kepler/Kepler_*.parquet
-!/data/Light_Curve_Data/metadata/lightcurves_raw_manifest.parquet
-!/data/Light_Curve_Data/metadata/koi_signals.parquet
-!/data/Light_Curve_Data/metadata/labels.parquet
-!/data/Light_Curve_Data/catalogs/koi.parquet
-!/data/Light_Curve_Data/catalogs/tce.parquet
-!/data/Light_Curve_Data/catalogs/toi.parquet
-!/data/Light_Curve_Data/tess/TESS_*.parquet
+# Shared light-curve sample and compact pipeline tables, not bulk downloads.
+!/data/lightcurves/legacy_sample/kepler/Kepler_*.parquet
+!/data/lightcurves/legacy_sample/tess/TESS_*.parquet
+!/data/lightcurves/catalogs/*.parquet
+!/data/lightcurves/metadata/*.parquet
+!/data/lightcurves/bronze/download_failures.parquet
+!/data/lightcurves/bronze/download_plan.parquet
+!/data/lightcurves/bronze/lc_manifest.parquet
+!/data/lightcurves/bronze/targets.parquet
+!/data/lightcurves/silver/silver_signals.parquet
+/data/lightcurves/bronze/kepler/
+/data/lightcurves/bronze/tess/
+/data/lightcurves/silver/signals/
 /data/Imagery_Data/local/
 # Retired paths stay ignored in older local checkouts during migration.
 /data/Imagery_Data/raw/
@@ -79,7 +84,6 @@ output/
 /data/Imagery_Data/bronze/raw/terra-cd-sample/
 /data/Imagery_Data/bronze/raw/dynamic-earthnet/
 /data/Exoplanet_Data/processed/
-/data/Light_Curve_Data/processed/
 /data/Imagery_Data/silver/processed/*
 !/data/Imagery_Data/silver/processed/README.md
 /data/General_Data/processed/
@@ -87,4 +91,3 @@ output/
 *.pth
 *.onnx
 !/models/paired-land-cover-v1/model.pt
-
