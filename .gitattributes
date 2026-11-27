@@ -16,6 +16,7 @@
 *.parquet binary
 *.png binary
 /models/paired-land-cover-v1/model.pt binary
+/AI/models/*.json -text
 *.rar binary
 
 # Catalogue hashes include original line endings; accept CRLF without rewriting bytes.
