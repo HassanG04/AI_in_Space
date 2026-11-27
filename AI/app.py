@@ -18,6 +18,8 @@ from src.nvip_imagery.change_prediction import ChangePredictor
 from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
 
 STATIC = Path(__file__).resolve().parent / "static"
+DEPLOYMENT_MARKER = STATIC.parent / "deployment-commit.txt"
+DEPLOYMENT_COMMIT = DEPLOYMENT_MARKER.read_text(encoding="ascii").strip() if DEPLOYMENT_MARKER.is_file() else None
 MANIFEST = json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
 if hashlib.sha256((ROOT/"priority_policy.json").read_bytes()).hexdigest()!=MANIFEST["priority_policy_sha256"]:
     raise ValueError("Invalid priority policy checksum.")
@@ -71,6 +73,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200,(STATIC/rel).read_bytes(),mime)
         if url.path=="/api/health":
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
+                                     "deployment_commit":DEPLOYMENT_COMMIT,
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
