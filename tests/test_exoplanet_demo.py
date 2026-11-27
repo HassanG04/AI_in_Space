@@ -1,4 +1,3 @@
-import base64
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +16,8 @@ from AI.transit import numeric_features, visual_features
 class ExoplanetDemoTests(unittest.TestCase):
     def test_models_and_manifest(self):
         manifest = json.loads((ROOT / "AI/models/manifest.json").read_text())
+        self.assertEqual(hashlib.sha256((ROOT/"AI/models/priority_policy.json").read_bytes()).hexdigest(),
+                         manifest["priority_policy_sha256"])
         for name in ("tabular", "visual"):
             path = ROOT / f"AI/models/{name}.json"
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), manifest["models"][name]["sha256"])

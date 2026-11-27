@@ -16,6 +16,8 @@ from AI.transit import numeric_features, visual_features
 
 STATIC = Path(__file__).resolve().parent / "static"
 MANIFEST = json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
+if hashlib.sha256((ROOT/"priority_policy.json").read_bytes()).hexdigest()!=MANIFEST["priority_policy_sha256"]:
+    raise ValueError("Invalid priority policy checksum.")
 MODELS = {name:Classifier(name) for name in ("tabular","visual")}
 catalog_bytes=(ROOT/"priority_catalog.json").read_bytes()
 if hashlib.sha256(catalog_bytes).hexdigest()!=MANIFEST["priority_catalog"]["sha256"]:
