@@ -54,11 +54,12 @@ The deployment workflow runs manually on main. It requires the documented Azure 
 ## Satellite change demo
 
 The same site serves `/satellite-change` and `POST /api/v1/images/predict-change`.
-The page accepts two aligned, full-color JPEG or PNG images by drag and drop or
-the file chooser. Common color PNGs with transparency or a palette are decoded
-to RGB. The page displays optional date labels, an adjustable change overlay,
-and estimated net vegetation and water
-changes. An optional binary grayscale PNG excludes clouds, shadows and other
+The page accepts aligned raster imagery by drag and drop or the file chooser,
+including JPEG, PNG, TIFF, WebP, GIF, BMP, AVIF and HEIC. The earlier image is
+resized onto the later image's pixel grid if their sizes differ. The user is
+responsible for matching the map footprint and alignment. The page displays
+optional date labels, an adjustable change overlay, and estimated net vegetation
+and water changes. An optional binary grayscale PNG excludes clouds, shadows and other
 invalid pixels. The April 2018–2019 DynamicEarthNet validation example has no
 cloud mask. The [model release](../models/paired-land-cover-v1/README.md) documents
 the multipart request, benchmark, limitations and attribution.
