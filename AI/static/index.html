@@ -1,8 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NVIP | Exoplanet Lab</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><header><div class="brand"><span class="orbit">✦</span><span>NVIP <small>EXOPLANET LAB</small></span></div><div class="live" id="health">Connecting</div></header>
+<body>
+<header class="site-header">
+  <div class="brand"><span class="orbit" aria-hidden="true">✦</span><span>NVIP <small>EXOPLANET LAB</small></span></div>
+  <nav class="site-nav" aria-label="NVIP demos">
+    <a href="/" aria-current="page">Exoplanet Lab</a>
+    <a href="/satellite-change">Satellite Change</a>
+  </nav>
+  <div class="live" id="health">Connecting</div>
+</header>
 <main><section class="intro"><div><p class="eyebrow">KEPLER + TESS</p><h1>Look closer at<br>the worlds beyond.</h1><p>Investigate a transit signature, inspect its shape, and decide which candidates merit a closer look.</p></div><div class="intro-data"><span>Held-out transit accuracy</span><strong id="tab-accuracy">—</strong><span>Visual model accuracy</span><strong id="vision-accuracy">—</strong><small>Catalog dispositions are the reference labels.</small></div></section>
-<nav aria-label="Tools"><a href="#tabular">01 / Transit features</a><a href="#visual">02 / Transit image</a><a href="#priority">03 / Research priority</a><a href="#catalog">04 / Catalog</a><a href="/satellite-change">Satellite change</a></nav>
+<nav aria-label="Tools"><a href="#tabular">01 / Transit features</a><a href="#visual">02 / Transit image</a><a href="#priority">03 / Research priority</a><a href="#catalog">04 / Catalog</a></nav>
 <div class="grid">
 <section id="tabular" class="card"><h2>Transit features</h2><p>Enter observed transit properties to classify the event.</p>
 <form id="tab-form"><label>Mission<select name="mission"><option>Kepler</option><option>TESS</option></select></label>
