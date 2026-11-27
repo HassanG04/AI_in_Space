@@ -15,6 +15,9 @@ files from Zeina for complete reproduction. The metadata alone cannot be used
 as the full classification time-series input. The team can run
 the [Bronze notebook](../../notebooks/lightcurves/lightcurvers_bronze.ipynb)
 and [Silver notebook](../../notebooks/lightcurves/lightcurves_silver.ipynb).
+The Bronze notebook retains its processing cells. Generated inline plots were
+removed from the current file to reduce checkout size and can be regenerated
+when the light curves are available.
 
 ## Shared historical sample
 
