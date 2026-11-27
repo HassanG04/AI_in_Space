@@ -115,7 +115,6 @@ responses to check existing-head preservation, repeat apply, wrong/multiple
 remotes, unsafe config, missing main, extra heads, dirty worktrees, remote changes
 and server refusal. Link tests cover missing/encoded/outside-root paths.
 
-Validation results are recorded in the [handoff](../research/hassan-gebril/handoff-repo-01.md).
 Documentation validation does not inspect external availability, heading anchors,
 all possible Markdown syntax, scientific correctness or GitHub settings. Apply
 is tested with synthetic responses only; no real remote push has been performed.
