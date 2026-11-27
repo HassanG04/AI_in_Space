@@ -30,14 +30,26 @@ jobs:
           test -n "$AZURE_RESOURCE_GROUP" && test -n "$AZURE_EXOPLANET_APP"
           package_dir="$RUNNER_TEMP/exoplanet-package"
           mkdir "$package_dir"
-          git archive HEAD AI | tar -x -C "$package_dir"
+          git archive HEAD AI \
+            src/nvip_imagery/__init__.py src/nvip_imagery/change_prediction.py \
+            src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
+            models/paired-land-cover-v1/{model.onnx,manifest.json,onnx-manifest.json,README.md,LICENSE-torchvision.txt} \
+            | tar -x -C "$package_dir"
           python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
             --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
           (
             cd "$package_dir"
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
               python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'
-            zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI .python_packages
+            PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B - <<'PY'
+          from PIL import Image
+          from AI.app import load_satellite_model
+          with Image.open('AI/static/examples/satellite-2018.jpg') as before, Image.open('AI/static/examples/satellite-2019.jpg') as after:
+              result = load_satellite_model().predict(before, after)
+          assert result['model_id'] == 'paired-land-cover-v1' and result['valid_pixels'] > 0
+          assert len(result['description']) == 2 and result['overlay_png'].startswith('data:image/png;base64,')
+          PY
+            zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI src models .python_packages
           )
       - name: Sign in with GitHub OIDC
         id: azure-login
@@ -52,18 +64,33 @@ jobs:
           set -euo pipefail
           app=(--resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP")
           az webapp config appsettings set "${app[@]}" --settings \
-            SCM_DO_BUILD_DURING_DEPLOYMENT=false PYTHONPATH=/home/site/wwwroot/.python_packages OPENBLAS_NUM_THREADS=1
+            SCM_DO_BUILD_DURING_DEPLOYMENT=false PYTHONPATH=/home/site/wwwroot/.python_packages \
+            OPENBLAS_NUM_THREADS=1 NVIP_ENABLE_SATELLITE_CHANGE=1
           az webapp deploy "${app[@]}" --src-path demo.zip --type zip \
             --async false --track-status false --restart false --clean true --timeout 180000
           az webapp config set "${app[@]}" --startup-file 'cd /home/site/wwwroot && exec python -m AI.app'
           az webapp start "${app[@]}"
+          az webapp restart "${app[@]}"
       - name: Verify live backend
         run: |
           set -euo pipefail
           host=$(az webapp show --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --query defaultHostName --output tsv)
           test -n "$host"
-          curl --fail --max-time 20 --retry 18 --retry-delay 10 --retry-all-errors "https://$host/api/health"
+          for attempt in {1..18}; do
+            if curl --fail --silent --show-error --max-time 12 "https://$host/api/health" \
+              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not health.get("satellite_change"))'; then
+              break
+            fi
+            if [[ "$attempt" -eq 18 ]]; then exit 1; fi
+            sleep 10
+          done
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
+          curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/satellite-change" -o /dev/null
+          curl --fail --max-time 45 --retry 2 --retry-all-errors \
+            -F 'before=@AI/static/examples/satellite-2018.jpg;type=image/jpeg' \
+            -F 'after=@AI/static/examples/satellite-2019.jpg;type=image/jpeg' \
+            "https://$host/api/v1/images/predict-change" \
+            | python -c 'import json,sys; result=json.load(sys.stdin); assert result["model_id"] == "paired-land-cover-v1"; assert result["overlay_png"].startswith("data:image/png;base64,"); print(result["description"])'
       - name: Read startup errors if deployment fails
         if: failure() && steps.azure-login.outcome == 'success'
         run: |
