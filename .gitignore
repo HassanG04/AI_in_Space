@@ -21,6 +21,7 @@
 **/codex-prompt*.md
 **/codex-handoff*.md
 /docs/agent-launch-prompts.md
+/docs/research/hassan-gebril/handoff-repo-*.md
 
 # Python, editors and generated output
 __pycache__/
@@ -40,6 +41,7 @@ dist/
 build/
 tmp/
 output/
+/demo.zip
 
 # Local science assets: commit manifests and retrieval instructions instead.
 /data/downloads/
