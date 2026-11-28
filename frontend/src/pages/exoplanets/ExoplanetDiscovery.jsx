@@ -50,7 +50,7 @@ export default function ExoplanetDiscovery() {
         <TransitSchematic />
       </section>
       <section className="exo-block">
-        <SectionHeading title="Visit the laboratories" description="The laboratory pages preview tools currently in development." />
+        <SectionHeading title="Visit the laboratories" description="Explore supplied photometry in Light Curve Lab or preview the AI Analysis Lab in development." />
         <div className="actions">
           <Button to="/exoplanets/light-curves" variant="secondary">Visit Light Curve Lab</Button>
           <Button to="/exoplanets/ai-lab" variant="secondary">Visit AI Analysis Lab</Button>

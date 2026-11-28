@@ -73,3 +73,5 @@ The catalog uses GET /api/catalog with the optional q, mission, and priority par
 Candidate links use /exoplanets/catalog/:id?mission=Kepler or mission=TESS. The Observatory searches the same API and requires an exact identifier and mission match. Links without a mission search both supported missions and can remain ambiguous or unresolved. A bounded search cannot prove a record is absent.
 
 Links from a resolved candidate to Light Curve Lab or AI Analysis Lab include id and mission query parameters for future integration. The laboratory shells do not currently use these parameters to fetch observations or predictions. Complete pagination, stable direct candidate lookup, and verified candidate-to-photometry relationships require backend adapters.
+
+See [Light Curve Lab](LIGHT_CURVE_LAB.md) for CSV limits, scientific methods, tests, and the proposed observation adapter.

@@ -91,7 +91,7 @@ function CandidateProfile({ row }) {
       {row.confirmed_planet_context && <ConfirmedContext context={row.confirmed_planet_context} />}
       <section className="exo-block">
         <h2>Continue investigating</h2>
-        <p>The catalog does not yet link this record to a verified observation or light curve. Both laboratories are in development.</p>
+        <p>The catalog does not yet link this record to a verified observation or light curve. Light Curve Lab supports independent CSV uploads and educational simulation. AI Analysis Lab is in development.</p>
         <div className="actions">
           <Button to={`/exoplanets/light-curves?${context}`} variant="secondary">Light Curve Lab</Button>
           <Button to={`/exoplanets/ai-lab?${context}`} variant="secondary">AI Analysis Lab</Button>

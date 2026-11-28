@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { destinations } from './destinations.js';
 import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
@@ -14,6 +14,10 @@ import Hub from './pages/exploration/Hub.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
 import { Account, ToolPage } from './pages/workspace/WorkspacePages.jsx';
+
+import { LoadingState } from './components/common/primitives.jsx';
+
+const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCurveLab.jsx'));
 
 export default function App() {
   const { pathname, hash } = useLocation();
@@ -49,6 +53,11 @@ export default function App() {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<ExoplanetCatalog />} />;
             if (path === '/exoplanets/catalog/:id') return <Route key={path} path={path} element={<CandidateObservatory />} />;
+            if (path === '/exoplanets/light-curves') {
+              return <Route key={path} path={path} element={
+                <Suspense fallback={<LoadingState message="Loading Light Curve Lab…" />}><LightCurveLab /></Suspense>
+              } />;
+            }
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />
