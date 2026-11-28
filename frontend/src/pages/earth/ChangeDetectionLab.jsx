@@ -54,11 +54,14 @@ function Lab({ example, unknownPair }) {
   const [uploads, setUploads] = useState({});
   const [checking, setChecking] = useState({});
   const [aligned, setAligned] = useState(false);
+  const [chosenModel, setChosenModel] = useState('');
   const [state, setState] = useState({});
   const current = useRef(null);
   const revisions = useRef({});
   const imageUrls = useRef(new Set());
   const health = useCatalogRequest(getHealth, 'satellite');
+  const models = health.data?.satellite_models ?? [];
+  const modelId = models.some((model) => model.id === chosenModel) ? chosenModel : health.data?.satellite_default_model || '';
   const { session, preview } = useAuth();
   const researcher = (session?.role ?? preview?.role) === 'researcher';
   const shown = example ? exampleInputs : uploads;
@@ -137,7 +140,7 @@ function Lab({ example, unknownPair }) {
     setState({ pending: true });
     try {
       const source = example ? await loadReference(controller.signal) : uploads;
-      const result = await runChange(source, controller.signal);
+      const result = await runChange(source, controller.signal, modelId);
       if (current.current !== controller) return;
       const inputs = Object.fromEntries(Object.entries(source).flatMap(([role, value]) => value ? [[role, {
         name: value.name, size: value.size, width: value.width, height: value.height, date: value.date || null, format: value.format,
@@ -194,6 +197,13 @@ function Lab({ example, unknownPair }) {
               I verified the same geographic footprint, orientation and spatial alignment for both observations.</label>
           </>
         )}
+        {models.length > 0 && <label className="field">Change detection model
+          <select value={modelId} onChange={(event) => { reset(); setChosenModel(event.target.value); }}>
+            {models.map((model) => <option key={model.id} value={model.id}>
+              {model.label}{model.id === health.data.satellite_default_model ? ' (recommended)' : ''}
+            </option>)}
+          </select>
+        </label>}
         <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
         <div className="actions">
           <Button type="submit" disabled={state.pending || disabled || validating}>Analyze comparison</Button>

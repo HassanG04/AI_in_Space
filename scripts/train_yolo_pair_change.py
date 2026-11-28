@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from nvip_imagery.yolo_pairs import CONFIG_NAME, NAMES, SOURCE_SHA, digest, reference_pair
 from nvip_imagery.input_contracts import require_benchmark_acknowledgement
 from nvip_imagery.paired_resnet import PairedResNet
-from fetch_pair_backbones import SOURCES
+from fetch_pair_backbones import SOURCES, TRANSFER_SOURCES
 
 CATALOG = ROOT / "data/Imagery_Data/gold/catalogs"
 INDEX = CATALOG / "dynamic-earthnet-pairs-v1.jsonl"
@@ -154,7 +154,7 @@ def evaluate(model, data, device, batch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, required=True)
-    parser.add_argument("--backbone", choices=("yolo", *SOURCES), default="yolo")
+    parser.add_argument("--backbone", choices=("yolo", *SOURCES, "flair"), default="yolo")
     parser.add_argument("--validation-only", action="store_true", help="Leave test data for the frozen comparison")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=20)
@@ -175,13 +175,17 @@ def main():
         architecture, source, checksum = CONFIG_NAME, "Ultralytics YOLO26n-sem Cityscapes", SOURCE_SHA
         model = new_model(args.weights)
     else:
-        repo, revision, _, checksum = SOURCES[args.backbone]
-        architecture, source = "paired-resnet18-v1", f"https://huggingface.co/{repo}/tree/{revision}"
+        flair = args.backbone == "flair"
+        repo, revision, _, checksum = (TRANSFER_SOURCES if flair else SOURCES)[args.backbone]
+        architecture = "paired-flair-resnet34-v1" if flair else "paired-resnet18-v1"
+        source = f"https://huggingface.co/{repo}/tree/{revision}"
         if digest(args.weights) != checksum:
             raise ValueError("Pretrained backbone checksum mismatch")
-        model = PairedResNet()
+        model = PairedResNet(flair=flair)
         state = torch.load(args.weights, map_location="cpu", weights_only=True)
-        model.encoder.load_state_dict({k:state[k] for k in model.encoder.state_dict()}, strict=True)
+        state = state.get("state_dict", state)
+        prefix = "model.seg_model.encoder." if flair else ""
+        model.encoder.load_state_dict({k:state[prefix + k] for k in model.encoder.state_dict()}, strict=True)
     model.to(device, memory_format=torch.channels_last)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
