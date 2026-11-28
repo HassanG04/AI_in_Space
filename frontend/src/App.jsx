@@ -6,6 +6,10 @@ import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
 import { Discovery, Methodology } from './pages/exploration/ExplorationPages.jsx';
+import CandidateObservatory from './pages/exoplanets/CandidateObservatory.jsx';
+import ExoplanetCatalog from './pages/exoplanets/ExoplanetCatalog.jsx';
+import ExoplanetDiscovery from './pages/exoplanets/ExoplanetDiscovery.jsx';
+import './pages/exoplanets/exoplanets.css';
 import Hub from './pages/exploration/Hub.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
@@ -35,13 +39,16 @@ export default function App() {
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
           <Route path="hub" element={<Hub />} />
-          {destinations.map((destination) => (
+          {destinations.filter(({ key }) => key !== 'exoplanets').map((destination) => (
             <Route key={destination.key} path={destination.path} element={<Discovery destination={destination} />} />
           ))}
         </Route>
         <Route element={<WorkspaceLayout />}>
+          <Route path="exoplanets" element={<ExoplanetDiscovery />} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
+            if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<ExoplanetCatalog />} />;
+            if (path === '/exoplanets/catalog/:id') return <Route key={path} path={path} element={<CandidateObservatory />} />;
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />

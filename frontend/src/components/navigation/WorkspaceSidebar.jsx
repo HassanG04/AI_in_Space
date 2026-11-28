@@ -1,31 +1,51 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, NavLink, useMatch } from 'react-router-dom';
 import { Home, Menu, UserRound, X } from 'lucide-react';
 import Logo from '../branding/Logo.jsx';
 import { destinations, methodology } from '../../destinations.js';
 
 export default function WorkspaceSidebar() {
   const [open, setOpen] = useState(false);
+  const toggle = useRef(null);
+  const exoplanetRoute = useMatch('/exoplanets/*');
   const links = [
-    { path: '/hub', name: 'Home', Icon: Home },
+    { path: '/hub', name: 'Exploration Hub', Icon: Home },
     ...destinations,
     methodology,
-    { path: '/account', name: 'Account', Icon: UserRound },
+    { path: '/account', name: 'Account and Settings', Icon: UserRound },
   ];
+  const close = () => setOpen(false);
+
+  function handleEscape(event) {
+    if (event.key !== 'Escape' || !open) return;
+    close();
+    toggle.current?.focus();
+  }
 
   return (
-    <aside className="workspace-sidebar">
+    <aside className="workspace-sidebar" onKeyDown={handleEscape}>
       <div className="sidebar-header">
-        <Link to="/hub"><Logo /></Link>
-        <button className="menu-toggle" type="button" onClick={() => setOpen(!open)}
+        <Link to="/hub" onClick={close}><Logo /></Link>
+        <button ref={toggle} className="menu-toggle" type="button" onClick={() => setOpen(!open)}
           aria-expanded={open} aria-controls="workspace-navigation"
           aria-label={open ? 'Close workspace menu' : 'Open workspace menu'}>
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
       </div>
       <nav id="workspace-navigation" aria-label="Workspace navigation" className={open ? 'is-open' : ''}>
-        {links.map(({ key, path, name, Icon }) => (
-          <NavLink key={path} to={path} data-destination={key} onClick={() => setOpen(false)}>
+        {links.map(({ key, path, name, Icon, tools }) => key === 'exoplanets' && exoplanetRoute ? (
+          <div key={path} data-destination={key} className="workspace-context" role="group" aria-labelledby="workspace-exoplanets">
+            <span id="workspace-exoplanets" className="workspace-context-title"><Icon size={20} aria-hidden="true" /> {name}</span>
+            <div className="workspace-subnav">
+              <NavLink to={path} end onClick={close}>Discovery</NavLink>
+              {tools.filter((tool) => !tool.path.includes(':')).map((tool) => (
+                <NavLink key={tool.path} to={`${path}/${tool.path}`} end={tool.path !== 'catalog'}
+                  onClick={close}>{tool.name}</NavLink>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <NavLink key={path} to={path} data-destination={key} onClick={close}>
             <Icon size={20} aria-hidden="true" /> {name}
           </NavLink>
         ))}

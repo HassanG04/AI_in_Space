@@ -65,3 +65,11 @@ Use `apiFetch('/catalog', { signal })` for a future relative endpoint. It sends 
 At `/login` or `/register`, the Vite development server offers an explicitly labeled Explorer or Researcher preview. Access is held in memory and resets on refresh or when you select Exit preview. The production build omits these controls and its route guard requires a verified session. At present, protected production routes redirect to sign-in because backend sessions have yet to be connected.
 
 Future work includes backend session resolution, sign-in and registration, persistent accounts, backend-enforced permissions, and verified scientific API contracts. Preview roles only control the development interface.
+
+## Exoplanet workspace
+
+The catalog uses GET /api/catalog with the optional q, mission, and priority parameters. A request returns up to 40 rows. Submitted filters are stored in the catalog URL.
+
+Candidate links use /exoplanets/catalog/:id?mission=Kepler or mission=TESS. The Observatory searches the same API and requires an exact identifier and mission match. Links without a mission search both supported missions and can remain ambiguous or unresolved. A bounded search cannot prove a record is absent.
+
+Links from a resolved candidate to Light Curve Lab or AI Analysis Lab include id and mission query parameters for future integration. The laboratory shells do not currently use these parameters to fetch observations or predictions. Complete pagination, stable direct candidate lookup, and verified candidate-to-photometry relationships require backend adapters.
