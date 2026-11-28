@@ -6,6 +6,7 @@ from itertools import islice
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
+from mimetypes import guess_type
 import os
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -18,6 +19,7 @@ from src.nvip_imagery.change_prediction import ChangePredictor
 from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
 
 STATIC = Path(__file__).resolve().parent / "static"
+FRONTEND = STATIC.parents[1] / "frontend" / "dist"
 DEPLOYMENT_MARKER = STATIC.parent / "deployment-commit.txt"
 DEPLOYMENT_COMMIT = DEPLOYMENT_MARKER.read_text(encoding="ascii").strip() if DEPLOYMENT_MARKER.is_file() else None
 MANIFEST = json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
@@ -68,7 +70,9 @@ class Handler(BaseHTTPRequestHandler):
                 "/examples/planet.png":("examples/planet.png","image/png"),
                 "/examples/not_planet.png":("examples/not_planet.png","image/png"),
                 "/examples/negative_correct.png":("examples/negative_correct.png","image/png")}
-        if url.path in static:
+        frontend_index = FRONTEND / "index.html"
+        has_frontend = frontend_index.is_file()
+        if url.path in static and (url.path != "/" or not has_frontend):
             rel,mime=static[url.path]
             return self.respond(200,(STATIC/rel).read_bytes(),mime)
         if url.path=="/api/health":
@@ -86,6 +90,15 @@ class Handler(BaseHTTPRequestHandler):
             rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
                   (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
             return self.respond(200,{"results":list(islice(rows,40))})
+        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/"))):
+            relative_path = url.path.lstrip("/")
+            asset = (FRONTEND / relative_path).resolve()
+            if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
+                media_type = guess_type(asset.name)[0] or "application/octet-stream"
+                return self.respond(200, asset.read_bytes(), media_type)
+        elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
+              and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
+            return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8")
         self.respond(404,{"error":"Unknown endpoint."})
 
     def do_POST(self):
