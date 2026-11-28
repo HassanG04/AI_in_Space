@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from PIL import Image
-from AI.app import DemoServer, STATIC, load_satellite_model
+from AI.app import DemoServer, FRONTEND, STATIC, load_satellite_model
 from src.nvip_imagery.change_upload import IMAGE_FORMATS, MAX_BYTES, ROUTE, prepare_comparison, read_parts
 from src.nvip_imagery.yolo_pairs import digest
 
@@ -127,6 +127,9 @@ class SatelliteDemoTests(unittest.TestCase):
         for path in ("/", "/satellite-change"):
             page = self.request(path)
             with self.subTest(path=path):
+                if path == "/" and (FRONTEND / "index.html").is_file():
+                    self.assertEqual(page, (FRONTEND / "index.html").read_bytes())
+                    continue
                 header = page.split(b"</header>", 1)[0]
                 self.assertIn(b'href="/satellite-change"', header)
                 self.assertIn(b'href="/"', header)
@@ -136,6 +139,9 @@ class SatelliteDemoTests(unittest.TestCase):
         health = json.loads(self.request("/api/health"))
         self.assertEqual(health["models"], ["tabular", "visual"])
         self.assertEqual(health["satellite_change"], self.predictor is not None)
+        if self.predictor:
+            self.assertEqual(health["satellite_models"], self.predictor.options)
+            self.assertEqual(health["satellite_default_model"], self.predictor.default)
 
     def test_onnx_artifact_matches_source(self):
         release = Path(__file__).resolve().parents[1] / "models/paired-land-cover-v1"
@@ -149,7 +155,7 @@ class SatelliteDemoTests(unittest.TestCase):
             self.assertIn("unavailable", json.loads(self.request(ROUTE, body, ctype, 503))["error"])
             return
         result = json.loads(self.request(ROUTE, body, ctype))
-        self.assertEqual(result["model_id"], "paired-land-cover-v1")
+        self.assertEqual(result["model_id"], self.predictor.default)
         self.assertEqual(result["source_dimensions"], [1024, 1024])
         self.assertEqual(len(result["changes"]), 4)
         self.assertEqual(len(result["description"]), 2)
@@ -158,6 +164,27 @@ class SatelliteDemoTests(unittest.TestCase):
         self.request(ROUTE, b"{}", "application/json", 415)
         self.request(ROUTE, b"", ctype, 413, {"Content-Length": str(MAX_BYTES + 1)})
         self.request(ROUTE, *multipart([("before", "before.jpg", self.before)]), status=400)
+
+    def test_selects_distinct_benchmarked_releases(self):
+        if self.predictor is None:
+            self.skipTest("ONNX Runtime is optional in data-only CI")
+        body, ctype = multipart([("before", "before.jpg", self.before), ("after", "after.jpg", self.after)])
+        models = self.predictor.options
+        self.assertEqual(len(models), 3)
+        weights, masks = set(), set()
+        for option in models:
+            model_id = option["id"]
+            result = json.loads(self.request(f"{ROUTE}?previews=1&model={model_id}", body, ctype))
+            self.assertEqual(result["model_id"], model_id)
+            self.assertEqual(result["benchmark"]["test_pairs"], 120)
+            self.assertIn("water_precision", result["benchmark"])
+            self.assertIn("after", result["previews"])
+            weights.add(result["runtime_artifact_sha256"])
+            masks.add(result["mask_png"])
+        self.assertEqual(len(weights), 3)
+        self.assertEqual(len(masks), 3)
+        for query in ("model=", "model=unknown", "model=../model", "model=a&model=b"):
+            self.request(f"{ROUTE}?{query}", body, ctype, status=400)
 
     def test_mixed_formats_and_mismatched_dimensions_return_resized_previews(self):
         if self.predictor is None:

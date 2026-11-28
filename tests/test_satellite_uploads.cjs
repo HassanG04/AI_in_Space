@@ -29,7 +29,7 @@ class Element {
   replaceChildren() {}
 }
 
-function loadPage(prediction = null) {
+function loadPage(prediction = null, catalog = []) {
   const elements = new Map();
   const document = new Element();
   document.createElement = () => { const item = new Element(); item.style = {}; return item; };
@@ -43,6 +43,9 @@ function loadPage(prediction = null) {
     .map(name => [name, new Element()]));
   const requests = [];
   const fetch = async (url, request) => {
+    if (url === '/api/health') return { ok: true, json: async () => ({
+      satellite_models: catalog, satellite_default_model: catalog[0]?.id,
+    }) };
     requests.push([url, Array.from(request.body.entries())]);
     if (prediction) return { ok: true, json: async () => prediction };
     return { ok: false, status: 400, json: async () => ({ error: 'End of form wiring check' }) };
@@ -81,6 +84,19 @@ test('drop and browse populate the earlier and later multipart fields', async ()
   assert.equal(requests[0][0], '/api/v1/images/predict-change?previews=1');
   assert.deepEqual(requests[0][1].map(([key, file]) => [key, file.name]),
     [['before', 'earlier.png'], ['after', 'later.jpg']]);
+});
+
+test('static page sends the selected model with the original pair', async () => {
+  const catalog = [{ id: 'first', label: 'First' }, { id: 'second', label: 'Second' }];
+  const { form, get, requests } = loadPage(null, catalog);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(get('#satellite-model').value, 'first');
+  get('#satellite-model').value = 'second';
+  get('#satellite-model').dispatch('change');
+  get('[data-drop-role="before"]').dispatch('drop', fileDrag(new File(['A'], 'a.png')));
+  get('[data-drop-role="after"]').dispatch('drop', fileDrag(new File(['B'], 'b.png')));
+  await form.dispatch('submit', fileDrag());
+  assert.equal(requests[0][0], '/api/v1/images/predict-change?previews=1&model=second');
 });
 
 test('mixed formats and different sizes use the server previews and geometry', async () => {

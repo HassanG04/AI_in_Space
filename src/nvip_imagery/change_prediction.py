@@ -1,8 +1,9 @@
-"""CPU inference and website response contract for paired-land-cover-v1."""
+"""CPU inference and website responses for the paired satellite change models."""
 import base64
 from io import BytesIO
 import json
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 from PIL import Image, ImageColor
@@ -10,6 +11,7 @@ from PIL import Image, ImageColor
 from .yolo_pairs import COLORS, NAMES, digest, paired_grid
 
 DEFAULT_RELEASE = Path(__file__).resolve().parents[2] / "models/paired-land-cover-v1"
+MODEL_CATALOG = DEFAULT_RELEASE.parent / "rgb-change-v2"
 KEYS = tuple(name.lower().replace(" ", "_") for name in NAMES)
 
 
@@ -106,7 +108,7 @@ class ChangePredictor:
             direction = "stable" if abs(pp) <= .25 else ("gain" if pp > 0 else "loss")
             net[name] = dict(percentage_points=pp, direction=direction)
             if direction == "stable":
-                descriptions.append(f"{name.title()} cover is estimated to be approximately stable ({pp:+.2f} percentage points).")
+                descriptions.append(f"The model resolved no net {name} change above 0.25 percentage points ({pp:+.2f}).")
             else:
                 verb = "increase" if direction == "gain" else "decrease"
                 descriptions.append(f"{name.title()} cover is estimated to {verb} by {abs(pp):.2f} percentage points.")
@@ -119,3 +121,37 @@ class ChangePredictor:
                     source_dimensions=list(before.size), grid_size=self.grid, valid_pixels=count,
                     quality_mask_applied=valid_mask is not None, changes=changes, net=net,
                     description=descriptions, mask_png=png_uri(Image.fromarray(bits)), overlay_png=png_uri(overlay))
+
+
+class ChangeModelCatalog:
+    """Serve the measured finalists and retain one CPU inference session between requests."""
+
+    def __init__(self, root=MODEL_CATALOG):
+        self.root = Path(root)
+        catalog = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
+        self.options = catalog["models"]
+        self.default = catalog["default"]
+        self.ids = {option["id"] for option in self.options}
+        if len(self.ids) != len(self.options) or self.default not in self.ids:
+            raise ValueError("Invalid satellite model catalog")
+        for model_id in self.ids:
+            if not model_id.isascii() or not model_id.replace("-", "").isalnum():
+                raise ValueError("Invalid satellite model ID")
+            folder = self.root / model_id
+            manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+            if manifest["model_id"] != model_id or not (folder / "model.onnx").is_file():
+                raise ValueError(f"Incomplete satellite release: {model_id}")
+        self.lock = Lock()
+        self.active = None
+        self.select(self.default)
+
+    def select(self, model_id):
+        if model_id not in self.ids:
+            raise KeyError("Unknown satellite model")
+        with self.lock:
+            if self.active is None or self.active.manifest["model_id"] != model_id:
+                self.active = ChangePredictor(self.root / model_id, runtime="onnx")
+            return self.active
+
+    def predict(self, before, after, valid_mask=None, *, model_id=None):
+        return self.select(self.default if model_id is None else model_id).predict(before, after, valid_mask)
