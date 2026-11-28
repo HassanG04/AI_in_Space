@@ -8,6 +8,7 @@ export default function WorkspaceSidebar() {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
   const exoplanetRoute = useMatch('/exoplanets/*');
+  const earthRoute = useMatch('/earth/*');
   const links = [
     { path: '/hub', name: 'Exploration Hub', Icon: Home },
     ...destinations,
@@ -33,9 +34,9 @@ export default function WorkspaceSidebar() {
         </button>
       </div>
       <nav id="workspace-navigation" aria-label="Workspace navigation" className={open ? 'is-open' : ''}>
-        {links.map(({ key, path, name, Icon, tools }) => key === 'exoplanets' && exoplanetRoute ? (
-          <div key={path} data-destination={key} className="workspace-context" role="group" aria-labelledby="workspace-exoplanets">
-            <span id="workspace-exoplanets" className="workspace-context-title"><Icon size={20} aria-hidden="true" /> {name}</span>
+        {links.map(({ key, path, name, Icon, tools }) => (key === 'exoplanets' && exoplanetRoute) || (key === 'earth' && earthRoute) ? (
+          <div key={path} data-destination={key} className="workspace-context" role="group" aria-labelledby={'workspace-' + key}>
+            <span id={'workspace-' + key} className="workspace-context-title"><Icon size={20} aria-hidden="true" /> {name}</span>
             <div className="workspace-subnav">
               <NavLink to={path} end onClick={close}>Discovery</NavLink>
               {tools.filter((tool) => !tool.path.includes(':')).map((tool) => (

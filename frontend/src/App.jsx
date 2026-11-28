@@ -21,6 +21,10 @@ const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCur
 
 const AIAnalysisLab = lazy(() => import('./pages/exoplanets/aiLab/AIAnalysisLab.jsx'));
 
+const EarthDiscovery = lazy(() => import('./pages/earth/EarthDiscovery.jsx'));
+const SatelliteGallery = lazy(() => import('./pages/earth/SatelliteGallery.jsx'));
+const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.jsx'));
+
 export default function App() {
   const { pathname, hash } = useLocation();
 
@@ -45,12 +49,13 @@ export default function App() {
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
           <Route path="hub" element={<Hub />} />
-          {destinations.filter(({ key }) => key !== 'exoplanets').map((destination) => (
+          {destinations.filter(({ key }) => key !== 'exoplanets' && key !== 'earth').map((destination) => (
             <Route key={destination.key} path={destination.path} element={<Discovery destination={destination} />} />
           ))}
         </Route>
         <Route element={<WorkspaceLayout />}>
           <Route path="exoplanets" element={<ExoplanetDiscovery />} />
+          <Route path="earth" element={<Suspense fallback={<LoadingState />}><EarthDiscovery /></Suspense>} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<ExoplanetCatalog />} />;
@@ -65,6 +70,8 @@ export default function App() {
                 <Suspense fallback={<LoadingState message="Loading AI Analysis Lab…" />}><AIAnalysisLab /></Suspense>
               } />;
             }
+            if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><SatelliteGallery /></Suspense>} />;
+            if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ChangeDetectionLab /></Suspense>} />;
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />

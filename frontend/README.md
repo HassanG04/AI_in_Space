@@ -77,3 +77,5 @@ Links from a resolved candidate to Light Curve Lab or AI Analysis Lab include id
 See [Light Curve Lab](LIGHT_CURVE_LAB.md) for CSV limits, scientific methods, tests, and the proposed observation adapter.
 
 See [AI Analysis Lab](AI_ANALYSIS_LAB.md) for the live inference contracts, image provenance, and canonical renderer boundary.
+
+See [Earth Observation](EARTH_OBSERVATION.md) for satellite feature enablement, imagery provenance, upload constraints and model result definitions.

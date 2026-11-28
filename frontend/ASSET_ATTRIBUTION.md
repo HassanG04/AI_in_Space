@@ -15,3 +15,16 @@ The public landing, authentication, Exploration Hub, and Exoplanet Discovery pag
 The Hub also reuses the credited WASP-39 b concept, Yukon Delta observation, and Webb deep field. Its SVG analytics illustration contains no measured data.
 
 Usage terms are available from [NASA Images and Media](https://www.nasa.gov/nasa-brand-center/images-and-media/), [NASA Earth Science](https://science.nasa.gov/earth/faq/), and [ESA/Webb](https://esawebb.org/copyright/). The ESA/Webb license is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NVIP is an independent academic project.
+
+## Earth Observation comparison files
+
+The Yukon Delta Landsat 7 observation above is also used in Earth Discovery and Satellite Gallery as an educational scene.
+
+The April 1, 2018 and April 1, 2019 DynamicEarthNet demo JPEGs were copied byte for byte from the existing project examples. Source is DynamicEarthNet by Toker et al., compressed RGB by Vincent et al., under CC BY-SA 4.0. No quality mask came with these files. The project demo does not provide exact site, sensor or product identifiers for the JPEGs.
+
+- [DynamicEarthNet archive](https://mediatum.ub.tum.de/1650201)
+- [SitsSCD compressed RGB distribution](https://github.com/ElliotVincent/SitsSCD)
+- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Project model release and attribution](../models/paired-land-cover-v1/README.md)
+
+SHA-256 for dynamic-earthnet-2018.jpg is a95bca696a4a57e5de9ec765d8a5e19ccf57d0459a6611f2c653a6c3db15b324. SHA-256 for dynamic-earthnet-2019.jpg is 6c3f0c2446cc3d8482f52a75874cd81945f0a914eada247adfe4f9d291b09c68.
