@@ -54,7 +54,7 @@ function HubDestination({ destination }) {
 
 export default function Hub() {
   const { session, preview } = useAuth();
-  const role = session?.role ?? (import.meta.env.DEV ? preview?.role : undefined);
+  const role = session?.role ?? preview?.role;
   const validRole = Object.hasOwn(hubContent, role) ? role : 'explorer';
   const content = hubContent[validRole];
 

@@ -13,10 +13,10 @@ function SkipLink() {
 function PreviewBanner() {
   const { preview, endPreview } = useAuth();
   const navigate = useNavigate();
-  if (!import.meta.env.DEV || !preview) return null;
+  if (!preview) return null;
   return (
     <aside className="preview-banner" aria-label="Preview mode">
-      <span>Development preview · {roles[preview.role].label}</span>
+      <span>Preview · {roles[preview.role].label}</span>
       <Button variant="secondary" onClick={() => { endPreview(); navigate('/login'); }}>Exit preview</Button>
     </aside>
   );
@@ -41,7 +41,7 @@ export function ExplorationLayout() {
     <div className="site-layout">
       <SkipLink />
       <PublicNavbar exploration hub={hub} roleLabel={hub ? roles[session?.role]?.label : undefined} />
-      {import.meta.env.DEV && <PreviewBanner />}
+      <PreviewBanner />
       <main id="main-content" tabIndex={-1}><Outlet /></main>
       <Footer />
     </div>
@@ -55,7 +55,7 @@ export function WorkspaceLayout() {
       <WorkspaceSidebar />
       <div className="workspace-content">
         <div className="workspace-bar"><Link to="/hub">Exploration Hub</Link></div>
-        {import.meta.env.DEV && <PreviewBanner />}
+        <PreviewBanner />
         <main id="main-content" tabIndex={-1} className="workspace-main"><Outlet /></main>
       </div>
     </div>

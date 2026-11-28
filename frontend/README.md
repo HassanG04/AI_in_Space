@@ -62,7 +62,7 @@ Copy `.env.example` to `.env.local` for local overrides. `API_PROXY_TARGET` defa
 
 Use `apiFetch('/catalog', { signal })` for a future relative endpoint. It sends cookies by default, accepts Fetch options, parses JSON, returns null for empty-response statuses and HEAD requests, and throws `ApiError` for HTTP, network, or invalid JSON failures. Abort errors propagate to the caller. A separate-origin API must configure credentialed CORS and cookie settings when integrated.
 
-At `/login` or `/register`, the Vite development server offers an explicitly labeled Explorer or Researcher preview. Access is held in memory and resets on refresh or when you select Exit preview. The production build omits these controls and its route guard requires a verified session. At present, protected production routes redirect to sign-in because backend sessions have yet to be connected.
+At `/login` or `/register`, the Vite development server offers an Explorer or Researcher preview. The Azure demo workflow also enables this option with `VITE_ENABLE_PUBLIC_DEMO=1` at build time. Preview roles are held in memory and reset on refresh or when you select Exit preview. Preview controls presentation only. Builds without the public demo option require a verified session for workspace routes.
 
 Future work includes backend session resolution, sign-in and registration, persistent accounts, backend-enforced permissions, and verified scientific API contracts. Preview roles only control the development interface.
 

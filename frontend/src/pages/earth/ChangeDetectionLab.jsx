@@ -60,7 +60,7 @@ function Lab({ example, unknownPair }) {
   const imageUrls = useRef(new Set());
   const health = useCatalogRequest(getHealth, 'satellite');
   const { session, preview } = useAuth();
-  const researcher = (session?.role ?? (import.meta.env.DEV ? preview?.role : undefined)) === 'researcher';
+  const researcher = (session?.role ?? preview?.role) === 'researcher';
   const shown = example ? exampleInputs : uploads;
   const disabled = health.data?.satellite_change === false;
   const validating = Object.values(checking).some((status) => status?.loading);

@@ -23,7 +23,7 @@ export function Account() {
   return (
     <PageShell title="Account and Settings" description="Manage your NVIP account and preferences when account services become available.">
       <ScientificNotice>
-        {import.meta.env.DEV && preview ? `You are viewing the ${roles[preview.role].label} development preview.` : 'Account services are pending integration.'}
+        {preview ? `You are viewing the ${roles[preview.role].label} preview.` : 'Account services are pending integration.'}
       </ScientificNotice>
     </PageShell>
   );

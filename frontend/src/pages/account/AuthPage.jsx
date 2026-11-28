@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Compass, Info, Telescope } from 'lucide-react';
 import { Button, FormField } from '../../components/common/primitives.jsx';
-import { roles } from '../../context/auth.js';
+import { previewEnabled, roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
 
 const rolePresentation = {
@@ -53,7 +53,7 @@ function PreviewOptions({ selectedRole }) {
 
   return (
     <aside className="auth-dev" aria-labelledby="auth-dev-title">
-      <h2 id="auth-dev-title">Development preview</h2>
+      <h2 id="auth-dev-title">{import.meta.env.DEV ? 'Development preview' : 'Public demo'}</h2>
       <p>Explore the workspaces without an account. Preview access resets on refresh.</p>
       <div className="actions">
         {Object.entries(roles).map(([key, { label }]) => (
@@ -110,7 +110,7 @@ export default function AuthPage({ register = false }) {
           {register ? 'Sign in' : 'Create an account'}
         </Link>
       </p>
-      {import.meta.env.DEV && <PreviewOptions selectedRole={register ? selectedRole : undefined} />}
+      {previewEnabled && <PreviewOptions selectedRole={register ? selectedRole : undefined} />}
     </section>
   );
 }
