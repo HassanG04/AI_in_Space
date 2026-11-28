@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.transit import numeric_features, visual_features
-from src.nvip_imagery.change_prediction import ChangePredictor
+from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -35,7 +35,7 @@ CHANGE_SLOT = BoundedSemaphore(1)
 
 
 def load_satellite_model():
-    return ChangePredictor(runtime="onnx")
+    return ChangeModelCatalog()
 
 
 def satellite_preview(image):
@@ -79,6 +79,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
                                      "deployment_commit":DEPLOYMENT_COMMIT,
                                      "satellite_change":self.server.change_predictor is not None,
+                                     "satellite_models":self.server.satellite_models,
+                                     "satellite_default_model":self.server.satellite_default_model,
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
             return self.respond(200,MANIFEST)
@@ -104,7 +106,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path == ROUTE:
-            return self.predict_satellite_change(previews=parse_qs(url.query).get("previews") == ["1"])
+            query = parse_qs(url.query, keep_blank_values=True)
+            requested = query.get("model", [self.server.satellite_default_model])
+            if len(requested) != 1:
+                return self.respond(400, {"error": "Choose one satellite model."})
+            return self.predict_satellite_change(requested[0], previews=query.get("previews") == ["1"])
         if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
@@ -133,10 +139,12 @@ class Handler(BaseHTTPRequestHandler):
                 OSError, Image.DecompressionBombError) as error:
             self.respond(400,{"error":"Invalid input: "+str(error)[:220]})
 
-    def predict_satellite_change(self, previews=False):
+    def predict_satellite_change(self, model_id, previews=False):
         predictor = self.server.change_predictor
         if predictor is None:
             return self.respond(503, {"error": "Satellite comparison is unavailable."})
+        if model_id not in self.server.satellite_ids:
+            return self.respond(400, {"error": "Unknown satellite model."})
         if not CHANGE_SLOT.acquire(blocking=False):
             return self.respond(429, {"error": "One comparison is already running. Try again shortly."})
         prior_timeout = self.connection.gettimeout()
@@ -144,6 +152,12 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(30)
             details = {}
             images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details))
+            if isinstance(predictor, ChangeModelCatalog):
+                try:
+                    predictor = predictor.select(model_id)
+                except (OSError, ValueError, RuntimeError) as error:
+                    self.log_error("Satellite release unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error": "The selected satellite model is unavailable."})
             result = predictor.predict(**images)
             result["input_geometry"] = geometry
             result["input_formats"] = details
@@ -168,6 +182,15 @@ class Handler(BaseHTTPRequestHandler):
 class DemoServer(ThreadingHTTPServer):
     def __init__(self, address, change_predictor=None):
         self.change_predictor = change_predictor
+        self.satellite_models = []
+        self.satellite_default_model = None
+        if isinstance(change_predictor, ChangeModelCatalog):
+            self.satellite_models = change_predictor.options
+            self.satellite_default_model = change_predictor.default
+        elif change_predictor is not None:
+            self.satellite_default_model = change_predictor.manifest["model_id"]
+            self.satellite_models = [{"id": self.satellite_default_model, "label": self.satellite_default_model}]
+        self.satellite_ids = {model["id"] for model in self.satellite_models}
         super().__init__(address, Handler)
 
 

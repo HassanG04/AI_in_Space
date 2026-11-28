@@ -5,6 +5,7 @@ const result = document.querySelector('#satellite-result');
 const overlay = document.querySelector('#satellite-overlay');
 const exampleCredit = document.querySelector('#sample-credit');
 const opacity = document.querySelector('#overlay-opacity');
+const modelSelect = document.querySelector('#satellite-model');
 const fields = form.elements;
 const roles = ['before', 'after'];
 const example = {
@@ -22,6 +23,29 @@ const selectedFiles = { before: null, after: null };
 let sourceDimensions = {};
 let sampleSelected = false;
 
+async function loadModelChoices() {
+  try {
+    const response = await fetch('/api/health');
+    if (!response.ok) return;
+    const health = await response.json();
+    if (!health.satellite_models?.length) return;
+    const options = health.satellite_models.map(model => {
+      const option = document.createElement('option');
+      option.value = model.id;
+      option.textContent = model.label + (model.id === health.satellite_default_model ? ' (recommended)' : '');
+      return option;
+    });
+    modelSelect.replaceChildren(...options);
+    modelSelect.value = health.satellite_default_model;
+    document.querySelector('#satellite-model-field').hidden = false;
+  } catch {
+    // An older or temporarily unreachable health endpoint can still serve the default comparison.
+  }
+}
+
+loadModelChoices();
+modelSelect.addEventListener('change', clearResult);
+
 function setStatus(message, isError = false) {
   statusMessage.textContent = message;
   statusMessage.toggleAttribute('data-error', isError);
@@ -31,6 +55,8 @@ function clearResult() {
   overlay.hidden = true;
   overlay.removeAttribute('src');
   result.hidden = true;
+  document.querySelector('#satellite-benchmark').textContent =
+    'Use the overlay to guide inspection. Clouds, shadows and misalignment can resemble change.';
 }
 
 function updateDates() {
@@ -209,6 +235,11 @@ function renderPrediction(data) {
   const maskInfo = data.quality_mask_applied ? 'A quality mask was applied.' : 'No cloud or shadow mask was supplied.';
   document.querySelector('#satellite-coverage').textContent =
     `Percentages use ${data.valid_pixels.toLocaleString()} comparable cells. Gray marks excluded coverage. ${maskInfo}`;
+  if (Number.isFinite(data.benchmark?.water_precision)) {
+    const score = data.benchmark;
+    document.querySelector('#satellite-benchmark').textContent =
+      `On ${score.test_pairs} benchmark pairs, ${(100 * score.water_precision).toFixed(1)}% of this model's water-change flags matched a labeled change in the same direction. It found ${(100 * score.water_recall).toFixed(1)}% of labeled water changes. Clouds, shadows and misalignment can resemble change.`;
+  }
   result.hidden = false;
 }
 
@@ -243,9 +274,12 @@ form.addEventListener('submit', async (event) => {
     body.append('before', before, before.name || 'earlier.jpg');
     body.append('after', after, after.name || 'later.jpg');
     if (mask) body.append('valid_mask', mask);
-    const response = await fetch('/api/v1/images/predict-change?previews=1', { method: 'POST', body });
+    const model = modelSelect.value;
+    const suffix = model ? '&model=' + encodeURIComponent(model) : '';
+    const response = await fetch('/api/v1/images/predict-change?previews=1' + suffix, { method: 'POST', body });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Comparison unavailable (HTTP ${response.status}).`);
+    if (model && data.model_id !== model) throw new Error('The service returned a different satellite model.');
     renderPrediction(data);
     setStatus('Comparison complete. The estimated changes are overlaid on the later image.');
   } catch (error) {
