@@ -23,8 +23,8 @@ export const destinations = [
     key: 'research', path: '/research', name: 'Research Center', Icon: Telescope,
     description: 'Investigate scientific questions and trace the literature behind them.',
     tools: [
-      { path: 'assistant', name: 'Ask NVIP', description: 'Bring questions to the scientific research assistant.' },
-      { path: 'literature', name: 'Scientific Literature', description: 'Explore sources relevant to your investigation.' },
+      { path: 'assistant', name: 'Ask NVIP', description: 'Source-grounded scientific questions are planned. Question answering is unavailable in this release.' },
+      { path: 'literature', name: 'Scientific Literature', description: 'A curated reference corpus has been prepared. Search and document retrieval are unavailable in this release.' },
     ],
   },
   {

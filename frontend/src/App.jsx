@@ -25,6 +25,10 @@ const EarthDiscovery = lazy(() => import('./pages/earth/EarthDiscovery.jsx'));
 const SatelliteGallery = lazy(() => import('./pages/earth/SatelliteGallery.jsx'));
 const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.jsx'));
 
+const ResearchDiscovery = lazy(() => import('./pages/research/ResearchDiscovery.jsx'));
+const AskNvip = lazy(() => import('./pages/research/assistant/AskNvip.jsx'));
+const ScientificLiterature = lazy(() => import('./pages/research/literature/ScientificLiterature.jsx'));
+
 export default function App() {
   const { pathname, hash } = useLocation();
 
@@ -49,13 +53,14 @@ export default function App() {
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
           <Route path="hub" element={<Hub />} />
-          {destinations.filter(({ key }) => key !== 'exoplanets' && key !== 'earth').map((destination) => (
+          {destinations.filter(({ key }) => key === 'analytics').map((destination) => (
             <Route key={destination.key} path={destination.path} element={<Discovery destination={destination} />} />
           ))}
         </Route>
         <Route element={<WorkspaceLayout />}>
           <Route path="exoplanets" element={<ExoplanetDiscovery />} />
           <Route path="earth" element={<Suspense fallback={<LoadingState />}><EarthDiscovery /></Suspense>} />
+          <Route path="research" element={<Suspense fallback={<LoadingState />}><ResearchDiscovery /></Suspense>} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<ExoplanetCatalog />} />;
@@ -72,6 +77,8 @@ export default function App() {
             }
             if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><SatelliteGallery /></Suspense>} />;
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ChangeDetectionLab /></Suspense>} />;
+            if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><AskNvip /></Suspense>} />;
+            if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificLiterature /></Suspense>} />;
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />

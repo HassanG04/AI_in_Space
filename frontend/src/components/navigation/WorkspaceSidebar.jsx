@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink, useMatch } from 'react-router-dom';
+import { Link, matchPath, NavLink, useLocation } from 'react-router-dom';
 import { Home, Menu, UserRound, X } from 'lucide-react';
 import Logo from '../branding/Logo.jsx';
 import { destinations, methodology } from '../../destinations.js';
 
+const contextualDestinations = new Set(['exoplanets', 'earth', 'research']);
+
 export default function WorkspaceSidebar() {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
-  const exoplanetRoute = useMatch('/exoplanets/*');
-  const earthRoute = useMatch('/earth/*');
+  const { pathname } = useLocation();
   const links = [
     { path: '/hub', name: 'Exploration Hub', Icon: Home },
     ...destinations,
@@ -34,7 +35,7 @@ export default function WorkspaceSidebar() {
         </button>
       </div>
       <nav id="workspace-navigation" aria-label="Workspace navigation" className={open ? 'is-open' : ''}>
-        {links.map(({ key, path, name, Icon, tools }) => (key === 'exoplanets' && exoplanetRoute) || (key === 'earth' && earthRoute) ? (
+        {links.map(({ key, path, name, Icon, tools }) => contextualDestinations.has(key) && matchPath(path + '/*', pathname) ? (
           <div key={path} data-destination={key} className="workspace-context" role="group" aria-labelledby={'workspace-' + key}>
             <span id={'workspace-' + key} className="workspace-context-title"><Icon size={20} aria-hidden="true" /> {name}</span>
             <div className="workspace-subnav">

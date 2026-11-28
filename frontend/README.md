@@ -79,3 +79,11 @@ See [Light Curve Lab](LIGHT_CURVE_LAB.md) for CSV limits, scientific methods, te
 See [AI Analysis Lab](AI_ANALYSIS_LAB.md) for the live inference contracts, image provenance, and canonical renderer boundary.
 
 See [Earth Observation](EARTH_OBSERVATION.md) for satellite feature enablement, imagery provenance, upload constraints and model result definitions.
+
+## Research Discovery
+
+Research Discovery at /research shows the October 25, 2026 audited knowledge snapshot. The counts come from [coverage.json](../data/AI_Data/coverage.json), [the stored integrity report](../data/AI_Data/verification/dataset-validation.json), and [Shahd's source investigation](../docs/research/shahd-usama/knowledge-and-simulator-sources.md). They describe prepared references, passages, authored cases, and dataset checks. The frontend does not bundle the corpus or call a research API.
+
+Ask NVIP at `/research/assistant` supports local question drafting while the question-answering service is unavailable. See [Ask NVIP](ASK_NVIP.md) for preview steps and proposed integration requirements.
+
+Scientific Literature at `/research/literature` supports preparing a shared search draft in the NVIP Reference Library and Scientific Paper Search modes. See [Scientific Literature](SCIENTIFIC_LITERATURE.md) for preview steps and proposed retrieval requirements.
