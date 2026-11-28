@@ -1,0 +1,65 @@
+# NVIP frontend
+
+NVIP (NASA Visual Intelligence Platform) is an independent academic data engineering and AI project. This React and Vite application provides the shared interface and preliminary route shells.
+
+## Run locally
+
+From the repository root in PowerShell:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open the Local URL printed by Vite. The default is http://localhost:5173. The page shells render independently of the backend. Run the remaining commands from `frontend/`.
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run preview
+```
+
+The production build is written to `dist/`. When hosting it, configure history fallback to `index.html` for frontend routes. Route API traffic before applying the fallback.
+
+## Routes
+
+| Access | Route | Page |
+| --- | --- | --- |
+| Public | `/` | Landing page |
+| Public | `/login` | Sign-in shell |
+| Public | `/register` | Registration shell |
+| Public | `/methodology` | Behind the Science |
+| Protected | `/hub` | Exploration Hub |
+| Protected | `/exoplanets` | Exoplanet Explorer |
+| Protected | `/exoplanets/catalog` | Exoplanet Catalog |
+| Protected | `/exoplanets/catalog/:id` | Candidate Observatory |
+| Protected | `/exoplanets/light-curves` | Light Curve Lab |
+| Protected | `/exoplanets/ai-lab` | AI Analysis Lab |
+| Protected | `/earth` | Earth Observation |
+| Protected | `/earth/gallery` | Satellite Gallery |
+| Protected | `/earth/change-detection` | Change Detection Lab |
+| Protected | `/research` | Research Center |
+| Protected | `/research/assistant` | Ask NVIP |
+| Protected | `/research/literature` | Scientific Literature |
+| Protected | `/analytics` | Analytics & Insights |
+| Protected | `/account` | Account and Settings |
+| Public | Unmatched route | Not Found |
+
+## Code organization
+
+- `src/App.jsx` registers routes and the three layout families. `src/destinations.js` provides destination labels, accents, and tool paths.
+- `src/pages/` groups shells by layout and account flow. Destinations share generic shells until their implementations diverge.
+- `src/components/` contains branding, navigation, and shared primitives. Reuse `PageShell` for workspace title and breadcrumb, `Button` with `to` for links, and `FormField` with a unique `id` for label and message association. Use `LoadingState`, `EmptyState`, and `ErrorState` for data states.
+- `src/styles/tokens.css` defines color, typography, layout, and interaction tokens. Apply `data-destination` to a page or component to inherit its accent. Fontsource packages bundle Inter, Space Grotesk, and IBM Plex Mono locally with system fallbacks. Fonts require no browser requests to an external CDN.
+- `public/favicon.svg` supplies the original aperture artwork for both the favicon and the `Logo` component. `Logo` accepts `iconOnly`, `fullName`, and `size`.
+
+## API and account integration
+
+Copy `.env.example` to `.env.local` for local overrides. `API_PROXY_TARGET` defaults to `http://127.0.0.1:8000` and changes the Vite development proxy target. The proxy forwards `/api` with its path intact. `VITE_API_BASE_URL` defaults to `/api` and is public configuration embedded by Vite. Production hosting must route `/api` or supply the intended API base when building.
+
+Use `apiFetch('/catalog', { signal })` for a future relative endpoint. It sends cookies by default, accepts Fetch options, parses JSON, returns null for empty-response statuses and HEAD requests, and throws `ApiError` for HTTP, network, or invalid JSON failures. Abort errors propagate to the caller. A separate-origin API must configure credentialed CORS and cookie settings when integrated.
+
+At `/login` or `/register`, the Vite development server offers an explicitly labeled Explorer or Researcher preview. Access is held in memory and resets on refresh or when you select Exit preview. The production build omits these controls and its route guard requires a verified session. At present, protected production routes redirect to sign-in because backend sessions have yet to be connected.
+
+Future work includes backend session resolution, sign-in and registration, persistent accounts, backend-enforced permissions, and verified scientific API contracts. Preview roles only control the development interface.

@@ -1,0 +1,48 @@
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { destinations } from './destinations.js';
+import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
+import RequireAccess from './layouts/RequireAccess.jsx';
+import AuthPage from './pages/account/AuthPage.jsx';
+import { Discovery, Hub, Methodology } from './pages/exploration/ExplorationPages.jsx';
+import Landing from './pages/public/Landing.jsx';
+import NotFound from './pages/public/NotFound.jsx';
+import { Account, ToolPage } from './pages/workspace/WorkspacePages.jsx';
+
+export default function App() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo(0, 0);
+      document.getElementById('main-content')?.focus({ preventScroll: true });
+    }
+  }, [pathname, hash]);
+
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<Landing />} />
+        <Route path="login" element={<AuthPage />} />
+        <Route path="register" element={<AuthPage register />} />
+        <Route path="methodology" element={<Methodology />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route element={<RequireAccess />}>
+        <Route element={<ExplorationLayout />}>
+          <Route path="hub" element={<Hub />} />
+          {destinations.map((destination) => (
+            <Route key={destination.key} path={destination.path} element={<Discovery destination={destination} />} />
+          ))}
+        </Route>
+        <Route element={<WorkspaceLayout />}>
+          {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
+            const path = `${destination.path}/${tool.path}`;
+            return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
+          }))}
+          <Route path="account" element={<Account />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
