@@ -77,6 +77,16 @@ test('results validate required fields and exports preserve signs, zeroes, count
   assert.match(resultCsv(fixture), /excluded_cells,2,analysis_cells,4/);
 });
 
+test('selected model travels with the upload and the response must identify it', async (t) => {
+  const expected = 'change-example-v2';
+  const stub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...fixture, model_id: expected }));
+  const signal = new AbortController().signal;
+  const result = await runChange({ before, after }, signal, expected);
+  assert.equal(result.model_id, expected);
+  assert.equal(stub.mock.calls[0].arguments[0], '/api/v1/images/predict-change?previews=1&model=' + expected);
+  await assert.rejects(() => runChange({ before, after }, signal, 'different'), /different satellite model/);
+});
+
 test('swipe boundaries and ordered change legend match the service contract', () => {
   assert.equal(revealClip(0), 'inset(0 100% 0 0)');
   assert.equal(revealClip(50), 'inset(0 50% 0 0)');

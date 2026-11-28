@@ -20,6 +20,9 @@ function Evaluation({ benchmark, model }) {
           {Number.isInteger(benchmark.test_locations) && ` across ${benchmark.test_locations} locations`}.</p>
         <dl className="earth-metadata">
           <div><dt>Mean change-mask IoU</dt><dd>{(benchmark.change_miou * 100).toFixed(2)}%</dd></div>
+          {Number.isFinite(benchmark.water_precision) && <div><dt>Water-change precision</dt><dd>{(100 * benchmark.water_precision).toFixed(1)}%</dd></div>}
+          {Number.isFinite(benchmark.water_recall) && <div><dt>Water-change recall</dt><dd>{(100 * benchmark.water_recall).toFixed(1)}%</dd></div>}
+          {Number.isFinite(benchmark.dry_land_false_alarm_rate) && <div><dt>Dry ground flagged as water change</dt><dd>{(100 * benchmark.dry_land_false_alarm_rate).toFixed(2)}%</dd></div>}
           {['vegetation', 'water'].map((key) => {
             const correct = benchmark.direction_correct?.[key];
             return Number.isInteger(correct) && correct >= 0 && correct <= benchmark.test_pairs
@@ -27,6 +30,7 @@ function Evaluation({ benchmark, model }) {
           })}
         </dl>
         <p>IoU measures overlap with benchmark masks. Low overlap limits how precisely the model localizes change. Correct direction alone establishes neither correct magnitude nor location. The benchmark does not measure certainty for this pair.</p>
+        <p>On a separate test of 36 Landsat pairs from Xinjiang, each of the three released models found fewer than 1% of labeled water changes. A blank overlay can miss real change. <a href="https://github.com/HassanG04/AI_in_Space/blob/main/docs/research/hassan-gebril/water-change-benchmark.md">Read the regional results</a>.</p>
         {!benchmark.class_iou && <p>Class-specific IoU is unavailable in the returned release benchmark.</p>}
       </div>
     </details>
@@ -54,7 +58,7 @@ export default function ChangeResults({ completed, researcher }) {
           const net = result.net[key];
           const size = Math.abs(net.percentage_points) / scale * 50;
           return <article key={key}><h3>Net {key} change</h3><strong>{signed(net.percentage_points)} <small>pp</small></strong>
-            <p>Estimated {net.direction} · percentage points</p>
+            <p>{net.direction === 'stable' ? 'No net change resolved' : `Estimated ${net.direction}`} · percentage points</p>
             <div className="earth-diverging" aria-hidden="true"><span style={{ width: `${size}%`,
               left: `${net.percentage_points < 0 ? 50 - size : 50}%` }} /></div></article>;
         })}
