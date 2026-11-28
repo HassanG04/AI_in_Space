@@ -35,10 +35,12 @@ export function PublicLayout() {
 }
 
 export function ExplorationLayout() {
+  const hub = useLocation().pathname.replace(/\/+$/, '') === '/hub';
+  const { session } = useAuth();
   return (
     <div className="site-layout">
       <SkipLink />
-      <PublicNavbar exploration />
+      <PublicNavbar exploration hub={hub} roleLabel={hub ? roles[session?.role]?.label : undefined} />
       {import.meta.env.DEV && <PreviewBanner />}
       <main id="main-content" tabIndex={-1}><Outlet /></main>
       <Footer />

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, UserRound, X } from 'lucide-react';
 import Logo from '../branding/Logo.jsx';
 import { Button } from '../common/primitives.jsx';
 
-export default function PublicNavbar({ exploration = false, landing = false }) {
+export default function PublicNavbar({ exploration = false, landing = false, hub = false, roleLabel }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const toggle = useRef(null);
@@ -26,7 +26,7 @@ export default function PublicNavbar({ exploration = false, landing = false }) {
   }
 
   return (
-    <header className={`site-header${landing ? ' landing-header' : ''}${scrolled ? ' is-scrolled' : ''}`}
+    <header className={`site-header${hub ? ' hub-header' : ''}${landing ? ' landing-header' : ''}${scrolled ? ' is-scrolled' : ''}`}
       onKeyDown={closeOnEscape}>
       <div className="frame navbar">
         <Link to={exploration ? '/hub' : '/'} onClick={close}><Logo /></Link>
@@ -39,7 +39,11 @@ export default function PublicNavbar({ exploration = false, landing = false }) {
             <>
               <NavLink to="/hub" end onClick={close}>Exploration Hub</NavLink>
               <NavLink to="/methodology" data-destination="methodology" onClick={close}>Behind the Science</NavLink>
-              <NavLink to="/account" onClick={close}>Account</NavLink>
+              {roleLabel && <span className="hub-nav-role">{roleLabel}</span>}
+              <NavLink to="/account" className={hub ? 'hub-account-link' : undefined} onClick={close}>
+                {hub && <UserRound size={18} aria-hidden="true" />}
+                {hub ? 'Account and Settings' : 'Account'}
+              </NavLink>
             </>
           ) : (
             <>

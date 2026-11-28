@@ -1,22 +1,7 @@
 import { Link } from 'react-router-dom';
-import DestinationCard from '../../components/common/DestinationCard.jsx';
 import HeroSection from '../../components/common/HeroSection.jsx';
 import { Button, Card, ScientificNotice, SectionHeading } from '../../components/common/primitives.jsx';
-import { destinations, methodology } from '../../destinations.js';
-
-export function Hub() {
-  return (
-    <div className="frame">
-      <HeroSection title="Exploration Hub" description="Choose a scientific destination to open its workspace." />
-      <section className="section" aria-labelledby="hub-destinations">
-        <SectionHeading id="hub-destinations" title="Scientific destinations" />
-        <div className="destination-grid">
-          {destinations.map((destination) => <DestinationCard key={destination.key} destination={destination} />)}
-        </div>
-      </section>
-    </div>
-  );
-}
+import { methodology } from '../../destinations.js';
 
 export function Discovery({ destination }) {
   const tools = destination.tools?.filter(({ path }) => !path.includes(':'));

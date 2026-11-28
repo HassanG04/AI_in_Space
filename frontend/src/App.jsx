@@ -5,7 +5,8 @@ import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layo
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
-import { Discovery, Hub, Methodology } from './pages/exploration/ExplorationPages.jsx';
+import { Discovery, Methodology } from './pages/exploration/ExplorationPages.jsx';
+import Hub from './pages/exploration/Hub.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
 import { Account, ToolPage } from './pages/workspace/WorkspacePages.jsx';
