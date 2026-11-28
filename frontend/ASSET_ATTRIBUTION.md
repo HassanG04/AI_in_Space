@@ -1,0 +1,13 @@
+# NVIP landing page imagery
+
+The landing page serves local WebP derivatives from `public/imagery/`. Original release pages give scientific context and full-resolution downloads. The page retains credits beside each usage and in the footer, identifies concepts as illustrations, and uses CSS cropping for composition. The chart contains published Webb observations.
+
+| Local asset | Original source | Creator credit | Usage |
+| --- | --- | --- | --- |
+| `crescent-jupiter.webp` | [A View of Crescent Jupiter from Juno](https://science.nasa.gov/photojournal/a-view-of-crescent-jupiter-from-juno/) | Image data NASA/JPL-Caltech/SwRI/MSSS. Image processing Kevin M. Gill © CC BY. | The source explicitly marks the processing CC BY and does not specify a version. The derivative is re-encoded as WebP. |
+| `wasp-39b.webp` | [Artist’s Impression of WASP-39 b and Its Star](https://esawebb.org/images/weic2213a/) | NASA, ESA, CSA, and J. Olmsted (STScI) | ESA/Webb CC BY 4.0. Resized and re-encoded. Used in Exoplanet Explorer and the Explorer account panel with an artist’s concept label. |
+| `yukon-delta.webp` | [Yukon Delta, Alaska](https://science.nasa.gov/earth/earth-observatory/yukon-delta-alaska-72762/) | NASA Earth Observatory image created by Jesse Allen and Robert Simmon using USGS Landsat data | NASA Earth Science reuse policy applies. The release credits NASA Earth Observatory and USGS data and carries no separate copyright restriction. Resized and re-encoded. |
+| `webb-deep-field.webp` | [Webb Delivers Deepest Infrared Image of Universe Yet](https://esawebb.org/images/webb-first-deep-field/) | NASA, ESA, CSA, and STScI | ESA/Webb CC BY 4.0. Re-encoded. Used in Research Center and the Researcher account panel. |
+| `wasp-39b-transits.webp` | [Hot Gas Giant Exoplanet WASP-39 b (NIRSpec Transit Light Curves)](https://esawebb.org/images/weic2213c/) | NASA, ESA, CSA, and L. Hustak (STScI). Science credited to the JWST Transiting Exoplanet Community Early Release Science Team. | ESA/Webb CC BY 4.0. Resized and re-encoded. The full chart is preserved, including its artist’s concept background. |
+
+Usage terms are available from [NASA Images and Media](https://www.nasa.gov/nasa-brand-center/images-and-media/), [NASA Earth Science](https://science.nasa.gov/earth/faq/), and [ESA/Webb](https://esawebb.org/copyright/). The ESA/Webb license is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NVIP is an independent academic project.

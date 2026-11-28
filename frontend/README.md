@@ -54,6 +54,8 @@ The production build is written to `dist/`. When hosting it, configure history f
 - `src/styles/tokens.css` defines color, typography, layout, and interaction tokens. Apply `data-destination` to a page or component to inherit its accent. Fontsource packages bundle Inter, Space Grotesk, and IBM Plex Mono locally with system fallbacks. Fonts require no browser requests to an external CDN.
 - `public/favicon.svg` supplies the original aperture artwork for both the favicon and the `Logo` component. `Logo` accepts `iconOnly`, `fullName`, and `size`.
 
+The public landing page keeps its composition in src/pages/public/landing.css. Source credits and usage terms for its local WebP imagery are listed in [Asset attribution](ASSET_ATTRIBUTION.md).
+
 ## API and account integration
 
 Copy `.env.example` to `.env.local` for local overrides. `API_PROXY_TARGET` defaults to `http://127.0.0.1:8000` and changes the Vite development proxy target. The proxy forwards `/api` with its path intact. `VITE_API_BASE_URL` defaults to `/api` and is public configuration embedded by Vite. Production hosting must route `/api` or supply the intended API base when building.

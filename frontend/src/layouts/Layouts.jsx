@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/primitives.jsx';
 import Footer from '../components/navigation/Footer.jsx';
 import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
@@ -23,12 +23,13 @@ function PreviewBanner() {
 }
 
 export function PublicLayout() {
+  const landing = useLocation().pathname === '/';
   return (
-    <div className="site-layout">
+    <div className={landing ? 'site-layout landing-layout' : 'site-layout'}>
       <SkipLink />
-      <PublicNavbar />
+      <PublicNavbar landing={landing} />
       <main id="main-content" tabIndex={-1}><Outlet /></main>
-      <Footer />
+      <Footer landing={landing} />
     </div>
   );
 }
