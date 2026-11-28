@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { destinations } from './destinations.js';
 import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
+import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
 import { Discovery, Hub, Methodology } from './pages/exploration/ExplorationPages.jsx';
@@ -23,10 +24,12 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
-        <Route path="login" element={<AuthPage />} />
-        <Route path="register" element={<AuthPage register />} />
         <Route path="methodology" element={<Methodology />} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route element={<AuthLayout />}>
+        <Route path="login" element={<AuthPage />} />
+        <Route path="register" element={<AuthPage register />} />
       </Route>
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>

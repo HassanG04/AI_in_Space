@@ -1,6 +1,6 @@
-# NVIP landing page imagery
+# NVIP frontend imagery
 
-The landing page serves local WebP derivatives from `public/imagery/`. Original release pages give scientific context and full-resolution downloads. The page retains credits beside each usage and in the footer, identifies concepts as illustrations, and uses CSS cropping for composition. The chart contains published Webb observations.
+The public landing and authentication pages serve local WebP derivatives from `public/imagery/`. Original release pages give scientific context and full-resolution downloads. The pages credit imagery where it appears and use CSS cropping for composition. The landing page also lists its imagery credits in the footer and labels conceptual illustrations. The chart contains published Webb observations.
 
 | Local asset | Original source | Creator credit | Usage |
 | --- | --- | --- | --- |
@@ -9,5 +9,6 @@ The landing page serves local WebP derivatives from `public/imagery/`. Original 
 | `yukon-delta.webp` | [Yukon Delta, Alaska](https://science.nasa.gov/earth/earth-observatory/yukon-delta-alaska-72762/) | NASA Earth Observatory image created by Jesse Allen and Robert Simmon using USGS Landsat data | NASA Earth Science reuse policy applies. The release credits NASA Earth Observatory and USGS data and carries no separate copyright restriction. Resized and re-encoded. |
 | `webb-deep-field.webp` | [Webb Delivers Deepest Infrared Image of Universe Yet](https://esawebb.org/images/webb-first-deep-field/) | NASA, ESA, CSA, and STScI | ESA/Webb CC BY 4.0. Re-encoded. Used in Research Center and the Researcher account panel. |
 | `wasp-39b-transits.webp` | [Hot Gas Giant Exoplanet WASP-39 b (NIRSpec Transit Light Curves)](https://esawebb.org/images/weic2213c/) | NASA, ESA, CSA, and L. Hustak (STScI). Science credited to the JWST Transiting Exoplanet Community Early Release Science Team. | ESA/Webb CC BY 4.0. Resized and re-encoded. The full chart is preserved, including its artist’s concept background. |
+| `cosmic-cliffs.webp` | [NIRCam Image of the Cosmic Cliffs in Carina](https://esawebb.org/images/weic2205a/) | NASA, ESA, CSA, and STScI | ESA/Webb CC BY 4.0. Re-encoded as WebP and cropped in the shared sign-in and registration layout. |
 
 Usage terms are available from [NASA Images and Media](https://www.nasa.gov/nasa-brand-center/images-and-media/), [NASA Earth Science](https://science.nasa.gov/earth/faq/), and [ESA/Webb](https://esawebb.org/copyright/). The ESA/Webb license is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NVIP is an independent academic project.

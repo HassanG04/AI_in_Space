@@ -172,10 +172,7 @@
 .hero-description { max-width: 52ch; margin-top: var(--space-6); }
 .hero .actions { margin-top: var(--space-8); }
 .auth-page { max-width: 48rem; padding-block: var(--space-12); }
-.auth-page form, .field { display: grid; gap: var(--space-2); }
-.auth-page form { gap: var(--space-4); margin-top: var(--space-6); }
-.auth-link, .auth-preview .actions { margin-top: var(--space-4); }
-.auth-preview h2 { margin-bottom: var(--space-2); }
+.field { display: grid; gap: var(--space-2); }
 .field label { font-size: .9375rem; font-weight: 650; }
 .field input {
   min-width: 0;
