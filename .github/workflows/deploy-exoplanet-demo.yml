@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'AI/**'
+      - 'frontend/**'
       - 'src/nvip_imagery/__init__.py'
       - 'src/nvip_imagery/change_prediction.py'
       - 'src/nvip_imagery/change_upload.py'
@@ -35,6 +36,19 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and test the frontend
+        working-directory: frontend
+        env:
+          VITE_ENABLE_PUBLIC_DEMO: '1'
+        run: |
+          npm ci --ignore-scripts
+          npm run lint
+          npm test
+          npm run build
       - name: Prepare demo-only package
         run: |
           set -euo pipefail
@@ -46,6 +60,8 @@ jobs:
             src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
             models/paired-land-cover-v1/{model.onnx,manifest.json,onnx-manifest.json,README.md,LICENSE-torchvision.txt} \
             | tar -x -C "$package_dir"
+          mkdir "$package_dir/frontend"
+          cp -R frontend/dist "$package_dir/frontend/dist"
           printf '%s\n' "$GITHUB_SHA" > "$package_dir/AI/deployment-commit.txt"
           python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
             --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
@@ -70,7 +86,7 @@ jobs:
           assert result['model_id'] == 'paired-land-cover-v1' and result['valid_pixels'] > 0
           assert len(result['description']) == 2 and result['overlay_png'].startswith('data:image/png;base64,')
           PY
-            zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI src models .python_packages
+            zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI frontend src models .python_packages
           )
       - name: Sign in with GitHub OIDC
         id: azure-login
@@ -110,6 +126,13 @@ jobs:
             if [[ "$attempt" -eq 18 ]]; then exit 1; fi
             sleep 10
           done
+          curl --fail --silent --show-error --max-time 20 "https://$host/" -o "$RUNNER_TEMP/landing.html"
+          curl --fail --silent --show-error --max-time 20 "https://$host/exoplanets/catalog" -o "$RUNNER_TEMP/catalog.html"
+          cmp "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html"
+          asset=$(python -c 'import re,sys; print(re.search(r"src=\"(/assets/[^\"]+\.js)\"",open(sys.argv[1]).read()).group(1))' "$RUNNER_TEMP/landing.html")
+          curl --fail --silent --show-error --max-time 20 "https://$host$asset" -o /dev/null
+          curl --fail --silent --show-error --max-time 20 "https://$host/api/catalog?mission=TESS" \
+            | python -c 'import json,sys; rows=json.load(sys.stdin)["results"]; assert rows and all(r["mission"] == "TESS" for r in rows)'
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
           curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/satellite-change" -o /dev/null
           curl --fail --max-time 45 --retry 2 --retry-all-errors \
