@@ -19,6 +19,8 @@ import { LoadingState } from './components/common/primitives.jsx';
 
 const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCurveLab.jsx'));
 
+const AIAnalysisLab = lazy(() => import('./pages/exoplanets/aiLab/AIAnalysisLab.jsx'));
+
 export default function App() {
   const { pathname, hash } = useLocation();
 
@@ -56,6 +58,11 @@ export default function App() {
             if (path === '/exoplanets/light-curves') {
               return <Route key={path} path={path} element={
                 <Suspense fallback={<LoadingState message="Loading Light Curve Lab…" />}><LightCurveLab /></Suspense>
+              } />;
+            }
+            if (path === '/exoplanets/ai-lab') {
+              return <Route key={path} path={path} element={
+                <Suspense fallback={<LoadingState message="Loading AI Analysis Lab…" />}><AIAnalysisLab /></Suspense>
               } />;
             }
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
