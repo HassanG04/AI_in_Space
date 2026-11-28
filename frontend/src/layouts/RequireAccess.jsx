@@ -5,6 +5,6 @@ export default function RequireAccess() {
   const { session, preview } = useAuth();
   const location = useLocation();
 
-  if (session || (import.meta.env.DEV && preview)) return <Outlet />;
+  if (session || preview) return <Outlet />;
   return <Navigate to="/login" state={{ from: location }} replace />;
 }

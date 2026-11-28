@@ -11,7 +11,7 @@ const educationalImage = imagery.earth;
 
 export default function EarthDiscovery() {
   const { session, preview } = useAuth();
-  const researcher = (session?.role ?? (import.meta.env.DEV ? preview?.role : undefined)) === 'researcher';
+  const researcher = (session?.role ?? preview?.role) === 'researcher';
   return (
     <div className="earth-page" data-destination="earth">
       <section className="earth-hero" aria-labelledby="earth-title">

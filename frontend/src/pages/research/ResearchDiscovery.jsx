@@ -62,7 +62,7 @@ const questions = {
 
 export default function ResearchDiscovery() {
   const { session, preview } = useAuth();
-  const researcher = (session?.role ?? (import.meta.env.DEV ? preview?.role : undefined)) === 'researcher';
+  const researcher = (session?.role ?? preview?.role) === 'researcher';
   const image = imagery.research;
 
   return (
