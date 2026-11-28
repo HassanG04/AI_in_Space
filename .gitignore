@@ -37,6 +37,7 @@ htmlcov/
 .DS_Store
 Thumbs.db
 node_modules/
+/frontend/dist/
 dist/
 build/
 tmp/
