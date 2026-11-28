@@ -56,6 +56,9 @@
             <p id="mask-guide" class="muted">A mask keeps clouds, shadows, and gaps out of the estimates. If you have one, upload a grayscale PNG that matches the earlier or later image. White keeps usable pixels and black excludes them.</p>
             <label>Mask PNG <input type="file" name="valid_mask" accept="image/png,.png" aria-describedby="mask-guide"></label>
           </details>
+          <label id="satellite-model-field" hidden>Change detection model
+            <select id="satellite-model"></select>
+          </label>
           <button type="submit">Compare images</button>
         </fieldset>
       </form>
@@ -88,8 +91,8 @@
     </section>
     <section class="note" aria-labelledby="limitations-title">
       <h2 id="limitations-title">How to interpret the overlay</h2>
-      <p>Use these estimates to guide inspection. The model correctly identified the net direction of vegetation change on 60 of 120 held-out pairs and water change on 76 of 120. Its mean overlap with labeled change areas was 13.8% IoU. Clouds, seasons, and misalignment can resemble change.</p>
-      <p><a href="https://github.com/HassanG04/AI_in_Space/blob/main/docs/research/hassan-gebril/paired-model-comparison.md">Read the benchmark and limitations</a></p>
+      <p id="satellite-benchmark">Use the overlay to guide inspection. Clouds, shadows and misalignment can resemble change.</p>
+      <p>On a separate test of 36 Landsat pairs from Xinjiang, each of the three released models found fewer than 1% of labeled water changes. <a href="https://github.com/HassanG04/AI_in_Space/blob/main/docs/research/hassan-gebril/water-change-benchmark.md">Read the benchmark and limitations</a>.</p>
     </section>
   </main>
   <footer>NVIP research prototype</footer>
