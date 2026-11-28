@@ -2,7 +2,7 @@
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torchvision.models import resnet18
+from torchvision.models import resnet18, resnet34
 
 
 def conv_block(inputs, outputs):
@@ -11,17 +11,19 @@ def conv_block(inputs, outputs):
 
 
 class PairedResNet(nn.Module):
-    def __init__(self):
+    def __init__(self, *, flair=False):
         super().__init__()
-        self.encoder = resnet18(weights=None)
+        self.encoder = resnet34(weights=None) if flair else resnet18(weights=None)
         del self.encoder.layer4, self.encoder.fc, self.encoder.avgpool
         self.deep = conv_block(256, 32)
         self.middle = nn.Conv2d(128, 32, 1)
         self.shallow = nn.Conv2d(64, 32, 1)
         self.merge = conv_block(32, 32)
         self.head = nn.Sequential(conv_block(64, 32), nn.Conv2d(32, 3, 1))
-        self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
-        self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+        mean = [105.08 / 255, 110.87 / 255, 101.82 / 255] if flair else [0.485, 0.456, 0.406]
+        std = [52.17 / 255, 45.38 / 255, 44.00 / 255] if flair else [0.229, 0.224, 0.225]
+        self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1))
 
     def forward(self, images):
         # Pack both dates into a single encoder call, then exchange temporal context.

@@ -54,10 +54,14 @@ export function createBody(inputs) {
   return body;
 }
 
-export async function runChange(inputs, signal) {
-  return validateChange(await apiFetch('/v1/images/predict-change?previews=1', {
+export async function runChange(inputs, signal, modelId = '') {
+  const query = new URLSearchParams({ previews: '1' });
+  if (modelId) query.set('model', modelId);
+  const result = validateChange(await apiFetch(`/v1/images/predict-change?${query}`, {
     method: 'POST', body: createBody(inputs), signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]),
   }));
+  if (modelId && result.model_id !== modelId) throw new Error('The response used a different satellite model.');
+  return result;
 }
 
 export const getHealth = (_, signal) => apiFetch('/health', { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
