@@ -1,15 +1,21 @@
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Logo from '../components/branding/Logo.jsx';
+import SoundToggle from '../features/audio/SoundToggle.jsx';
+import { useAudio } from '../features/audio/context.js';
 import '../pages/account/auth.css';
 
 export default function AuthLayout() {
+  const { onNavigationClick } = useAudio();
   return (
     <div className="auth-layout">
       <a className="skip-link" href="#main-content">Skip to account form</a>
       <header className="auth-header">
-        <Link to="/" className="auth-brand"><Logo fullName size={36} /></Link>
-        <Link to="/" className="auth-back"><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
+        <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo fullName size={36} /></Link>
+        <div className="sound-nav-actions">
+          <Link to="/" className="auth-back" onClick={onNavigationClick}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
+          <SoundToggle />
+        </div>
       </header>
       <main id="main-content" className="auth-main" tabIndex={-1}>
         <Outlet />

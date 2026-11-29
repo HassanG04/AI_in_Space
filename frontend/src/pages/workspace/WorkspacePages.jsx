@@ -3,6 +3,7 @@ import PageShell from '../../components/common/PageShell.jsx';
 import { Button, EmptyState, ScientificNotice } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import SoundSettings from '../../features/audio/SoundSettings.jsx';
 
 export function ToolPage({ destination, tool }) {
   const { id } = useParams();
@@ -21,10 +22,11 @@ export function ToolPage({ destination, tool }) {
 export function Account() {
   const { preview } = useAuth();
   return (
-    <PageShell title="Account and Settings" description="Manage your NVIP account and preferences when account services become available.">
+    <PageShell title="Account and Settings" description="Adjust browser-local preferences and view NVIP account availability.">
       <ScientificNotice>
         {preview ? `You are viewing the ${roles[preview.role].label} preview.` : 'Account services are pending integration.'}
       </ScientificNotice>
+      <SoundSettings />
     </PageShell>
   );
 }

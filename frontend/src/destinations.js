@@ -29,7 +29,11 @@ export const destinations = [
   },
   {
     key: 'analytics', path: '/analytics', name: 'Analytics & Insights', Icon: ChartNoAxesCombined,
-    description: 'Review patterns across observations and compare scientific results.',
+    description: 'Explore versioned scientific data summaries and preview the browser-local dashboard workflow.',
+    tools: [
+      { path: 'scientific', name: 'Scientific Analytics', description: 'Inspect scientific catalog snapshots, data completeness, and benchmark results.' },
+      { path: 'builder', name: 'Dashboard Builder', description: 'Preview the upcoming workflow for personal CSV datasets.' },
+    ],
   },
 ];
 

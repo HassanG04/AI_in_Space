@@ -9,11 +9,12 @@ import './styles/base.css';
 import './styles/interface.css';
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider.jsx';
+import AudioProvider from './features/audio/AudioProvider.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider><App /></AuthProvider>
+      <AudioProvider><AuthProvider><App /></AuthProvider></AudioProvider>
     </BrowserRouter>
   </StrictMode>,
 );
