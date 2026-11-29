@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-11-28",
+  "conventions": {
+    "catalog": "Count one source row per unique mission-qualified signal ID. Hosts are distinct source host identifiers within each mission.",
+    "completeness": "Divide by all source records in the mission. Categories are exclusive. Blank means empty; invalid means nonnumeric, nonfinite or nonpositive; audited flags take precedence over the nonpositive rule. Usable means finite and positive without a listed flag.",
+    "flags": "Flag periods above 1,000 days, radii above 25 Earth radii, and the Kepler insolation zero. Other source quality flags and measurement lineage are outside this check.",
+    "limitations": "These selected catalogs differ in observations and vetting. Their distributions describe these snapshots. Underlying measurements may include fitted or estimated catalog values."
+  },
+  "catalogs": [
+    {
+      "mission": "Kepler",
+      "records": 9564,
+      "hosts": 8214,
+      "idField": "kepoi_name",
+      "hostField": "kepid",
+      "dispositionField": "koi_disposition",
+      "source": {
+        "path": "data/Exoplanet_Data/catalogs/Kepler.csv",
+        "sha256": "3becbfdd7797406cad7e4ebd33586ff8753412b4261d827877e7f1653bf68481",
+        "releaseDate": null
+      },
+      "dispositions": {
+        "CONFIRMED": 2748,
+        "CANDIDATE": 1977,
+        "FALSE POSITIVE": 4839
+      },
+      "measurements": [
+        {
+          "label": "Orbital period",
+          "unit": "days",
+          "field": "koi_period",
+          "usable": 9556,
+          "blank": 0,
+          "invalid": 0,
+          "flagged": 8
+        },
+        {
+          "label": "Transit duration",
+          "unit": "hours",
+          "field": "koi_duration",
+          "usable": 9564,
+          "blank": 0,
+          "invalid": 0,
+          "flagged": 0
+        },
+        {
+          "label": "Transit depth",
+          "unit": "ppm",
+          "field": "koi_depth",
+          "usable": 9200,
+          "blank": 363,
+          "invalid": 1,
+          "flagged": 0
+        },
+        {
+          "label": "Planetary radius",
+          "unit": "Earth radii",
+          "field": "koi_prad",
+          "usable": 7321,
+          "blank": 363,
+          "invalid": 0,
+          "flagged": 1880
+        },
+        {
+          "label": "Insolation",
+          "unit": "Earth flux",
+          "field": "koi_insol",
+          "usable": 9242,
+          "blank": 321,
+          "invalid": 0,
+          "flagged": 1
+        }
+      ]
+    },
+    {
+      "mission": "TESS",
+      "records": 8148,
+      "hosts": 7826,
+      "idField": "toi",
+      "hostField": "tid",
+      "dispositionField": "tfopwg_disp",
+      "source": {
+        "path": "data/Exoplanet_Data/catalogs/Tess.csv",
+        "sha256": "d2e82a7ae7539f98d37662eec19033b61de2ddc9049c5bb087dfa65d81bf3051",
+        "releaseDate": "2026-10-01"
+      },
+      "dispositions": {
+        "PC": 4824,
+        "FP": 1314,
+        "CP": 814,
+        "KP": 606,
+        "APC": 488,
+        "FA": 100,
+        "Unknown": 2
+      },
+      "measurements": [
+        {
+          "label": "Orbital period",
+          "unit": "days",
+          "field": "pl_orbper",
+          "usable": 8015,
+          "blank": 112,
+          "invalid": 0,
+          "flagged": 21
+        },
+        {
+          "label": "Transit duration",
+          "unit": "hours",
+          "field": "pl_trandurh",
+          "usable": 8144,
+          "blank": 4,
+          "invalid": 0,
+          "flagged": 0
+        },
+        {
+          "label": "Transit depth",
+          "unit": "ppm",
+          "field": "pl_trandep",
+          "usable": 8148,
+          "blank": 0,
+          "invalid": 0,
+          "flagged": 0
+        },
+        {
+          "label": "Planetary radius",
+          "unit": "Earth radii",
+          "field": "pl_rade",
+          "usable": 7521,
+          "blank": 520,
+          "invalid": 0,
+          "flagged": 107
+        },
+        {
+          "label": "Insolation",
+          "unit": "Earth flux",
+          "field": "pl_insol",
+          "usable": 7964,
+          "blank": 184,
+          "invalid": 0,
+          "flagged": 0
+        }
+      ]
+    }
+  ],
+  "priority": {
+    "records": 11457,
+    "method": "priority-rubric-v1",
+    "weights": {
+      "small_radius": 0.3,
+      "moderate_irradiation": 0.35,
+      "transit_depth": 0.2,
+      "host_brightness": 0.15
+    },
+    "minimumCoverage": 0.85,
+    "highThreshold": 60,
+    "source": {
+      "path": "AI/models/priority_catalog.json",
+      "sha256": "2a225e7444954a1702a4ab38b4223b79740f408c762098163849f9563aa16f35",
+      "releaseDate": null
+    },
+    "policySource": {
+      "path": "AI/models/priority_policy.json",
+      "sha256": "7efe2f3b8743ae504e55d7c1356c0be02b9f60f7ecd04389abcd5ef1289bd969",
+      "releaseDate": null
+    },
+    "missions": [
+      {
+        "mission": "Kepler",
+        "eligibleDispositions": [
+          "CONFIRMED",
+          "CANDIDATE"
+        ],
+        "records": 4725,
+        "categories": {
+          "high priority": 69,
+          "low priority": 4548,
+          "insufficient evidence": 108
+        },
+        "coverage": {
+          "1": 4617,
+          "0.65": 1,
+          "0.15": 103,
+          "0.5": 3,
+          "0.8": 1
+        }
+      },
+      {
+        "mission": "TESS",
+        "eligibleDispositions": [
+          "KP",
+          "CP",
+          "PC",
+          "APC"
+        ],
+        "records": 6732,
+        "categories": {
+          "high priority": 42,
+          "low priority": 6292,
+          "insufficient evidence": 398
+        },
+        "coverage": {
+          "1": 6334,
+          "0.65": 9,
+          "0.7": 263,
+          "0.35": 126
+        }
+      }
+    ]
+  },
+  "lightCurves": [
+    {
+      "label": "Bronze target signals",
+      "count": 17594,
+      "source": {
+        "path": "data/lightcurves/bronze/targets.parquet",
+        "sha256": "a502ee0795b51e9a21abe858e115a236230d269ac414b1f46b556ce74bec1dcb",
+        "releaseDate": null
+      }
+    },
+    {
+      "label": "Planned stars",
+      "count": 1000,
+      "source": {
+        "path": "data/lightcurves/bronze/download_plan.parquet",
+        "sha256": "79d5fdf46e3976e9b46d47bb7f0588f80703529dffefa4620597f42dcd77edc2",
+        "releaseDate": null
+      }
+    },
+    {
+      "label": "Light-curve manifest rows",
+      "count": 1231,
+      "source": {
+        "path": "data/lightcurves/bronze/lc_manifest.parquet",
+        "sha256": "6a52a09629c0d9e6180220a768fc3f144d91f7c292d2e05c2dc5cbbd91a01ef7",
+        "releaseDate": null
+      }
+    },
+    {
+      "label": "Silver signal metadata rows",
+      "count": 1437,
+      "source": {
+        "path": "data/lightcurves/silver/silver_signals.parquet",
+        "sha256": "cba304585dcf035cb6e8b8f3bbb378989369cbbbb2863ab7a85995a6fa09e9bd",
+        "releaseDate": null
+      }
+    }
+  ],
+  "earth": {
+    "dynamicEarthNet": {
+      "pairs": 900,
+      "observations": 1800,
+      "splits": {
+        "test": 120,
+        "train": 660,
+        "val": 120
+      },
+      "source": {
+        "path": "data/Imagery_Data/gold/catalogs/dynamic-earthnet-quality-v1.json",
+        "sha256": "114813e7b8114e69e3bf3cacbf9ae53635c38cf3d10ccc84de1437f597147c0e",
+        "releaseDate": null
+      }
+    },
+    "landsat": {
+      "pairs": 2385,
+      "splits": {
+        "validation": 567,
+        "train": 606,
+        "excluded_overlap_buffer": 606,
+        "test": 606
+      },
+      "source": {
+        "path": "data/Imagery_Data/gold/catalogs/landsat-scd-quality-v2.json",
+        "sha256": "fc45e8696a681c44eb084d6703c3f6074663cb53e1acb16dba882aadad795f2a",
+        "releaseDate": null
+      }
+    },
+    "benchmark": {
+      "model": "paired-land-cover-v1",
+      "meanIou": 0.13812722267199876,
+      "pairs": 120,
+      "locations": 10,
+      "grid": 256,
+      "vegetationCorrect": 60,
+      "waterCorrect": 76,
+      "source": {
+        "path": "docs/research/hassan-gebril/results/paired-model-benchmark.json",
+        "sha256": "268503d1193acd0a7c7c5ee7e8610161b8565a8e9fb8d545e5bc90596b5d0ebf",
+        "releaseDate": null,
+        "checksumBasis": "LF-normalized text"
+      }
+    }
+  },
+  "references": [
+    {
+      "path": "data/catalog/column_dictionary.csv",
+      "sha256": "19dceb1d3bec7b197e359bdc89be8f8a524567d76ad8bd1eea6f72431087fd4a",
+      "releaseDate": null
+    },
+    {
+      "path": "docs/candidate-catalog.md",
+      "sha256": "06d6bec99838bf185064bd90af38236c1bfa06296008809816fa287f1aa43af6",
+      "releaseDate": null
+    }
+  ]
+}
