@@ -12,9 +12,9 @@ const destinations = [
   },
   {
     path: '/analytics/builder', title: 'Intelligent Dashboard Builder', icon: LayoutDashboard,
-    status: 'Local CSV profiling available',
-    description: 'Load a CSV to preview original rows, review inferred column types, and inspect missing, invalid, or repeated values.',
-    detail: 'Automatic charts, customization, and export are upcoming.',
+    status: 'Local CSV dashboards available',
+    description: 'Load a CSV, review its column types and data quality, then generate descriptive statistics and interactive charts.',
+    detail: 'Advanced filters, customization, and export are upcoming.',
     action: 'Open Dashboard Builder',
   },
 ];

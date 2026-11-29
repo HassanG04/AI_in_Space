@@ -8,11 +8,12 @@ function RawText({ value }) {
 }
 
 export function DatasetSummary({ file, profile }) {
-  const { records, cells, columns, missing, invalid, duplicates, review } = profile;
+  const { records, cells, columns, missing, invalid, unvalidated, duplicates, review } = profile;
   const stats = [
     ['Records', count.format(records)], ['Columns', count.format(columns.length)], ['Data cells', count.format(cells)],
     ['Completeness', percentage(cells - missing, cells)], ['Missing cells', count.format(missing) + ' · ' + percentage(missing, cells)],
     ['Invalid cells', count.format(invalid) + ' · ' + percentage(invalid, cells)],
+    ['Present, awaiting review', count.format(unvalidated)],
     ['Exact duplicates after first', count.format(duplicates)], ['Columns to review', count.format(review)],
   ];
   return (
@@ -37,7 +38,7 @@ export function ColumnSchema({ columns, overrides, metadata, onType, onMetadata 
       </div>
       <div className="dataset-columns">
         {columns.map((column) => {
-          const { id, name, repeated, activeType, inferredType, reason, missing, invalid, valid, observations, distinct, review } = column;
+          const { id, name, repeated, activeType, inferredType, reason, missing, invalid, unvalidated, valid, observations, distinct, review } = column;
           const presentation = metadata[id] ?? {};
           return (
             <details className="dataset-column" key={id}>
@@ -54,7 +55,7 @@ export function ColumnSchema({ columns, overrides, metadata, onType, onMetadata 
                 <p>Inferred <strong>{typeLabels[inferredType]}</strong>. {reason}</p>
                 <dl className="dataset-column-counts">
                   <div><dt>Observations</dt><dd>{count.format(observations)}</dd></div>
-                  <div><dt>Valid</dt><dd>{count.format(valid)}</dd></div>
+                  <div><dt>{activeType === 'unknown' ? 'Present, awaiting review' : 'Compatible'}</dt><dd>{count.format(activeType === 'unknown' ? unvalidated : valid)}</dd></div>
                   <div><dt>Missing</dt><dd>{count.format(missing)} · {percentage(missing, observations)}</dd></div>
                   <div><dt>Invalid</dt><dd>{count.format(invalid)} · {percentage(invalid, observations)}</dd></div>
                   <div><dt>Distinct nonmissing strings</dt><dd>{count.format(distinct)}</dd></div>
@@ -96,7 +97,7 @@ export function DatasetPreview({ profile, metadata }) {
           <tbody>{profile.preview.map(({ values, statuses }, index) => <tr key={index}>
             <th scope="row">{index + 1}</th>
             {values.map((value, column) => <td key={profile.columns[column].id} data-cell-status={statuses[column]}>
-              {statuses[column] !== 'valid' && <span className="dataset-cell-label">{statuses[column] === 'missing' ? 'Missing' : 'Invalid'}</span>}
+              {statuses[column] !== 'valid' && <span className="dataset-cell-label">{{ missing: 'Missing', invalid: 'Invalid', unvalidated: 'Needs review' }[statuses[column]]}</span>}
               <RawText value={value} />
             </td>)}
           </tr>)}</tbody>

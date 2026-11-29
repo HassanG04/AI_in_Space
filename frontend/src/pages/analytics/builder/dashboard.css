@@ -1,0 +1,13 @@
+.dashboard-charts, .dashboard-chart-grid { display: grid; gap: var(--space-4); min-width: 0; }
+.dashboard-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.generated-chart figcaption, .generated-chart p { overflow-wrap: anywhere; }
+.generated-chart p, .dashboard-pagination { font-size: .875rem; }
+.dashboard-pagination { align-items: center; padding-top: var(--space-3); }
+.dashboard-column-picker { display: grid; gap: var(--space-1); max-width: 25rem; }
+.dashboard-column-picker select {
+  width: 100%; min-height: 2.75rem; padding: var(--space-2);
+  border: var(--border) solid var(--orbital-border); border-radius: var(--radius-input);
+  background: var(--deep-space); color: var(--starlight); font: inherit;
+}
+#dashboard-statistics .analytics-table th, #dashboard-statistics .analytics-table td { min-width: 4.5rem; }
+@media (max-width: 70rem) { .dashboard-chart-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -40,7 +40,7 @@ export function interpretNonmissing(raw, type) {
   }
 }
 
-function isMissing(raw, tokens) {
+export function isMissing(raw, tokens) {
   const trimmed = raw.trim();
   return !trimmed || tokens.has(trimmed);
 }
@@ -50,7 +50,7 @@ function inspectColumn(dataset, column, index, tokens, override, preview) {
   const detected = { number: 0, boolean: 0, date: 0, datetime: 0, numericLike: 0, integers: 0, padded: 0,
     unsafe: 0, dateLike: 0, compact: 0, short: 0 };
   const features = Object.keys(detected);
-  let missing = 0, invalid = 0;
+  let missing = 0, invalid = 0, unvalidated = 0;
   for (const row of dataset.rows) {
     const raw = row[index];
     if (isMissing(raw, tokens)) {
@@ -77,13 +77,15 @@ function inspectColumn(dataset, column, index, tokens, override, preview) {
   const activeType = Object.hasOwn(typeLabels, override) ? override : inferred.type;
   for (const [rowIndex, row] of dataset.rows.entries()) {
     const traits = kinds.get(row[index]);
-    const status = !traits ? 'missing' : traits[activeType] === false ? 'invalid' : 'valid';
+    const status = !traits ? 'missing' : activeType === 'unknown' ? 'unvalidated' :
+      traits[activeType] === false ? 'invalid' : 'valid';
     if (status === 'invalid') invalid++;
+    if (status === 'unvalidated') unvalidated++;
     if (rowIndex < preview.length) preview[rowIndex].statuses.push(status);
   }
   return {
     ...column, inferredType: inferred.type, activeType, reason: inferred.reason, overridden: activeType !== inferred.type,
-    observations: dataset.rows.length, missing, invalid, valid: dataset.rows.length - missing - invalid,
+    observations: dataset.rows.length, missing, invalid, unvalidated, valid: dataset.rows.length - missing - invalid - unvalidated,
     distinct: kinds.size, review: activeType === 'unknown' || invalid > 0,
   };
 }
@@ -124,6 +126,7 @@ export function profileDataset(dataset, { overrides = {}, tokens = [] } = {}) {
     records: dataset.rows.length, cells: dataset.rows.length * columns.length,
     missing: columns.reduce((total, column) => total + column.missing, 0),
     invalid: columns.reduce((total, column) => total + column.invalid, 0),
+    unvalidated: columns.reduce((total, column) => total + column.unvalidated, 0),
     review: columns.filter((column) => column.review).length,
     duplicates: dataset.duplicates, columns, preview,
   };

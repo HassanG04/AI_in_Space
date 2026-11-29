@@ -12,9 +12,9 @@ export function createWorkerController(createWorker, notify) {
     worker?.terminate();
   }
 
-  function reset() {
+  function reset(phase = 'idle') {
     stop();
-    notify({ phase: 'idle' });
+    notify({ phase });
   }
 
   function fail(message) {
@@ -50,6 +50,8 @@ export function createWorkerController(createWorker, notify) {
           const latest = queued;
           queued = null;
           send(latest);
+        } else if (data.error && operation === 'analyze') {
+          notify({ phase: 'error', operation, message: data.error });
         } else if (data.error) {
           fail(data.error);
         } else {
@@ -72,6 +74,11 @@ export function createWorkerController(createWorker, notify) {
 
   return {
     importFile, reset, reject: fail, dispose: stop,
+    analyze() {
+      if (!current || pending) return;
+      notify({ phase: 'working', operation: 'analyze' });
+      send({ id: ++nextId, operation: 'analyze' });
+    },
     reprofile(settings) {
       if (!current) return;
       const request = { id: ++nextId, operation: 'profile', settings };

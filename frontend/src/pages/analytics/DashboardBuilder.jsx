@@ -6,10 +6,12 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { useAudio } from '../../features/audio/context.js';
 import { audioEvents } from '../../features/audio/tones.js';
 import { ColumnSchema, DatasetPreview, DatasetSummary } from './builder/DatasetInspection.jsx';
+import DashboardResults from './builder/DashboardResults.jsx';
 import { normalizeMissingTokens } from './builder/schema.js';
 import { createWorkerController } from './builder/workerController.js';
 import './analytics.css';
 import './builder/builder.css';
+import './builder/dashboard.css';
 
 const idle = { phase: 'idle' };
 
@@ -19,6 +21,7 @@ export default function DashboardBuilder() {
   const { play } = useAudio();
   const [state, setState] = useState(idle);
   const [dataset, setDataset] = useState(null);
+  const [analysis, setAnalysis] = useState(null);
   const [metadata, setMetadata] = useState({});
   const [overrides, setOverrides] = useState({});
   const [appliedTokens, setAppliedTokens] = useState([]);
@@ -28,7 +31,15 @@ export default function DashboardBuilder() {
   const [worker] = useState(() => createWorkerController(
     () => new Worker(new URL('./builder/dataset.worker.js', import.meta.url), { type: 'module' }),
     (update) => {
-      setState(update);
+      setState({ phase: update.phase, operation: update.operation, message: update.message });
+      if (update.operation === 'analyze') {
+        if (update.phase === 'ready') {
+          setAnalysis(update.analysis);
+          play(audioEvents.analysisComplete);
+        } else setAnalysis(null);
+        return;
+      }
+      setAnalysis(null);
       if (update.phase === 'ready') {
         setDataset({ file: update.file, profile: update.profile });
         if (update.operation === 'import') play(audioEvents.analysisComplete);
@@ -53,8 +64,8 @@ export default function DashboardBuilder() {
     else worker.importFile(files[0]);
   }
 
-  function reset() {
-    worker.reset();
+  function reset(phase) {
+    worker.reset(phase);
     clearOptions();
     input.current?.focus();
   }
@@ -80,6 +91,7 @@ export default function DashboardBuilder() {
 
   const busy = state.phase === 'working';
   const refreshing = busy && state.operation === 'profile';
+  const analyzing = busy && state.operation === 'analyze';
 
   return (
     <div className="analytics-workspace" data-destination="analytics">
@@ -101,11 +113,12 @@ export default function DashboardBuilder() {
           <p id="builder-limits">One UTF-8 CSV up to 3 MiB, with a header, up to 25,000 rows, 50 columns, 500,000 cells, and 8 KiB per field.</p>
         </div>
         <div className="dataset-status">
-          <p role="status">{busy ? refreshing ? 'Updating the profile. The last completed results are shown below.' : 'Reading and profiling CSV…' :
-            state.phase === 'ready' ? 'Dataset profile ready.' : state.phase === 'idle' ? 'Choose a file to begin.' : ''}</p>
-          {state.phase === 'error' && <p role="alert">{state.message}</p>}
-          {(dataset || busy) && <div className="actions"><Button variant="secondary" onClick={reset}>
-            {busy ? refreshing ? 'Cancel and clear dataset' : 'Cancel import' : 'Clear dataset'}
+          <p role="status">{refreshing ? 'Updating the profile. The last completed profile is shown below.' :
+            busy && !analyzing ? 'Reading and profiling CSV…' : state.phase === 'canceled' ? 'Processing canceled. Choose a CSV to begin again.' :
+            dataset ? 'Dataset profile ready.' : state.phase === 'idle' ? 'Choose a file to begin.' : ''}</p>
+          {state.phase === 'error' && state.operation !== 'analyze' && <p role="alert">{state.message}</p>}
+          {(dataset || busy) && <div className="actions"><Button variant="secondary" onClick={() => reset(busy ? 'canceled' : 'idle')}>
+            {busy ? (refreshing || analyzing) ? 'Cancel and clear dataset' : 'Cancel import' : 'Clear dataset'}
           </Button></div>}
         </div>
       </section>
@@ -129,10 +142,18 @@ export default function DashboardBuilder() {
         <DatasetPreview profile={dataset.profile} metadata={metadata} />
       </div>}
 
-      <aside className="analytics-builder-note">
-        <h2>Dashboard generation is upcoming</h2>
-        <p>Use this stage to review your data and correct its schema. Statistics and automatic chart recommendations are planned for the next stage.</p>
-      </aside>
+      <section className="dataset-panel" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading">Generate dashboard</h2>
+        <p>Generate descriptive statistics and rule-based chart recommendations from the current schema and missing-value policy.</p>
+        <div className="actions"><Button disabled={!dataset || busy} onClick={() => worker.analyze()}>
+          {analysis ? 'Regenerate dashboard' : 'Generate dashboard'}
+        </Button></div>
+        <p role="status">{analyzing ? 'Calculating statistics and preparing charts…' : analysis ? 'Dashboard ready.' :
+          refreshing ? 'Wait for the updated profile, then generate a dashboard.' : dataset ? 'Generate a dashboard from this profile.' :
+          'Dashboard generation becomes available after a CSV is profiled.'}</p>
+        {state.phase === 'error' && state.operation === 'analyze' && <p role="alert">{state.message}</p>}
+      </section>
+      {analysis && dataset && <DashboardResults result={analysis} profile={dataset.profile} metadata={metadata} researcher={researcher} />}
     </div>
   );
 }
