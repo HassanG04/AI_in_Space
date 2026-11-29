@@ -15,6 +15,9 @@ approved issue or claim that proposed infrastructure already exists.
 
 ## Active imagery work — 19 November 2026
 
+The [28 November water-change experiment](water-change-benchmark.md) evaluates
+the water false alarms reported in the website and documents the three-model selector.
+
 **25 November 2026 model update.** The [paired model comparison](paired-model-comparison.md)
 documents the three candidates and site-facing evaluation. The [model and integration guide](../../../models/paired-land-cover-v1/README.md)
 provide the released weights, a CPU backend adapter, and the frontend overlay contract.

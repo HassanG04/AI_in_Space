@@ -13,10 +13,19 @@ SOURCES = {
                  "pytorch_model.bin", "1d92fca7bc19313523ad23dff7f89800791baa592f40366537a829bd436e5e14"),
 }
 
+TRANSFER_SOURCES = {
+    "flair": ("IGNF/FLAIR-INC_rgb_15cl_resnet34-deeplabv3", "8c7c239d9205d93e8d051ea659e2522f5bda2668",
+              "FLAIR-INC_rgb_15cl_resnet34-deeplabv3_weights.pth",
+              "b872ab0a4940bf1344e194df6e9a71b1f1847d5771ae450459cabacd42a05541"),
+    "mobile": ("timm/mobilenetv3_large_100.ra_in1k", "96f46a1c52932f27492dff66c72378eb99b443a7",
+               "pytorch_model.bin", "f2ab36b2846db4c33c5472b0f7fdd46aca0836b0eeb5ccf469492f8709db0c08"),
+    "efficient": ("timm/efficientnet_b0.ra_in1k", "1b5383e5f79cc0f7fc067e372f8f26a5fa73f26a",
+                  "pytorch_model.bin", "52487d0cd13681cf2ae61fdae3c913f45c1d4967e69432a2065da4695ae343fd"),
+}
 
-def fetch(out):
+def fetch(out, sources=SOURCES):
     out.mkdir(parents=True, exist_ok=True)
-    for key, (repo, rev, filename, checksum) in SOURCES.items():
+    for key, (repo, rev, filename, checksum) in sources.items():
         target = out / (key + ".pth")
         if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() == checksum:
             continue
@@ -36,4 +45,6 @@ def fetch(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    fetch(parser.parse_args().out)
+    parser.add_argument("--transfer", action="store_true", help="Download the three RGB transfer candidates")
+    args = parser.parse_args()
+    fetch(args.out, TRANSFER_SOURCES if args.transfer else SOURCES)

@@ -37,6 +37,7 @@ htmlcov/
 .DS_Store
 Thumbs.db
 node_modules/
+/frontend/dist/
 dist/
 build/
 tmp/
@@ -95,3 +96,13 @@ output/
 *.onnx
 !/models/paired-land-cover-v1/model.pt
 !/models/paired-land-cover-v1/model.onnx
+!/models/rgb-change-v2/
+/models/rgb-change-v2/*
+!/models/rgb-change-v2/catalog.json
+!/models/rgb-change-v2/README.md
+!/models/rgb-change-v2/LICENSE*
+!/models/rgb-change-v2/change-*-v2/
+/models/rgb-change-v2/change-*-v2/*
+!/models/rgb-change-v2/change-*-v2/manifest.json
+!/models/rgb-change-v2/change-*-v2/onnx-manifest.json
+!/models/rgb-change-v2/change-*-v2/model.onnx

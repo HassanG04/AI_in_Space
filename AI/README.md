@@ -61,10 +61,12 @@ responsible for matching the map footprint and alignment. The page displays
 optional date labels, an adjustable change overlay, and estimated net vegetation
 and water changes. An optional binary grayscale PNG excludes clouds, shadows and other
 invalid pixels. The April 2018–2019 DynamicEarthNet validation example has no
-cloud mask. The [model release](../models/paired-land-cover-v1/README.md) documents
+cloud mask. The [model release](../models/rgb-change-v2/README.md) documents
 the multipart request, benchmark, limitations and attribution.
 
-The Azure package includes the checked ONNX export and its source model hash.
+The Azure package includes the three checked ONNX releases. Both web interfaces
+read their IDs, display names, and recommended default from `/api/health`.
+The optional `model` query parameter selects the checkpoint for a comparison.
 Azure enables the route with `NVIP_ENABLE_SATELLITE_CHANGE=1`, uses one CPU
 inference at a time and keeps uploads in memory for the request. To run the same
 site from the repo root locally, install `AI/runtime-requirements.txt` and set

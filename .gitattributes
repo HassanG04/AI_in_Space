@@ -16,6 +16,7 @@
 *.parquet binary
 *.png binary
 /models/paired-land-cover-v1/model.pt binary
+/models/rgb-change-v2/**/model.onnx binary
 /AI/models/*.json -text
 *.rar binary
 

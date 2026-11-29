@@ -26,6 +26,8 @@ def restore(path):
         model = new_model()
     elif state["architecture"] == "paired-resnet18-v1":
         model = PairedResNet()
+    elif state["architecture"] == "paired-flair-resnet34-v1":
+        model = PairedResNet(flair=True)
     else:
         raise ValueError("Unknown model architecture")
     model.load_state_dict(state["model"])
