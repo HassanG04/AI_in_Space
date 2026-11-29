@@ -4,6 +4,7 @@ import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { destinations } from '../../destinations.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useAudio } from '../../features/audio/context.js';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
 import './hub.css';
@@ -32,11 +33,12 @@ function AnalyticsIllustration() {
 }
 
 function HubDestination({ destination }) {
+  const { onNavigationClick } = useAudio();
   const { key, path, name, Icon } = destination;
   const image = key === 'analytics' ? null : imagery[key];
   return (
     <article className="hub-destination" data-destination={key}>
-      <Link className="hub-destination-link" to={path} aria-labelledby={`hub-${key}-title`}>
+      <Link className="hub-destination-link" to={path} aria-labelledby={`hub-${key}-title`} onClick={onNavigationClick}>
         {image ? <img src={image.src} alt={image.alt} width={image.width} height={image.height}
           loading="lazy" decoding="async" /> : <AnalyticsIllustration />}
         <div className="hub-destination-copy">

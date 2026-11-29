@@ -1,21 +1,23 @@
 import { Link } from 'react-router-dom';
 import Logo from '../branding/Logo.jsx';
+import { useAudio } from '../../features/audio/context.js';
 import { imagery } from '../../pages/public/imagery.js';
 
 export default function Footer({ landing = false }) {
+  const { onNavigationClick } = useAudio();
   return (
     <footer className={`site-footer${landing ? ' landing-footer' : ''}`}>
       <div className="frame footer-inner">
         {landing ? (
           <>
             <div>
-              <Link to="/"><Logo fullName size={36} /></Link>
+              <Link to="/" onClick={onNavigationClick}><Logo fullName size={36} /></Link>
               <p className="footer-description">An academic platform for exploring space observations, Earth imagery, and scientific research.</p>
             </div>
             <nav aria-label="Footer navigation">
-              <Link to="/#destinations">Destinations</Link>
-              <Link to="/methodology">Behind the Science</Link>
-              <Link to="/login">Sign in</Link>
+              <Link to="/#destinations" onClick={onNavigationClick}>Destinations</Link>
+              <Link to="/methodology" onClick={onNavigationClick}>Behind the Science</Link>
+              <Link to="/login" onClick={onNavigationClick}>Sign in</Link>
             </nav>
             <details>
               <summary>Scientific imagery and credits</summary>
@@ -29,9 +31,9 @@ export default function Footer({ landing = false }) {
           </>
         ) : (
           <>
-            <Link to="/"><Logo fullName size={32} /></Link>
+            <Link to="/" onClick={onNavigationClick}><Logo fullName size={32} /></Link>
             <p>Independent academic project</p>
-            <Link to="/methodology">Behind the Science</Link>
+            <Link to="/methodology" onClick={onNavigationClick}>Behind the Science</Link>
           </>
         )}
       </div>
