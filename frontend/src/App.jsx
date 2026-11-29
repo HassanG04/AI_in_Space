@@ -5,7 +5,7 @@ import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layo
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
-import { Discovery, Methodology } from './pages/exploration/ExplorationPages.jsx';
+import { Methodology } from './pages/exploration/ExplorationPages.jsx';
 import CandidateObservatory from './pages/exoplanets/CandidateObservatory.jsx';
 import ExoplanetCatalog from './pages/exoplanets/ExoplanetCatalog.jsx';
 import ExoplanetDiscovery from './pages/exoplanets/ExoplanetDiscovery.jsx';
@@ -28,6 +28,9 @@ const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.j
 const ResearchDiscovery = lazy(() => import('./pages/research/ResearchDiscovery.jsx'));
 const AskNvip = lazy(() => import('./pages/research/assistant/AskNvip.jsx'));
 const ScientificLiterature = lazy(() => import('./pages/research/literature/ScientificLiterature.jsx'));
+const AnalyticsDiscovery = lazy(() => import('./pages/analytics/AnalyticsDiscovery.jsx'));
+const ScientificAnalytics = lazy(() => import('./pages/analytics/ScientificAnalytics.jsx'));
+const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.jsx'));
 
 export default function App() {
   const { pathname, hash } = useLocation();
@@ -53,14 +56,12 @@ export default function App() {
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
           <Route path="hub" element={<Hub />} />
-          {destinations.filter(({ key }) => key === 'analytics').map((destination) => (
-            <Route key={destination.key} path={destination.path} element={<Discovery destination={destination} />} />
-          ))}
         </Route>
         <Route element={<WorkspaceLayout />}>
           <Route path="exoplanets" element={<ExoplanetDiscovery />} />
           <Route path="earth" element={<Suspense fallback={<LoadingState />}><EarthDiscovery /></Suspense>} />
           <Route path="research" element={<Suspense fallback={<LoadingState />}><ResearchDiscovery /></Suspense>} />
+          <Route path="analytics" element={<Suspense fallback={<LoadingState />}><AnalyticsDiscovery /></Suspense>} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<ExoplanetCatalog />} />;
@@ -79,6 +80,8 @@ export default function App() {
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ChangeDetectionLab /></Suspense>} />;
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><AskNvip /></Suspense>} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificLiterature /></Suspense>} />;
+            if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificAnalytics /></Suspense>} />;
+            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><DashboardBuilder /></Suspense>} />;
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />
