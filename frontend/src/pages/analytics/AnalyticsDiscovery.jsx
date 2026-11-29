@@ -12,10 +12,10 @@ const destinations = [
   },
   {
     path: '/analytics/builder', title: 'Intelligent Dashboard Builder', icon: LayoutDashboard,
-    status: 'Workflow preview',
-    description: 'The planned workspace will profile your CSV, detect column types, summarize data quality, and recommend interactive charts.',
-    detail: 'Upload, visualization, customization, and export are upcoming.',
-    action: 'Preview the builder workflow',
+    status: 'Local CSV profiling available',
+    description: 'Load a CSV to preview original rows, review inferred column types, and inspect missing, invalid, or repeated values.',
+    detail: 'Automatic charts, customization, and export are upcoming.',
+    action: 'Open Dashboard Builder',
   },
 ];
 

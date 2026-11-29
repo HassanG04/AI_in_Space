@@ -1,6 +1,6 @@
 # Analytics & Insights
 
-The protected workspace offers Discovery at `/analytics`, Scientific Analytics at `/analytics/scientific`, and a workflow preview at `/analytics/builder`.
+The protected workspace offers Discovery at `/analytics`, Scientific Analytics at `/analytics/scientific`, and local CSV profiling at `/analytics/builder`.
 
 ## Reproduce the snapshot
 
@@ -19,4 +19,4 @@ Light-curve metadata counts describe four different entities or stages. The page
 
 ## Later integration
 
-Task 08C will introduce browser-local CSV import and processing. This builder preview has no upload control. Detailed physical distributions need reviewed cohort and quality policies. Live aggregates require an approved data contract and versioned provenance. Power BI needs approved report and semantic model artifacts, workspace/report/model identifiers, backend authorization and row-level access, licensing or capacity, refresh ownership, and a secure embedding configuration. Scientific Analytics uses the local snapshot independently of those requirements.
+The [Dashboard Builder](DASHBOARD_BUILDER.md) supports browser-local CSV import and profiling. Detailed physical distributions need reviewed cohort and quality policies. Live aggregates require an approved data contract and versioned provenance. Power BI needs approved report and semantic model artifacts, workspace/report/model identifiers, backend authorization and row-level access, licensing or capacity, refresh ownership, and a secure embedding configuration. Scientific Analytics uses the local snapshot independently of those requirements.

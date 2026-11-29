@@ -29,10 +29,10 @@ export const destinations = [
   },
   {
     key: 'analytics', path: '/analytics', name: 'Analytics & Insights', Icon: ChartNoAxesCombined,
-    description: 'Explore versioned scientific data summaries and preview the browser-local dashboard workflow.',
+    description: 'Explore versioned scientific summaries and profile your own CSV in the browser.',
     tools: [
       { path: 'scientific', name: 'Scientific Analytics', description: 'Inspect scientific catalog snapshots, data completeness, and benchmark results.' },
-      { path: 'builder', name: 'Dashboard Builder', description: 'Preview the upcoming workflow for personal CSV datasets.' },
+      { path: 'builder', name: 'Dashboard Builder', description: 'Import a CSV, inspect data quality, and correct column types.' },
     ],
   },
 ];
