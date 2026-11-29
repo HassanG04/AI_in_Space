@@ -51,11 +51,11 @@ export function recommendCharts({ numeric, categories, temporal, profile, pairs 
   const grouped = bestPaired(categories.filter(({ frequency }) => frequency.distinct > 1), numeric, 'grouped');
   if (grouped) chosen.push({ ...grouped, reason: 'At least two groups have multiple paired measurements for comparison.' });
 
-  const quality = profile.columns.filter(({ missing, invalid }) => missing || invalid)
-    .sort((a, b) => b.missing + b.invalid - a.missing - a.invalid);
+  const issues = (column) => column.missing + column.invalid + column.unvalidated;
+  const quality = profile.columns.filter(issues).sort((a, b) => issues(b) - issues(a));
   if (quality.length) chosen.push({
     kind: 'quality', columns: [], count: profile.records,
-    entries: quality.slice(0, chartLimits.categories).map(({ id, missing, invalid }) => ({ id, missing, invalid })),
+    entries: quality.slice(0, chartLimits.categories),
     omitted: Math.max(0, quality.length - chartLimits.categories),
     reason: 'Some columns contain missing or incompatible cells that affect the analytical cohorts.',
   });

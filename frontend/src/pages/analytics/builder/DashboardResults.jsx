@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import GeneratedChart, { ResultTable } from './GeneratedChart.jsx';
 import { displayNumber } from './chartPresentation.js';
 
@@ -7,7 +7,6 @@ const stats = [
   ['min', 'Min'], ['max', 'Max'], ['mean', 'Mean'], ['median', 'Median'],
   ['q1', 'Q1'], ['q3', 'Q3'], ['iqr', 'IQR'], ['sampleSD', 'Sample SD'], ['sampleVariance', 'Sample variance'],
 ];
-const abbreviate = (value, limit) => value.length > limit ? value.slice(0, limit - 1) + '…' : value;
 
 function CategorySummary({ categories, names }) {
   const [id, setId] = useState(categories[0].id);
@@ -33,28 +32,22 @@ function CategorySummary({ categories, names }) {
   );
 }
 
-export default function DashboardResults({ result, profile, metadata, researcher }) {
+export default function DashboardResults({ result, profile, names, configs, researcher }) {
   const { numeric, categories, charts, correlations } = result;
-  const names = useMemo(() => {
-    const labels = new Map();
-    for (const { id, name } of profile.columns) {
-      const { label, unit } = metadata[id] ?? {};
-      const display = abbreviate(label?.trim() || name, 160);
-      labels.set(id, display + (unit?.trim() ? ' (' + abbreviate(unit.trim(), 80) + ')' : ''));
-    }
-    const frequencies = new Map();
-    for (const label of labels.values()) frequencies.set(label, (frequencies.get(label) ?? 0) + 1);
-    return new Map([...labels].map(([id, label]) => [id, frequencies.get(label) > 1 ? label + ' · ' + id : label]));
-  }, [metadata, profile.columns]);
+  const byId = new Map(charts.map((spec, i) => [spec.id ?? 'recommended-' + (i + 1), spec]));
+  const percent = (count) => profile.cells ? (100 * count / profile.cells).toFixed(2) + '% of selected cells' : 'Unavailable';
 
   return (
     <div className="dataset-results">
       <section className="dataset-panel" aria-labelledby="dashboard-overview">
         <h3 id="dashboard-overview">Dashboard overview</h3>
-        <p>{profile.records.toLocaleString()} source records · {numeric.length} numeric columns · {categories.length} categorical or Boolean columns · {charts.length} recommended charts</p>
+        <p>{profile.records.toLocaleString()} selected records · {numeric.length} numeric columns · {categories.length} categorical or Boolean columns · {configs.length} charts</p>
+        <p>Selected quality: {profile.missing} missing ({percent(profile.missing)}) · {profile.invalid} invalid ({percent(profile.invalid)}) · {profile.unvalidated} unvalidated ({percent(profile.unvalidated)})</p>
         <p>Calculations use all compatible observations for each result. Missing and invalid values are excluded where relevant. Duplicate records remain included.</p>
         {researcher && <p>Quartiles interpolate at (n−1)p. Variance and standard deviation use n−1. Temporal plots retain source timestamps and show zoned timestamps on a UTC axis.</p>}
       </section>
+      {profile.records === 0 && <p className="analytics-builder-note" role="status">No records match the applied filters. Edit or reset the filters to select records.</p>}
+      {profile.records > 0 && <>
       <section className="dataset-panel" aria-labelledby="dashboard-statistics">
         <h3 id="dashboard-statistics">Descriptive statistics</h3>
         {numeric.length ? <ResultTable caption="Numeric summaries by active column" pageSize={10}
@@ -63,13 +56,19 @@ export default function DashboardResults({ result, profile, metadata, researcher
         /> : <p>No columns have a numeric interpretation. Identifiers and columns requiring review are excluded.</p>}
       </section>
       {categories.length > 0 && <CategorySummary categories={categories} names={names} />}
+      </>}
       <section className="dashboard-charts" aria-labelledby="dashboard-charts">
-        <h3 id="dashboard-charts">Recommended charts</h3>
-        {charts.length ? <div className="dashboard-chart-grid">
-          {charts.map((spec) => <GeneratedChart key={spec.kind + ':' + spec.columns.join(':')} spec={spec} names={names} />)}
+        <h3 id="dashboard-charts">Dashboard charts</h3>
+        {configs.length ? <div className="dashboard-chart-grid">
+          {configs.map((config, index) => {
+            const spec = byId.get(config.id);
+            return spec?.unavailable ? <article className="analytics-chart" key={config.id}>
+              <h4>{config.title || 'Chart ' + (index + 1)}</h4><p>{spec.unavailable}</p>
+            </article> : spec && <GeneratedChart key={config.id} spec={spec} config={config} names={names} />;
+          })}
         </div> : <p className="analytics-builder-note">The active schema and available observations do not support a meaningful automatic chart.</p>}
       </section>
-      {correlations.keys.length > 0 && <section className="dataset-panel" aria-labelledby="dashboard-correlation">
+      {profile.records > 0 && correlations.keys.length > 0 && <section className="dataset-panel" aria-labelledby="dashboard-correlation">
         <h3 id="dashboard-correlation">Pearson correlation</h3>
         <p>Each pair uses rows with both numeric values present and valid. Correlation requires at least three pairs and variation in both columns. Correlation does not imply causation.</p>
         <p>Symmetric pairs appear once. Diagonals use the same eligibility rules.</p>

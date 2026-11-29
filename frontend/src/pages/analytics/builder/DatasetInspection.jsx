@@ -19,7 +19,7 @@ export function DatasetSummary({ file, profile }) {
   return (
     <section className="dataset-panel" aria-labelledby="dataset-overview">
       <div className="dataset-section-title">
-        <h2 id="dataset-overview">Dataset overview</h2>
+        <h2 id="dataset-overview">Source dataset overview</h2>
         <p className="dataset-file"><strong>{file.name}</strong> · {count.format(file.size)} bytes</p>
       </div>
       <dl className="dataset-metrics">{stats.map(([label, value]) =>
@@ -83,19 +83,20 @@ export function ColumnSchema({ columns, overrides, metadata, onType, onMetadata 
   );
 }
 
-export function DatasetPreview({ profile, metadata }) {
+export function DatasetPreview({ profile, metadata, selected = false }) {
+  const id = selected ? 'selected-preview' : 'dataset-preview';
   return (
-    <section className="dataset-panel" aria-labelledby="dataset-preview">
-      <h2 id="dataset-preview">Original data preview</h2>
-      <p id="dataset-preview-caption">Showing the first {count.format(profile.preview.length)} of {count.format(profile.records)} records, up to 100. Profiling uses every record.</p>
-      <div className="dataset-table-scroll" role="region" aria-labelledby="dataset-preview" tabIndex={0}>
-        <table className="analytics-table dataset-table" aria-describedby="dataset-preview-caption">
+    <section className="dataset-panel" aria-labelledby={id}>
+      <h2 id={id}>{selected ? 'Selected records preview' : 'Original data preview'}</h2>
+      <p id={id + '-caption'}>Showing the first {count.format(profile.preview.length)} of {count.format(profile.records)} records, up to 100. Profiling uses every record in this cohort.</p>
+      <div className="dataset-table-scroll" role="region" aria-labelledby={id} tabIndex={0}>
+        <table className="analytics-table dataset-table" aria-describedby={id + '-caption'}>
           <thead><tr><th scope="col">Row</th>{profile.columns.map(({ id, name, repeated }) =>
             <th scope="col" key={id}><RawText value={name} />{repeated && <small>{id}</small>}
               {(metadata[id]?.label || metadata[id]?.unit) && <small>{[metadata[id].label, metadata[id].unit].filter(Boolean).join(' · ')}</small>}
             </th>)}</tr></thead>
-          <tbody>{profile.preview.map(({ values, statuses }, index) => <tr key={index}>
-            <th scope="row">{index + 1}</th>
+          <tbody>{profile.preview.map(({ values, statuses, row }, index) => <tr key={index}>
+            <th scope="row">{row ?? index + 1}</th>
             {values.map((value, column) => <td key={profile.columns[column].id} data-cell-status={statuses[column]}>
               {statuses[column] !== 'valid' && <span className="dataset-cell-label">{{ missing: 'Missing', invalid: 'Invalid', unvalidated: 'Needs review' }[statuses[column]]}</span>}
               <RawText value={value} />

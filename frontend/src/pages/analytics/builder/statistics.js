@@ -72,11 +72,11 @@ export function pearson(x, y) {
   return { n, r: Number.isFinite(r) ? Math.max(-1, Math.min(1, r)) : null };
 }
 
-export function histogram(sorted) {
+export function histogram(sorted, binCount) {
   if (!sorted.length) return [];
   const min = sorted[0], max = sorted.at(-1);
   if (min === max) return [{ lower: min, upper: max, count: sorted.length, inclusive: true }];
-  const target = Math.min(30, Math.ceil(Math.log2(sorted.length)) + 1);
+  const target = binCount ?? Math.min(chartLimits.bins, Math.ceil(Math.log2(sorted.length)) + 1);
   const edges = [min];
   for (let i = 1; i < target; i++) {
     const value = interpolate(min, max, i / target);
@@ -94,7 +94,7 @@ export function histogram(sorted) {
   return bins;
 }
 
-export const chartLimits = Object.freeze({ charts: 6, points: 3000, categories: 20 });
+export const chartLimits = Object.freeze({ charts: 6, points: 3000, categories: 20, bins: 30 });
 
 export function sampleDisplay(rows) {
   if (rows.length <= chartLimits.points) return rows;

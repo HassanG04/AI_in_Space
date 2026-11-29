@@ -36,7 +36,7 @@ export function prepareChart(candidate) {
   const spec = {
     kind, columns: columns.map(({ id }) => id), reason: candidate.reason, count: candidate.count,
   };
-  if (kind === 'histogram') return { ...spec, bins: histogram(columns[0].sorted) };
+  if (kind === 'histogram') return { ...spec, bins: histogram(columns[0].sorted, candidate.bins) };
   if (kind === 'frequency') return { ...spec, entries: columns[0].frequency.entries, omitted: columns[0].frequency.omitted };
   if (kind === 'quality') return { ...spec, entries: candidate.entries, omitted: candidate.omitted };
   const [x, y] = columns;
@@ -54,7 +54,7 @@ export function prepareChart(candidate) {
       const { mean, median } = describeNumbers(values);
       return { id: 'group-' + (i + 1), label: shortened(label), count: values.length, mean, median };
     });
-    return { ...spec, entries, omitted: ranked.length - entries.length };
+    return { ...spec, count: ranked.reduce((sum, [, values]) => sum + values.length, 0), entries, omitted: ranked.length - entries.length };
   }
   const points = [];
   for (let i = 0; i < x.values.length; i++) {
@@ -62,11 +62,11 @@ export function prepareChart(candidate) {
     const left = x.values[i];
     if (kind === 'temporal' && left !== null) {
       const { epoch, nanos } = temporalValue(left);
-      points.push({ x: epoch, nanos, y: y.values[i], row: i + 1, sourceTime: left });
+      points.push({ x: epoch, nanos, y: y.values[i], row: candidate.sourceRows?.[i] ?? i + 1, sourceTime: left });
     } else if (kind === 'scatter' && Number.isFinite(left)) {
-      points.push({ x: left, y: y.values[i], row: i + 1 });
+      points.push({ x: left, y: y.values[i], row: candidate.sourceRows?.[i] ?? i + 1 });
     }
   }
   if (kind === 'temporal') points.sort((a, b) => a.x - b.x || a.nanos - b.nanos || a.row - b.row);
-  return { ...spec, dateOnly: x.activeType === 'date', points: sampleDisplay(points) };
+  return { ...spec, count: points.length, dateOnly: x.activeType === 'date', points: sampleDisplay(points) };
 }

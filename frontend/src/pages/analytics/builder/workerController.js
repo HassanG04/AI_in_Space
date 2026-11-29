@@ -44,18 +44,18 @@ export function createWorkerController(createWorker, notify) {
       current = worker;
       worker.onmessage = ({ data }) => {
         if (worker !== current || data.id !== pending?.id) return;
-        const { operation } = pending;
+        const { operation, settings } = pending;
         pending = null;
         if (queued) {
           const latest = queued;
           queued = null;
           send(latest);
-        } else if (data.error && operation === 'analyze') {
+        } else if (data.error && ['analyze', 'categories', 'csv'].includes(operation)) {
           notify({ phase: 'error', operation, message: data.error });
         } else if (data.error) {
           fail(data.error);
         } else {
-          notify({ phase: 'ready', operation, ...data.result });
+          notify({ phase: 'ready', operation, settings, ...data.result });
         }
       };
       worker.onerror = (event) => {
@@ -74,10 +74,20 @@ export function createWorkerController(createWorker, notify) {
 
   return {
     importFile, reset, reject: fail, dispose: stop,
-    analyze() {
+    analyze(settings) {
       if (!current || pending) return;
       notify({ phase: 'working', operation: 'analyze' });
-      send({ id: ++nextId, operation: 'analyze' });
+      send({ id: ++nextId, operation: 'analyze', settings });
+    },
+    lookupCategories(settings) {
+      if (!current || pending) return;
+      notify({ phase: 'working', operation: 'categories', settings });
+      send({ id: ++nextId, operation: 'categories', settings });
+    },
+    exportCsv(revision) {
+      if (!current || pending) return;
+      notify({ phase: 'working', operation: 'csv' });
+      send({ id: ++nextId, operation: 'csv', settings: { revision } });
     },
     reprofile(settings) {
       if (!current) return;

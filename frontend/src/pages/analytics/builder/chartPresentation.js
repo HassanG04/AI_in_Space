@@ -6,7 +6,7 @@ export const displayNumber = (value) => value === null ? 'Unavailable' :
 export const plotText = (value) => String(value).replace(/[\r\n\t]/g, ' ').replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-export function chartModel(spec, names) {
+export function chartModel(spec, names, config = {}) {
   const [first, second] = spec.columns.map((id) => names.get(id));
   const label = (entry, index) => (index + 1) + '. ' + entry.label;
   const bar = (x, y, name, customdata, hovertemplate) => ({ type: 'bar', x, y, name, customdata, hovertemplate });
@@ -25,23 +25,31 @@ export function chartModel(spec, names) {
       headers: ['Bin boundaries', 'Count'], rows: spec.bins.map(({ count }, i) => [bins[i], count]),
     };
   }
-  if (spec.kind === 'frequency') return {
-    title: 'Frequency of ' + first, x: first, y: 'Observations',
-    traces: [bar(spec.entries.map(label).map(plotText), spec.entries.map(({ count }) => count), 'Count',
-      spec.entries.map(({ share }) => (100 * share).toFixed(2) + '%'), '%{x}<br>%{y} observations<br>%{customdata} of valid rows<extra></extra>')],
+  if (spec.kind === 'frequency') {
+    const percent = config.presentation === 'percent';
+    return {
+    title: 'Frequency of ' + first, x: first, y: percent ? 'Percentage of valid rows' : 'Observations',
+    traces: [bar(spec.entries.map(label).map(plotText), spec.entries.map(({ count, share }) => percent ? 100 * share : count), percent ? 'Share' : 'Count',
+      spec.entries.map(({ share, count }) => count + ' observations · ' + (100 * share).toFixed(2) + '% of valid rows'), '%{x}<br>%{customdata}<extra></extra>')],
     headers: ['Category', 'Kind', 'Count', 'Share of valid'], rows: spec.entries.map(({ id, label: value, count, share }) =>
       [value, id === 'remainder' ? 'Remainder' : 'Source category', count, (100 * share).toFixed(2) + '%']),
-  };
-  if (spec.kind === 'grouped') return {
-    title: second + ' by ' + first, x: first, y: second, legend: true,
-    traces: categoryBar(spec.entries, [['mean', 'Mean'], ['median', 'Median']]),
+    };
+  }
+  if (spec.kind === 'grouped') {
+    const metric = { mean: 'Mean', median: 'Median', count: 'Valid paired observations' };
+    const aggregation = config.aggregation ?? 'mean';
+    return {
+    title: second + ' by ' + first, x: first, y: metric[aggregation] + (aggregation === 'count' ? '' : ' · ' + second),
+    traces: categoryBar(spec.entries, [[aggregation, metric[aggregation]]]),
     headers: ['Group', 'Paired rows', 'Mean', 'Median'],
     rows: spec.entries.map(({ label: value, count, mean, median }) => [value, count, mean ?? 'Unavailable', median ?? 'Unavailable']),
-  };
+    };
+  }
   if (spec.kind === 'quality') return {
-    title: 'Missing and invalid cells', x: 'Column', y: 'Cells', legend: true,
-    traces: categoryBar(spec.entries.map((entry) => ({ ...entry, label: name(entry.id) })), [['missing', 'Missing'], ['invalid', 'Invalid']]),
-    headers: ['Column', 'Missing', 'Invalid'], rows: spec.entries.map(({ id, missing, invalid }) => [name(id), missing, invalid]),
+    title: 'Data quality', x: 'Column', y: 'Cells', legend: true,
+    traces: categoryBar(spec.entries.map((entry) => ({ ...entry, label: name(entry.id) })), [['missing', 'Missing'], ['invalid', 'Invalid'], ['unvalidated', 'Unvalidated']]),
+    headers: ['Column', 'Selected observations', 'Missing', 'Invalid', 'Unvalidated'],
+    rows: spec.entries.map(({ id, missing, invalid, unvalidated }) => [name(id), spec.count, missing, invalid, unvalidated]),
   };
   const temporal = spec.kind === 'temporal';
   return {

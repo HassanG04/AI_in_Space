@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/common/primitives.jsx';
@@ -7,6 +7,11 @@ import { useAudio } from '../../features/audio/context.js';
 import { audioEvents } from '../../features/audio/tones.js';
 import { ColumnSchema, DatasetPreview, DatasetSummary } from './builder/DatasetInspection.jsx';
 import DashboardResults from './builder/DashboardResults.jsx';
+import DashboardFilters from './builder/DashboardFilters.jsx';
+import ChartManager from './builder/ChartManager.jsx';
+import { addChart, columnNames, computationKey, moveChart, recommendedConfigs, removeChart } from './builder/chartConfig.js';
+import { newCondition } from './builder/filters.js';
+import { configurationJson, downloadLocal } from './builder/exports.js';
 import { normalizeMissingTokens } from './builder/schema.js';
 import { createWorkerController } from './builder/workerController.js';
 import './analytics.css';
@@ -22,24 +27,40 @@ export default function DashboardBuilder() {
   const [state, setState] = useState(idle);
   const [dataset, setDataset] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [configs, setConfigs] = useState(null);
+  const [filters, setFilters] = useState([]);
+  const [applied, setApplied] = useState([]);
+  const [options, setOptions] = useState(null);
+  const [aux, setAux] = useState(null);
   const [metadata, setMetadata] = useState({});
   const [overrides, setOverrides] = useState({});
   const [appliedTokens, setAppliedTokens] = useState([]);
   const [tokenDraft, setTokenDraft] = useState('');
   const input = useRef(null);
+  const sequence = useRef(0);
 
   const [worker] = useState(() => createWorkerController(
     () => new Worker(new URL('./builder/dataset.worker.js', import.meta.url), { type: 'module' }),
     (update) => {
+      if (update.operation === 'categories' || update.operation === 'csv') {
+        setAux(update.phase === 'ready' ? null : { phase: update.phase, operation: update.operation, message: update.message });
+        if (update.phase === 'ready' && update.operation === 'categories') setOptions({ ...update.options, request: update.settings });
+        if (update.phase === 'ready' && update.operation === 'csv') save(update.csv, 'nvip-selected-rows.csv');
+        return;
+      }
+      setAux(null);
       setState({ phase: update.phase, operation: update.operation, message: update.message });
       if (update.operation === 'analyze') {
         if (update.phase === 'ready') {
-          setAnalysis(update.analysis);
+          setAnalysis({ result: update.analysis, revision: update.revision, profile: update.selectedProfile });
+          setApplied(update.settings?.filters ?? []);
+          setConfigs(update.settings?.charts ?? recommendedConfigs(update.analysis.charts, []));
           play(audioEvents.analysisComplete);
         } else setAnalysis(null);
         return;
       }
       setAnalysis(null);
+      setOptions(null);
       if (update.phase === 'ready') {
         setDataset({ file: update.file, profile: update.profile });
         if (update.operation === 'import') play(audioEvents.analysisComplete);
@@ -55,6 +76,10 @@ export default function DashboardBuilder() {
     setMetadata({});
     setTokenDraft('');
     setAppliedTokens([]);
+    setFilters([]);
+    setApplied([]);
+    setConfigs(null);
+    setOptions(null);
   }
 
   function chooseFile(files) {
@@ -89,9 +114,32 @@ export default function DashboardBuilder() {
     setMetadata((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
   }
 
+  function save(blob, name) {
+    try {
+      downloadLocal(blob, name);
+    } catch {
+      setAux({ phase: 'error', operation: 'csv', message: 'The browser could not start the download.' });
+    }
+  }
+
+  function generate(nextFilters = applied, nextCharts = configs) {
+    worker.analyze({ filters: nextFilters, charts: nextCharts });
+  }
+
+  function saveChart(next) {
+    const prior = configs.find(({ id }) => id === next.id);
+    const draft = configs.map((config) => config.id === next.id ? next : config);
+    if (computationKey(prior) === computationKey(next)) setConfigs(draft);
+    else generate(applied, draft);
+  }
+
   const busy = state.phase === 'working';
   const refreshing = busy && state.operation === 'profile';
   const analyzing = busy && state.operation === 'analyze';
+  const auxBusy = aux?.phase === 'working';
+  const locked = busy || auxBusy;
+  const selected = analysis?.profile ?? dataset?.profile;
+  const names = useMemo(() => columnNames(dataset?.profile.columns ?? [], metadata), [dataset?.profile.columns, metadata]);
 
   return (
     <div className="analytics-workspace" data-destination="analytics">
@@ -117,8 +165,8 @@ export default function DashboardBuilder() {
             busy && !analyzing ? 'Reading and profiling CSV…' : state.phase === 'canceled' ? 'Processing canceled. Choose a CSV to begin again.' :
             dataset ? 'Dataset profile ready.' : state.phase === 'idle' ? 'Choose a file to begin.' : ''}</p>
           {state.phase === 'error' && state.operation !== 'analyze' && <p role="alert">{state.message}</p>}
-          {(dataset || busy) && <div className="actions"><Button variant="secondary" onClick={() => reset(busy ? 'canceled' : 'idle')}>
-            {busy ? (refreshing || analyzing) ? 'Cancel and clear dataset' : 'Cancel import' : 'Clear dataset'}
+          {(dataset || busy) && <div className="actions"><Button variant="secondary" onClick={() => reset(locked ? 'canceled' : 'idle')}>
+            {locked ? (refreshing || analyzing || auxBusy) ? 'Cancel and clear dataset' : 'Cancel import' : 'Clear dataset'}
           </Button></div>}
         </div>
       </section>
@@ -139,13 +187,23 @@ export default function DashboardBuilder() {
           {researcher && <p>Missing and invalid classifications are exclusive. Invalid values are nonmissing cells incompatible with an active typed interpretation. Distinct counts compare raw spellings, and duplicate checks compare all original fields in order.</p>}
         </section>
         <ColumnSchema columns={dataset.profile.columns} overrides={overrides} metadata={metadata} onType={changeType} onMetadata={changeMetadata} />
-        <DatasetPreview profile={dataset.profile} metadata={metadata} />
+        <details className="dataset-panel dashboard-original"><summary>Inspect original data preview</summary>
+          <DatasetPreview profile={dataset.profile} metadata={metadata} />
+        </details>
       </div>}
+
+      {dataset && <DashboardFilters columns={dataset.profile.columns} metadata={metadata} drafts={filters} applied={applied} result={options} busy={locked}
+        onAdd={() => setFilters([...filters, newCondition('condition-' + ++sequence.current, dataset.profile.columns[0])])}
+        onChange={(id, changes) => setFilters(filters.map((filter) => filter.id === id ? { ...filter, ...changes } : filter))}
+        onRemove={(id) => setFilters(filters.filter((filter) => filter.id !== id))}
+        onApply={() => generate(filters)} onReset={() => { setFilters([]); setOptions(null); generate([]); }}
+        lookup={worker.lookupCategories} />}
+      {aux?.operation === 'categories' && <p role={aux.phase === 'error' ? 'alert' : 'status'}>{aux.message || 'Finding categories…'}</p>}
 
       <section className="dataset-panel" aria-labelledby="dashboard-heading">
         <h2 id="dashboard-heading">Generate dashboard</h2>
         <p>Generate descriptive statistics and rule-based chart recommendations from the current schema and missing-value policy.</p>
-        <div className="actions"><Button disabled={!dataset || busy} onClick={() => worker.analyze()}>
+        <div className="actions"><Button disabled={!dataset || locked} onClick={() => generate()}>
           {analysis ? 'Regenerate dashboard' : 'Generate dashboard'}
         </Button></div>
         <p role="status">{analyzing ? 'Calculating statistics and preparing charts…' : analysis ? 'Dashboard ready.' :
@@ -153,7 +211,32 @@ export default function DashboardBuilder() {
           'Dashboard generation becomes available after a CSV is profiled.'}</p>
         {state.phase === 'error' && state.operation === 'analyze' && <p role="alert">{state.message}</p>}
       </section>
-      {analysis && dataset && <DashboardResults result={analysis} profile={dataset.profile} metadata={metadata} researcher={researcher} />}
+      {analysis && dataset && <>
+        <section className="dataset-panel" aria-labelledby="dashboard-actions">
+          <h3 id="dashboard-actions">Selected cohort and downloads</h3>
+          <p>{dataset.profile.records.toLocaleString()} original · {selected.records.toLocaleString()} selected · {(dataset.profile.records - selected.records).toLocaleString()} excluded</p>
+          <p>CSV includes every selected record. Protective escaping may add an apostrophe to some fields. Spreadsheet apps may reinterpret zeros and large integers.</p>
+          {!selected.records && <p>Select at least one record to export CSV.</p>}
+          <div className="actions">
+            <Button disabled={locked || selected.records === 0} onClick={() => worker.exportCsv(analysis.revision)}>
+              {auxBusy && aux.operation === 'csv' ? 'Preparing CSV…' : 'Download selected CSV'}
+            </Button>
+            <Button variant="secondary" disabled={locked} onClick={() => save(new Blob([
+              JSON.stringify(configurationJson(dataset.profile.columns, configs), null, 2) + '\n',
+            ], { type: 'application/json' }), 'nvip-dashboard-config.json')}>Download configuration JSON</Button>
+          </div>
+          <p>Configuration contains positional column types and chart settings. Labels, titles, filters, source names, and results are excluded.</p>
+          {aux?.operation === 'csv' && aux.phase === 'error' && <p role="alert">{aux.message}</p>}
+        </section>
+        {analysis.profile && selected.records > 0 && <details className="dataset-panel dashboard-original"><summary>Inspect selected source rows</summary>
+          <DatasetPreview profile={selected} metadata={metadata} selected />
+        </details>}
+        <ChartManager configs={configs} columns={dataset.profile.columns} names={names} busy={locked}
+          onAdd={(config) => generate(applied, addChart(configs, { ...config, id: 'chart-' + ++sequence.current }))}
+          onSave={saveChart} onMove={(index, offset) => setConfigs(moveChart(configs, index, offset))}
+          onRemove={(id) => setConfigs(removeChart(configs, id))} onRestore={() => generate(applied, null)} />
+        <DashboardResults result={analysis.result} profile={selected} names={names} configs={configs} researcher={researcher} />
+      </>}
     </div>
   );
 }
