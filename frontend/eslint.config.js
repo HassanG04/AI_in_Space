@@ -4,9 +4,10 @@ import hooks from 'eslint-plugin-react-hooks';
 import refresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', 'playwright-report/**', 'test-results/**', 'playwright/.cache/**'] },
   js.configs.recommended,
   { files: ['*.config.js', 'tests/**/*.js', 'scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['e2e/**/*.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   {
     files: ['src/**/*.{js,jsx}'],
     languageOptions: {

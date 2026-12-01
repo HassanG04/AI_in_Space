@@ -38,6 +38,9 @@ htmlcov/
 Thumbs.db
 node_modules/
 /frontend/dist/
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/playwright/.cache/
 dist/
 build/
 tmp/
@@ -106,3 +109,4 @@ output/
 !/models/rgb-change-v2/change-*-v2/manifest.json
 !/models/rgb-change-v2/change-*-v2/onnx-manifest.json
 !/models/rgb-change-v2/change-*-v2/model.onnx
+/frontend/debug.log

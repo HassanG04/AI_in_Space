@@ -81,7 +81,7 @@ export default function App() {
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><AskNvip /></Suspense>} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificLiterature /></Suspense>} />;
             if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificAnalytics /></Suspense>} />;
-            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><DashboardBuilder /></Suspense>} />;
+            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense key={path} fallback={<LoadingState />}><DashboardBuilder /></Suspense>} />;
             return <Route key={path} path={path} element={<ToolPage destination={destination} tool={tool} />} />;
           }))}
           <Route path="account" element={<Account />} />

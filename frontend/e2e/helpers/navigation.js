@@ -1,0 +1,52 @@
+import { expect, test as base } from '@playwright/test';
+
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    // The suite runs without credentials or a scientific backend.
+    await page.route('**/api/**', (route) => route.fulfill({
+      status: 503,
+      json: { detail: 'Scientific backend is offline in this browser test.' },
+    }));
+    await use(page);
+  },
+});
+
+export async function preview(page, role = 'Explorer') {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Preview as ' + role }).click();
+  await expect(page).toHaveURL(/\/hub$/);
+  await expect(page.getByRole('complementary', { name: 'Preview mode' })).toContainText(role);
+}
+
+export async function workspaceLink(page, name) {
+  const menu = page.getByRole('button', { name: 'Open workspace menu' });
+  const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await expect(menu.or(sidebar).first()).toBeVisible();
+  if (await menu.isVisible()) await menu.click();
+  await sidebar.getByRole('link', { name, exact: true }).click();
+}
+
+export async function openBuilder(page, role) {
+  await preview(page, role);
+  await page.locator('main').getByRole('link', { name: /Analytics & Insights/ }).click();
+  await workspaceLink(page, 'Dashboard Builder');
+  await expect(page.getByRole('heading', { name: 'Intelligent Dashboard Builder' })).toBeVisible();
+}
+
+export async function enterDestination(page, name) {
+  await page.locator('main').getByRole('link', { name, exact: true }).click();
+}
+
+export const syntheticCandidate = 'SYNTHETIC-08T';
+
+export async function mockCatalog(page) {
+  await page.route((url) => url.pathname === '/api/catalog', (route) => {
+    const mission = new URL(route.request().url()).searchParams.get('mission');
+    const candidate = {
+      id: syntheticCandidate, mission: 'Kepler', disposition: 'CANDIDATE',
+      priority: 'high priority', score: 80, evidence_coverage: 0.75,
+      period_days: 24.5, transit_depth_ppm: 350, planet_radius_earth: 1.7,
+    };
+    return route.fulfill({ json: { results: mission === 'TESS' ? [] : [candidate] } });
+  });
+}

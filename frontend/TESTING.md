@@ -1,0 +1,54 @@
+# Frontend testing
+
+Run the following from `frontend/` in PowerShell. Install the pinned development dependencies and the Chromium version that Playwright expects.
+
+```powershell
+npm.cmd ci
+npx.cmd playwright install chromium
+npm.cmd test
+npm.cmd run lint
+```
+
+## Browser commands
+
+| Command | Use |
+| --- | --- |
+| `npm.cmd run test:e2e` | Run all Chromium functional, smoke, and accessibility tests. |
+| `npm.cmd run test:e2e -- dashboard-filters` | Select a file by name. |
+| `npm.cmd run test:e2e -- --grep "06 PNG"` | Select tests by title. |
+| `npm.cmd run test:e2e:headed` | Watch Chromium execute the tests. |
+| `npm.cmd run test:e2e:ui` | Explore, filter, and rerun tests in Playwright UI. |
+| `npm.cmd run test:a11y` | Run the axe accessibility baseline separately. |
+| `npm.cmd run test:e2e:report` | Open the most recent HTML report. |
+
+Playwright starts a dedicated Vite development server at `http://127.0.0.1:4183` and closes it at teardown. The server uses a separate Vite cache and a strict port, so it can run alongside the ordinary development server. Each test gets a fresh browser context. The suite runs with at most two workers and no automatic retries. It uses separate `e2e/*.spec.js` files, so `npm.cmd test` continues to discover the Node tests. Failure screenshots and traces, downloaded fixtures, and evidence attachments go into `test-results/`. The HTML report is in `playwright-report/`. A subsequent run replaces these artifacts. Open one trace with `npx.cmd playwright show-trace <path-to-trace.zip>`.
+
+If port 4183 is occupied, check the owning process before stopping anything. A test interrupted before Playwright can clean up may leave its Vite server running.
+
+## Coverage and service boundaries
+
+- The Dashboard Builder tests use the real browser, the real CSV worker, Plotly rendering, and actual downloads. Synthetic CSV inputs live under `e2e/fixtures/`. The stale-response test uses the real worker and holds one completed message at the browser boundary to deliver it after dataset replacement.
+- Browser tests enter via the existing development preview role buttons. A public-demo build explicitly enables previews with `VITE_ENABLE_PUBLIC_DEMO=1`. The standard production build leaves them disabled. The app currently shows sign-in and registration as unavailable, and the suite uses no credentials.
+- Unmatched `/api/` requests receive a deterministic 503. The catalog and candidate states use a synthetic catalog response. AI and Earth checks cover visible frontend states. Live scientific services, model inference, and real authentication are outside this suite.
+- The privacy check observes requests during import, profiling, filtering, generation, and export. It permits same-origin resource GETs, checks for request bodies, API calls, the synthetic marker, and new outgoing WebSocket frames, and compares local storage, session storage, cookies, IndexedDB database names, and Cache Storage caches. Service workers are blocked in test contexts. This check covers the exercised browser flow.
+- Native oscillator starts and mute state are observable. Sound quality and physical audio output require listening. PNG checks decode the image and verify that its bytes change with the rendered cohort. Check legibility, cropping, and layout visually.
+
+## Accessibility and changes to the suite
+
+Axe scans the complete rendered page with the installed WCAG 2.0, 2.1, and 2.2 A/AA tags. Each audit attaches `axe-baseline` JSON with route, state, backend mode, rule, impact, help text, affected selectors and markup, and incomplete rules that need manual review. Findings remain visible even when the audit completes successfully. Automated findings guide remediation and manual testing. See the [initial accessibility baseline](ACCESSIBILITY_BASELINE.md).
+
+Add new browser tests under `e2e/`. Use role, label, or visible text locators, await observable UI state, and keep contexts independent. Prefer a small synthetic fixture and independently calculated expectations. Use explicitly named service doubles where real services would make an interface test nondeterministic. Keep lower-level parsing, statistics, and boundary tests in `tests/`. Never place real user data in fixtures, traces, reports, or downloads.
+
+**Every new functional task must add or update relevant automated tests and run the existing regression suite before acceptance.** Incorporate accessibility by default. Add representative axe and keyboard coverage for changed interactions and check responsive layout.
+
+## Production validation
+
+```powershell
+npm.cmd run build
+$env:VITE_ENABLE_PUBLIC_DEMO = '1'
+try { npm.cmd run build -- --outDir playwright/.cache/builds/demo }
+finally { Remove-Item Env:VITE_ENABLE_PUBLIC_DEMO }
+git diff --check
+```
+
+Preview builds on separate local ports to check that protected routes redirect without access and that both demo roles can enter. The standard production build should show no preview buttons.

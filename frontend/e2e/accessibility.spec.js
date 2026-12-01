@@ -1,0 +1,159 @@
+import { writeFile } from 'node:fs/promises';
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect } from '@playwright/test';
+import { enterDestination, mockCatalog, openBuilder, preview, syntheticCandidate, test, workspaceLink } from './helpers/navigation.js';
+import { button, editor, generate, kepler, upload } from './helpers/dashboard.js';
+
+const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+
+async function audit(page, info, backend = 'Local frontend state') {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  const report = {
+    state: info.title,
+    route: new URL(page.url()).pathname,
+    backend,
+    viewport: page.viewportSize(),
+    passes: results.passes.length,
+    inapplicable: results.inapplicable.length,
+    incomplete: results.incomplete,
+    violations: results.violations,
+  };
+  const nodes = results.violations.reduce((count, violation) => count + violation.nodes.length, 0);
+  const review = results.incomplete.reduce((count, item) => count + item.nodes.length, 0);
+  console.log('axe ' + report.route + ' | ' + report.state + ': ' + results.violations.length + ' rules, ' + nodes + ' affected nodes, ' + review + ' needs review');
+  if (nodes) info.annotations.push({ type: 'Accessibility violations', description: results.violations.map(({ id, impact }) => id + ' (' + impact + ')').join(', ') });
+  // Capture the full page. A successful baseline run means the scan completed, even with findings.
+  const reportPath = info.outputPath('axe-baseline.json');
+  await writeFile(reportPath, JSON.stringify(report, null, 2));
+  await info.attach('axe-baseline', { path: reportPath, contentType: 'application/json' });
+  expect(results.passes.length + results.violations.length + results.incomplete.length).toBeGreaterThan(0);
+}
+
+for (const [title, route, heading] of [
+  ['Public landing', '/', /./],
+  ['Login', '/login', 'Sign in.'],
+  ['Registration', '/register', 'Create your account.'],
+]) {
+  test(title, async ({ page }, info) => {
+    await page.goto(route);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await audit(page, info);
+  });
+}
+
+for (const role of ['Explorer', 'Researcher']) {
+  test(role + ' Hub', async ({ page }, info) => {
+    await preview(page, role);
+    await audit(page, info);
+  });
+}
+
+for (const [title, destination, child, heading] of [
+  ['Exoplanet Explorer', 'Exoplanet Explorer', null, /Beyond our solar system/],
+  ['Light Curve Lab', 'Exoplanet Explorer', 'Light Curve Lab', 'Light Curve Lab'],
+  ['Earth Observation', 'Earth Observation', null, /One planet/],
+  ['Satellite Gallery', 'Earth Observation', 'Satellite Gallery', 'Satellite Gallery'],
+  ['Research Center', 'Research Center', null, /Every discovery begins/],
+  ['Ask NVIP availability', 'Research Center', 'Ask NVIP', /What would you like to investigate/],
+  ['Scientific Literature availability', 'Research Center', 'Scientific Literature', 'Scientific Literature'],
+  ['Analytics Discovery', 'Analytics & Insights', null, /Beyond the numbers/],
+]) {
+  test(title, async ({ page }, info) => {
+    await preview(page);
+    await enterDestination(page, destination);
+    if (child) await workspaceLink(page, child);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await audit(page, info);
+  });
+}
+
+test('Scientific Analytics with rendered scientific plots', async ({ page }, info) => {
+  await preview(page);
+  await enterDestination(page, 'Analytics & Insights');
+  await workspaceLink(page, 'Scientific Analytics');
+  await expect(page.getByRole('heading', { name: 'Scientific Analytics', exact: true })).toBeVisible();
+  const plots = page.locator('.analytics-plot').filter({ has: page.locator('.main-svg') });
+  await expect(plots).toHaveCount(5);
+  await audit(page, info);
+});
+
+for (const profile of [false, true]) {
+  test(profile ? 'Candidate profile with synthetic catalog' : 'Catalog with synthetic results', async ({ page }, info) => {
+    await mockCatalog(page);
+    await preview(page);
+    await enterDestination(page, 'Exoplanet Explorer');
+    await workspaceLink(page, 'Exoplanet Catalog');
+    const candidate = page.getByRole('link', { name: syntheticCandidate + ', Kepler' });
+    await expect(candidate).toBeVisible();
+    if (profile) {
+      await candidate.click();
+      await expect(page.getByRole('heading', { name: 'Transit measurements' })).toBeVisible();
+    }
+    await audit(page, info, 'Synthetic /api/catalog result; no live scientific records');
+  });
+}
+
+test('AI Analysis Lab with services unavailable', async ({ page }, info) => {
+  await preview(page);
+  await enterDestination(page, 'Exoplanet Explorer');
+  await workspaceLink(page, 'AI Analysis Lab');
+  await button(page, 'Show live evaluation').click();
+  await expect(page.getByText('Live service availability could not be confirmed.')).toBeVisible();
+  await audit(page, info, 'Mocked 503 for model metrics and health; no inference');
+});
+
+test('Change Detection Lab shell', async ({ page }, info) => {
+  await preview(page);
+  await enterDestination(page, 'Earth Observation');
+  await workspaceLink(page, 'Change Detection Lab');
+  await expect(page.getByRole('heading', { name: 'Change Detection Lab' })).toBeVisible();
+  await audit(page, info, 'Local controls; the suite did not invoke live satellite analysis');
+});
+
+for (const state of ['before upload', 'profiled', 'generated', 'filters and chart controls']) {
+  test('Dashboard Builder ' + state, async ({ page }, info) => {
+    await openBuilder(page);
+    if (state !== 'before upload') await upload(page);
+    if (state === 'generated' || state === 'filters and chart controls') {
+      await generate(page);
+      const controls = page.getByRole('button', { name: 'Download chart PNG' });
+      await expect(controls).toHaveCount(6);
+      for (const control of await controls.all()) await expect(control).toBeEnabled();
+    }
+    if (state === 'filters and chart controls') {
+      await kepler(page);
+      await editor(page, /Numeric histogram/);
+    }
+    await audit(page, info);
+  });
+}
+
+test('Account settings and enabled sound controls', async ({ page }, info) => {
+  await preview(page, 'Researcher');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Account and Settings' }).click();
+  await page.getByRole('checkbox', { name: 'Master sound' }).check();
+  await expect(button(page, 'Preview tone')).toBeEnabled();
+  await audit(page, info);
+});
+
+test.describe('Mobile baseline', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('Landing with navigation expanded', async ({ page }, info) => {
+    await page.goto('/');
+    await button(page, 'Open menu').click();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await audit(page, info);
+  });
+
+  test('Generated Dashboard Builder at 390 pixels', async ({ page }, info) => {
+    await openBuilder(page);
+    await upload(page);
+    await generate(page);
+    const controls = page.getByRole('button', { name: 'Download chart PNG' });
+    await expect(controls).toHaveCount(6);
+    for (const control of await controls.all()) await expect(control).toBeEnabled();
+    await audit(page, info);
+  });
+});
