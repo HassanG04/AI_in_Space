@@ -40,6 +40,8 @@ node_modules/
 /frontend/dist/
 /frontend/playwright-report/
 /frontend/test-results/
+/frontend/test-results-live/
+/frontend/playwright-report-live/
 /frontend/playwright/.cache/
 dist/
 build/

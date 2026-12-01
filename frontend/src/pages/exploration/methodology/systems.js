@@ -50,7 +50,7 @@ export const nodes = {
     'The checked-in workflows describe packaging, deployment and probes. No hosted deployment or service health result is asserted by this page.'],
   storage: ['Storage and identity roadmap', 'planned',
     'Versioned repository artifacts and local files supply the paths documented here. Persistent account identity and managed analytical serving remain future work.',
-    'docs/pipeline.md describes target Azure data services. No live database connection, cloud data pipeline execution, or authorized Power BI report was verified.'],
+    'Azure SQL-backed APIs, persistent account sessions, and reporting views are planned integrations. No live database connection, cloud data pipeline execution, or authorized Power BI report was verified.'],
 };
 
 export const flows = [
@@ -75,7 +75,7 @@ export const pipelines = [
     ['Acquisition', 'repository', 'MAST via Lightkurve', 'The Bronze notebook requests Kepler long-cadence and TESS SPOC two-minute data. The download plan and failure log preserve sample membership and missing outcomes.'],
     ['Bronze', 'repository', 'Target, plan and acquisition metadata', 'Parquet products distinguish signals, planned stars, readable acquisitions and historical failures. Downloaded stellar files may contain multiple quarters or sectors.'],
     ['Silver', 'repository', 'Signal-level processing', 'The Silver notebook uses quality filtering, phase and epoch handling, and per-signal output. The checked-in metadata records baseline, coverage and quality flags.'],
-    ['Gold', 'planned', 'Gold light-curve product incomplete', 'The inspected Gold directory is empty and no Gold light-curve product is tracked. The frontend supports local CSV and simulation. Live retrieval of these observations is unavailable.'],
+    ['Gold', 'planned', 'Gold light-curve product incomplete', 'The inspected Gold directory is empty and no Gold light-curve product is tracked. Curated Azure SQL analytical views are the proposed serving layer. Their implementation is unverified. The frontend supports local CSV and simulation. Live retrieval of these observations is unavailable.'],
   ] },
   { name: 'Earth Observation imagery', stages: [
     ['Acquisition', 'repository', 'Rendered RGB archives', 'The prepared inputs include DynamicEarthNet compressed RGB and Landsat-SCD rendered image pairs. The archive evidence records retrieval and checksums.'],

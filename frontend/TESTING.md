@@ -19,11 +19,14 @@ npm.cmd run lint
 | `npm.cmd run test:e2e:headed` | Watch Chromium execute the tests. |
 | `npm.cmd run test:e2e:ui` | Explore, filter, and rerun tests in Playwright UI. |
 | `npm.cmd run test:a11y` | Run the axe accessibility baseline separately. |
+| `npm.cmd run test:e2e:live` | Run loopback API contracts and Chromium against the actual Python backend. |
 | `npm.cmd run test:e2e:report` | Open the most recent HTML report. |
 
 Playwright starts a dedicated Vite development server at `http://127.0.0.1:4183` and closes it at teardown. The server uses a separate Vite cache and a strict port, so it can run alongside the ordinary development server. Each test gets a fresh browser context. The suite runs with at most two workers and no automatic retries. It uses separate `e2e/*.spec.js` files, so `npm.cmd test` continues to discover the Node tests. Failure screenshots and traces, downloaded fixtures, and evidence attachments go into `test-results/`. The HTML report is in `playwright-report/`. A subsequent run replaces these artifacts. Open one trace with `npx.cmd playwright show-trace <path-to-trace.zip>`.
 
 If port 4183 is occupied, check the owning process before stopping anything. A test interrupted before Playwright can clean up may leave its Vite server running.
+
+The live suite uses Vite port 4186, a separate cache, and its own `test-results-live/` and `playwright-report-live/` directories. See the [Task 10.1 integration guide](RELEASE_VERIFICATION.md) for Python startup and live test commands.
 
 ## Coverage and service boundaries
 

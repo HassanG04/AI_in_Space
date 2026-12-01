@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:e2e": "playwright test",
+    "test:e2e:live": "playwright test --config playwright.live.config.js",
     "test:e2e:headed": "playwright test --project=chromium --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:a11y": "playwright test accessibility.spec.js",

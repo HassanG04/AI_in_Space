@@ -30,6 +30,8 @@ Each pipeline stage is a tuple of name, evidence status, output title, and descr
 
 When a team release changes, review the actual source files and independently establish any new deployment or inference status. Regenerate the analytics snapshot for scientific evidence changes. Update the corresponding node, relationship or pipeline stage with its supporting repository reference. Keep the three data paths separate. Update browser tests and axe states when interactions or status semantics change.
 
+Curated Azure SQL analytical views are the proposed light-curve Gold serving layer. Their implementation and frontend connectivity remain unverified. See the [release integration guide](RELEASE_VERIFICATION.md).
+
 The flow lists, evidence legend, stage descriptions, and source inventory are reusable in the final README and presentation. The graphic adds no animation or dependency. It uses native controls, named detail regions, and text alternatives. Remaining manual checks include screen reader announcement behavior and zoom. No live Azure, database, NLP, Power BI, or photometry verification is represented by this workspace.
 
 From `frontend/`, run `npm.cmd run test:e2e -- methodology.spec.js` for focused behavior coverage or `npm.cmd run test:a11y` for the baseline.
