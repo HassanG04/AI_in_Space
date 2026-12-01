@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { downloadBytes, openWorkspace } from './browser.js';
 
 const route = '/api/v1/images/predict-change';
+const backend = process.env.NVIP_LIVE_BACKEND ?? 'http://127.0.0.1:8000';
 const releases = ['change-sentinel-v2', 'change-imagenet-v2', 'change-yolo-v2'];
 const sample = (year) => new URL(`../public/imagery/dynamic-earthnet-${year}.jpg`, import.meta.url);
 const mask = new URL('./fixtures/quality-mask.png', import.meta.url);
@@ -16,6 +17,30 @@ async function upload(name, mimeType, file) {
   return { name, mimeType, buffer: await readFile(file) };
 }
 
+test('original satellite JPEG upload returns JSON 400 for an unknown model', async ({ request }) => {
+  const form = new FormData();
+  for (const [field, year] of [['before', 2018], ['after', 2019]]) {
+    form.append(field, new Blob([await readFile(sample(year))], { type: 'image/jpeg' }), `${field}.jpg`);
+  }
+  const path = `${route}?model=unknown`;
+  const uploadRequest = new Request(backend + path, { method: 'POST', body: form });
+  const data = Buffer.from(await uploadRequest.arrayBuffer());
+  const headers = { 'content-type': uploadRequest.headers.get('content-type') };
+  const results = [];
+  for (const target of [backend + path, path]) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const response = await request.post(target, { headers, data, timeout: 10_000 });
+      results.push({ status: response.status(), type: response.headers()['content-type'], body: await response.text() });
+    }
+  }
+  console.log(`Original satellite multipart: ${data.length} bytes, direct then proxy statuses: ${results.map(({ status }) => status).join(', ')}`);
+  for (const result of results) {
+    expect(result.status, JSON.stringify(result)).toBe(400);
+    expect(result.type).toContain('application/json');
+    expect(JSON.parse(result.body)).toEqual({ error: 'Unknown satellite model.' });
+  }
+});
+
 test('satellite discovery, three real ONNX releases, mask and HTTP validation', async ({ request }) => {
   test.setTimeout(180_000);
   const health = await (await request.get('/api/health')).json();
@@ -27,15 +52,24 @@ test('satellite discovery, three real ONNX releases, mask and HTTP validation', 
   const after = await upload('later.jpg', 'image/jpeg', sample(2019));
   const valid_mask = await upload('coverage.png', 'image/png', mask);
   for (const [index, id] of releases.entries()) {
-    const response = await request.post(`${route}?previews=1${index ? `&model=${id}` : ''}`, {
+    const path = `${route}?previews=1${index ? `&model=${id}` : ''}`;
+    const options = {
       multipart: index === 1 ? { before, after, valid_mask } : { before, after },
       timeout: 55_000,
-    });
+    };
+    const direct = await request.post(backend + path, options);
+    expect(direct.status()).toBe(200);
+    const directResult = await direct.json();
+    const response = await request.post(path, options);
     expect(response.status(), response.ok() ? id : await response.text()).toBe(200);
     const result = await response.json();
     expect(result.model_id).toBe(id);
     expect(result.runtime_artifact_sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(result.quality_mask_applied).toBe(index === 1);
+    expect(result).toMatchObject({
+      model_id: directResult.model_id, quality_mask_applied: directResult.quality_mask_applied,
+      changes: directResult.changes, net: directResult.net, valid_pixels: directResult.valid_pixels,
+    });
     expect(result.input_geometry).toMatchObject({ earlier_resized: false, comparison_dimensions: [1024, 1024] });
     expect(result.grid_size).toBe(256);
     expect(result.valid_pixels).toBe(index === 1 ? 49_152 : 65_536);
@@ -56,15 +90,24 @@ test('satellite discovery, three real ONNX releases, mask and HTTP validation', 
     }
     console.log(JSON.stringify({ id, validPixels: result.valid_pixels, net: result.net }));
   }
+  const multipartHeaders = { 'content-type': 'multipart/form-data; boundary=nvip-test' };
+  const unsupported = { name: 'image.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') };
   for (const [path, options, status] of [
-    [`${route}?model=unknown`, { multipart: { before: valid_mask, after: valid_mask } }, 400],
+    [`${route}?model=unknown`, { multipart: { before, after } }, 400],
     [route, { multipart: { before } }, 400],
+    [route, { multipart: { after } }, 400],
+    [route, { headers: multipartHeaders, data: 'missing multipart boundaries' }, 400],
+    [route, { multipart: { before: unsupported, after } }, 400],
     [route, { data: {} }, 415],
     [route, { multipart: { before, after, valid_mask: before } }, 400],
+    [route, { headers: multipartHeaders, data: Buffer.alloc(16 * 1024 * 1024 + 1) }, 413],
   ]) {
-    const response = await request.post(path, options);
-    expect(response.status()).toBe(status);
-    expect((await response.json()).error).toEqual(expect.any(String));
+    for (const target of [backend + path, path]) {
+      const response = await request.post(target, { ...options, timeout: 15_000 });
+      expect(response.status(), target).toBe(status);
+      expect(response.headers()['content-type']).toContain('application/json');
+      expect((await response.json()).error).toEqual(expect.any(String));
+    }
   }
 });
 

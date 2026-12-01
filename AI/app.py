@@ -9,14 +9,18 @@ import json
 from mimetypes import guess_type
 import os
 from pathlib import Path
+from socket import SHUT_WR
 from threading import BoundedSemaphore
+from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
-from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
+from src.nvip_imagery.change_upload import (
+    ChangeUploadError, MAX_BYTES, ROUTE, check_upload_type, prepare_comparison, read_upload, upload_length,
+)
 
 STATIC = Path(__file__).resolve().parent / "static"
 FRONTEND = STATIC.parents[1] / "frontend" / "dist"
@@ -32,6 +36,8 @@ if hashlib.sha256(catalog_bytes).hexdigest()!=MANIFEST["priority_catalog"]["sha2
 CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
 CHANGE_SLOT = BoundedSemaphore(1)
+REJECTED_UPLOAD_TIMEOUT = 5
+REJECTED_FRAMING_LINGER = 1
 
 
 def load_satellite_model():
@@ -106,11 +112,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path == ROUTE:
-            query = parse_qs(url.query, keep_blank_values=True)
-            requested = query.get("model", [self.server.satellite_default_model])
-            if len(requested) != 1:
-                return self.respond(400, {"error": "Choose one satellite model."})
-            return self.predict_satellite_change(requested[0], previews=query.get("previews") == ["1"])
+            return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
@@ -139,14 +141,68 @@ class Handler(BaseHTTPRequestHandler):
                 OSError, Image.DecompressionBombError) as error:
             self.respond(400,{"error":"Invalid input: "+str(error)[:220]})
 
-    def predict_satellite_change(self, model_id, previews=False):
+    def discard_satellite_body(self, length, timeout):
+        deadline = monotonic() + timeout
+        prior_timeout = self.connection.gettimeout()
+        try:
+            while length:
+                remaining_time = deadline - monotonic()
+                if remaining_time <= 0:
+                    raise TimeoutError
+                self.connection.settimeout(remaining_time)
+                chunk = self.rfile.read1(min(length, 64 * 1024))
+                if not chunk:
+                    raise ChangeUploadError(400, "Incomplete upload")
+                length -= len(chunk)
+        finally:
+            self.connection.settimeout(prior_timeout)
+
+    def reject_satellite_upload(self, length, status, message):
+        # A proxy can still be writing the request when a small JSON error is ready.
+        try:
+            self.discard_satellite_body(length, REJECTED_UPLOAD_TIMEOUT)
+        except ChangeUploadError as error:
+            return self.respond(error.status, {"error": str(error)})
+        except TimeoutError:
+            return self.respond(408, {"error": "The upload timed out. Try a smaller image pair."})
+        except ConnectionError:
+            return
+        return self.respond(status, {"error": message})
+
+    def reject_satellite_framing(self, error):
+        # Reply before reading an oversized or untrusted length. Send a FIN first
+        # and give in-flight bytes a brief, capped discard window to avoid a reset.
+        self.close_connection = True
+        try:
+            self.respond(error.status, {"error": str(error)})
+            self.connection.shutdown(SHUT_WR)
+            self.discard_satellite_body(MAX_BYTES, REJECTED_FRAMING_LINGER)
+        except (OSError, ChangeUploadError):
+            pass
+
+    def handle_satellite_upload(self, query):
+        try:
+            length = upload_length(self.headers)
+        except ChangeUploadError as error:
+            return self.reject_satellite_framing(error)
+        requested = query.get("model", [self.server.satellite_default_model])
+        if len(requested) != 1:
+            return self.reject_satellite_upload(length, 400, "Choose one satellite model.")
+        model_id = requested[0]
         predictor = self.server.change_predictor
         if predictor is None:
-            return self.respond(503, {"error": "Satellite comparison is unavailable."})
+            return self.reject_satellite_upload(length, 503, "Satellite comparison is unavailable.")
         if model_id not in self.server.satellite_ids:
-            return self.respond(400, {"error": "Unknown satellite model."})
+            return self.reject_satellite_upload(length, 400, "Unknown satellite model.")
+        try:
+            check_upload_type(self.headers)
+        except ChangeUploadError as error:
+            return self.reject_satellite_upload(length, error.status, str(error))
         if not CHANGE_SLOT.acquire(blocking=False):
-            return self.respond(429, {"error": "One comparison is already running. Try again shortly."})
+            return self.reject_satellite_upload(length, 429, "One comparison is already running. Try again shortly.")
+        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"])
+
+    def predict_satellite_change(self, predictor, model_id, previews=False):
         prior_timeout = self.connection.gettimeout()
         try:
             self.connection.settimeout(30)
