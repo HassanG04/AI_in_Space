@@ -28,6 +28,7 @@ async function audit(page, info, backend = 'Local frontend state') {
   await writeFile(reportPath, JSON.stringify(report, null, 2));
   await info.attach('axe-baseline', { path: reportPath, contentType: 'application/json' });
   expect(results.passes.length + results.violations.length + results.incomplete.length).toBeGreaterThan(0);
+  return results;
 }
 
 for (const [title, route, heading] of [
@@ -74,8 +75,47 @@ test('Scientific Analytics with rendered scientific plots', async ({ page }, inf
   await workspaceLink(page, 'Scientific Analytics');
   await expect(page.getByRole('heading', { name: 'Scientific Analytics', exact: true })).toBeVisible();
   const plots = page.locator('.analytics-plot').filter({ has: page.locator('.main-svg') });
-  await expect(plots).toHaveCount(5);
-  await audit(page, info);
+  await expect(plots).toHaveCount(6);
+  const { violations } = await audit(page, info, 'Versioned repository aggregates');
+  expect(violations).toEqual([]);
+});
+
+test('Scientific Analytics screened cohort and open methodology', async ({ page }, info) => {
+  await preview(page, 'Researcher');
+  await enterDestination(page, 'Analytics & Insights');
+  await workspaceLink(page, 'Scientific Analytics');
+  const section = page.getByRole('region', { name: 'Explore catalog cohorts' });
+  await section.getByRole('combobox', { name: 'Mission' }).selectOption('TESS');
+  await section.getByRole('combobox', { name: 'Disposition' }).selectOption('CP');
+  await section.getByRole('combobox', { name: 'Measurement' }).selectOption({ label: 'Planetary radius' });
+  await section.getByRole('combobox', { name: 'Analysis cohort' }).selectOption('screened');
+  await expect(section.getByRole('status')).toContainText('812 selected records');
+  await section.getByText('View exact values', { exact: true }).click();
+  await expect(page.locator('.analytics-plot').filter({ has: page.locator('.main-svg') })).toHaveCount(6);
+  const { violations } = await audit(page, info, 'Versioned repository aggregates');
+  expect(violations).toEqual([]);
+});
+
+test('Behind the Science architecture and full text alternative', async ({ page }, info) => {
+  await page.goto('/methodology#system-architecture');
+  await page.getByRole('button', { name: /Python scientific API/ }).click();
+  await page.getByText('Read the full architecture as text').click();
+  const { violations } = await audit(page, info, 'Repository architecture and Scientific Analytics snapshot');
+  expect(violations).toEqual([]);
+});
+
+test.describe('Behind the Science narrow state', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('filtered catalog and Light Curve Gold detail', async ({ page }, info) => {
+    await page.goto('/methodology');
+    await page.getByRole('combobox', { name: 'Pipeline domain' }).selectOption({ label: 'Light curves' });
+    await page.getByRole('button', { name: /^Gold/ }).click();
+    await page.getByRole('combobox', { name: 'Dataset domain' }).selectOption('Light curves');
+    await expect(page.getByRole('status')).toContainText('5 of 12 datasets');
+    const { violations } = await audit(page, info, 'Repository architecture and Scientific Analytics snapshot');
+    expect(violations).toEqual([]);
+  });
 });
 
 for (const profile of [false, true]) {

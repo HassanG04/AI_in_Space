@@ -40,3 +40,21 @@ The suite scans representative Chromium states against the installed axe rules t
 During the initial scan, the Dashboard Builder also flagged the two reorder controls for `label-content-name-mismatch`. The controls now use “Move up chart 1” and “Move down chart 1” style names, preserving their visible text and adding the chart position. The browser tests verify those controls by their updated accessible names.
 
 Keyboard checks cover navigation, focus outlines, the native file chooser trigger, named filter and chart controls, and Escape and focus return for the public and workspace mobile menus. The scanned app states contain no app-managed modal dialogs. Follow-up manual checks should cover browser and screen-reader combinations, speech input, contrast, focus order and visibility at zoom, and legibility of representative chart exports.
+
+## Task 08F Scientific Analytics regression
+
+| State | Confirmed violations | Contrast review |
+| --- | ---: | ---: |
+| Default catalog cohort with all six plots rendered | 0 | 64 |
+| Researcher preview, screened TESS CP radius, exact table and methodology open | 0 | 65 |
+
+The scans retain the full page and all established rules. The new cohort controls announce changes through one polite status, and the tables expose chart values and denominators. Keyboard selection, focus visibility, and page overflow were also checked at 390 px. Review the remaining Plotly contrast cases against actual chart backgrounds. The landing and Hub backlog above remains active.
+
+## Task 09 Behind the Science regression
+
+| State | Confirmed violations | Contrast review |
+| --- | ---: | ---: |
+| Desktop architecture with text alternative open | 0 | 0 |
+| 390 px filtered catalog with Light Curve Gold detail | 0 | 11 |
+
+The mobile contrast cases are the caption and cells partly obscured in the horizontally scrollable satellite evaluation table. A separate built-page check verified keyboard scrolling and measured a minimum computed text-to-panel contrast ratio of 8.22:1 across the table. The axe cases remain visible for manual review. Keyboard selection, focus visibility, fragment navigation, and page overflow passed. The earlier findings remain in the baseline.

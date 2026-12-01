@@ -32,6 +32,8 @@ If port 4183 is occupied, check the owning process before stopping anything. A t
 - Unmatched `/api/` requests receive a deterministic 503. The catalog and candidate states use a synthetic catalog response. AI and Earth checks cover visible frontend states. Live scientific services, model inference, and real authentication are outside this suite.
 - The privacy check observes requests during import, profiling, filtering, generation, and export. It permits same-origin resource GETs, checks for request bodies, API calls, the synthetic marker, and new outgoing WebSocket frames, and compares local storage, session storage, cookies, IndexedDB database names, and Cache Storage caches. Service workers are blocked in test contexts. This check covers the exercised browser flow.
 - Native oscillator starts and mute state are observable. Sound quality and physical audio output require listening. PNG checks decode the image and verify that its bytes change with the rendered cohort. Check legibility, cropping, and layout visually.
+- Run `npm.cmd run test:e2e -- scientific-analytics.spec.js` for the Scientific Analytics role, cohort, and responsive checks. The empty and unevaluated states use a modified snapshot response in a separate browser context. The other checks use the checked-in repository snapshot. See [snapshot reproduction and source verification](ANALYTICS_SNAPSHOT.md).
+- Run `npm.cmd run test:e2e -- methodology.spec.js` for Behind the Science navigation, architecture, pipeline, catalog, role, and narrow-screen keyboard checks. The page uses repository evidence and the checked-in Scientific Analytics snapshot. See the [workspace evidence contract](BEHIND_THE_SCIENCE.md).
 
 ## Accessibility and changes to the suite
 

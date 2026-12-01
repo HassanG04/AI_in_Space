@@ -5,7 +5,6 @@ import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layo
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
-import { Methodology } from './pages/exploration/ExplorationPages.jsx';
 import CandidateObservatory from './pages/exoplanets/CandidateObservatory.jsx';
 import ExoplanetCatalog from './pages/exoplanets/ExoplanetCatalog.jsx';
 import ExoplanetDiscovery from './pages/exoplanets/ExoplanetDiscovery.jsx';
@@ -31,6 +30,7 @@ const ScientificLiterature = lazy(() => import('./pages/research/literature/Scie
 const AnalyticsDiscovery = lazy(() => import('./pages/analytics/AnalyticsDiscovery.jsx'));
 const ScientificAnalytics = lazy(() => import('./pages/analytics/ScientificAnalytics.jsx'));
 const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.jsx'));
+const Methodology = lazy(() => import('./pages/exploration/ExplorationPages.jsx'));
 
 export default function App() {
   const { pathname, hash } = useLocation();
@@ -46,7 +46,7 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
-        <Route path="methodology" element={<Methodology />} />
+        <Route path="methodology" element={<Suspense fallback={<LoadingState />}><Methodology /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route element={<AuthLayout />}>
