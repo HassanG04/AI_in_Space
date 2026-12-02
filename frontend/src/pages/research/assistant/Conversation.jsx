@@ -29,7 +29,7 @@ export default function Conversation({ messages, evidence, pending, error, onCan
       {messages.map((message) => {
         const assistant = message.kind === 'assistant';
         return (
-          <article key={message.id}>
+          <article key={message.id} className={assistant ? 'ask-turn ask-turn--assistant' : 'ask-turn'}>
             <h3>{assistant ? 'Ask NVIP' : 'Your question'}</h3>
             {assistant && message.status === 'insufficient_evidence' && <p><strong>Insufficient evidence</strong></p>}
             {typeof message.text === 'string' && <p className="ask-preline">{message.text}</p>}

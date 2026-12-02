@@ -1,5 +1,14 @@
 export const number = (value) => value.toLocaleString('en-US');
-export const percent = (count, total) => (100 * count / total).toFixed(2) + '%';
+export const percent = (count, total) => total > 0 ? (100 * count / total).toFixed(2) + '%' : 'Unavailable';
+
+export function measurementCohort(catalog, measurement, disposition, scope) {
+  const tally = measurement?.cohorts[disposition];
+  if (!tally || (disposition !== 'all' && !Object.hasOwn(catalog.dispositions, disposition))) return null;
+  const base = disposition === 'all' ? catalog.records : catalog.dispositions[disposition];
+  if (!['catalog', 'available', 'screened'].includes(scope)) return null;
+  const distribution = scope === 'screened' ? tally.screened : tally.available;
+  return { base, selected: scope === 'catalog' ? base : distribution.count, distribution, tally };
+}
 
 export function countSeries(name, labels, counts, denominator, color) {
   return {

@@ -65,8 +65,8 @@ export default function ChartManager({ configs, columns, names, busy, onAdd, onS
         <div className="dataset-column-content">
           <ChartEditor key={JSON.stringify(config)} config={config} columns={columns} names={names} busy={busy} onSave={onSave} />
           <div className="actions">
-            <Button variant="secondary" aria-label={'Move chart ' + (index + 1) + ' up'} disabled={busy || !index} onClick={() => onMove(index, -1)}>Move up</Button>
-            <Button variant="secondary" aria-label={'Move chart ' + (index + 1) + ' down'} disabled={busy || index === configs.length - 1} onClick={() => onMove(index, 1)}>Move down</Button>
+            <Button variant="secondary" aria-label={'Move up chart ' + (index + 1)} disabled={busy || !index} onClick={() => onMove(index, -1)}>Move up</Button>
+            <Button variant="secondary" aria-label={'Move down chart ' + (index + 1)} disabled={busy || index === configs.length - 1} onClick={() => onMove(index, 1)}>Move down</Button>
             <Button variant="secondary" aria-label={'Remove chart ' + (index + 1)} disabled={busy} onClick={() => onRemove(config.id)}>Remove chart</Button>
           </div>
         </div>

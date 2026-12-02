@@ -5,6 +5,7 @@ import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
 import WorkspaceSidebar from '../components/navigation/WorkspaceSidebar.jsx';
 import { roles } from '../context/auth.js';
 import { useAudio } from '../features/audio/context.js';
+import WorkspaceAccessibility from '../features/accessibility/WorkspaceAccessibility.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function SkipLink() {
@@ -51,12 +52,16 @@ export function ExplorationLayout() {
 
 export function WorkspaceLayout() {
   const { onNavigationClick } = useAudio();
+  const { pathname } = useLocation();
   return (
     <div className="workspace-layout">
       <SkipLink />
       <WorkspaceSidebar />
       <div className="workspace-content">
-        <div className="workspace-bar"><Link to="/hub" onClick={onNavigationClick}>Exploration Hub</Link></div>
+        <div className="workspace-bar">
+          <Link to="/hub" onClick={onNavigationClick}>Exploration Hub</Link>
+          {pathname !== '/account' && <WorkspaceAccessibility key={pathname} />}
+        </div>
         <PreviewBanner />
         <main id="main-content" tabIndex={-1} className="workspace-main"><Outlet /></main>
       </div>
