@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import GeneratedChart, { ResultTable } from './GeneratedChart.jsx';
+import GeneratedChart from './GeneratedChart.jsx';
+import DataTable from '../../../components/common/DataTable.jsx';
 import { displayNumber } from './chartPresentation.js';
 
 const counts = ['observations', 'valid', 'missing', 'invalid'];
@@ -23,7 +24,7 @@ function CategorySummary({ categories, names }) {
       {column.valid ? <>
         <p>{column.tieCount === 1 ? 'Most frequent: ' + column.entries[0].label : column.tieCount + ' categories tie for most frequent'} ({column.modalCount} observations each). Shares use the {column.valid} valid values.</p>
         {column.omitted > 0 && <p>The remainder combines {column.omitted} categories outside the display cap.</p>}
-        <ResultTable key={column.id} caption={names.get(column.id) + ' frequencies'}
+        <DataTable key={column.id} caption={names.get(column.id) + ' frequencies'}
           headers={['Category', 'Kind', 'Count', 'Share of valid']}
           rows={column.entries.map(({ id, label, count, share }) =>
             [label, id === 'remainder' ? 'Remainder' : count === column.modalCount ? 'Most frequent' : 'Source category', count, (share * 100).toFixed(2) + '%'])} />
@@ -50,7 +51,7 @@ export default function DashboardResults({ result, profile, names, configs, rese
       {profile.records > 0 && <>
       <section className="dataset-panel" aria-labelledby="dashboard-statistics">
         <h3 id="dashboard-statistics">Descriptive statistics</h3>
-        {numeric.length ? <ResultTable caption="Numeric summaries by active column" pageSize={10}
+        {numeric.length ? <DataTable caption="Numeric summaries by active column" pageSize={10}
           headers={['Column', 'Total', 'Valid', 'Missing', 'Invalid', ...stats.map(([, title]) => title)]}
           rows={numeric.map((row) => [names.get(row.id), ...counts.map((key) => row[key]), ...stats.map(([key]) => displayNumber(row[key]))])}
         /> : <p>No columns have a numeric interpretation. Identifiers and columns requiring review are excluded.</p>}
@@ -72,7 +73,7 @@ export default function DashboardResults({ result, profile, names, configs, rese
         <h3 id="dashboard-correlation">Pearson correlation</h3>
         <p>Each pair uses rows with both numeric values present and valid. Correlation requires at least three pairs and variation in both columns. Correlation does not imply causation.</p>
         <p>Symmetric pairs appear once. Diagonals use the same eligibility rules.</p>
-        <ResultTable caption="Pairwise Pearson correlations" headers={['First column', 'Second column', 'Paired rows', 'Pearson r']}
+        <DataTable caption="Pairwise Pearson correlations" headers={['First column', 'Second column', 'Paired rows', 'Pearson r']}
           rows={correlations.pairs.map(([i, j, n, r]) =>
             [names.get(correlations.keys[i]), names.get(correlations.keys[j]), n, displayNumber(r)])} />
       </section>}

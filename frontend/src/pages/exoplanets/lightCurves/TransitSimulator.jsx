@@ -18,14 +18,14 @@ export default function TransitSimulator() {
       <h2 id="lc-sim-title">Transit Simulator</h2>
       <p>Synthetic educational data. An opaque planet moves at constant projected speed across the center of a uniformly bright star. The flux decrease equals the overlap area divided by the area of the stellar disk.</p>
       <div className="lc-controls lc-sim-controls">
-        <label>Planet-to-star radius ratio <output>{radius.toFixed(2)}</output>
-          <input type="range" min=".01" max=".35" step=".01" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
+        <label htmlFor="lc-sim-radius">Planet-to-star radius ratio <output aria-hidden="true">{radius.toFixed(2)}</output>
+          <input id="lc-sim-radius" type="range" min=".01" max=".35" step=".01" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
         </label>
-        <label>Total transit duration <output>{duration} hours</output>
-          <input type="range" min=".5" max="12" step=".5" value={duration} onChange={(event) => setDuration(Number(event.target.value))} />
+        <label htmlFor="lc-sim-duration">Total transit duration <output aria-hidden="true">{duration} hours</output>
+          <input id="lc-sim-duration" type="range" min=".5" max="12" step=".5" value={duration} aria-valuetext={`${duration} hours`} onChange={(event) => setDuration(Number(event.target.value))} />
         </label>
-        <label>Position along the transit path <output>{marker.x.toFixed(2)} hours</output>
-          <input type="range" min="-1.5" max="1.5" step=".01" value={position} onChange={(event) => setPosition(Number(event.target.value))} />
+        <label htmlFor="lc-sim-position">Position along the transit path <output aria-hidden="true">{marker.x.toFixed(2)} hours</output>
+          <input id="lc-sim-position" type="range" min="-1.5" max="1.5" step=".01" value={position} aria-valuetext={`${marker.x.toFixed(2)} hours`} onChange={(event) => setPosition(Number(event.target.value))} />
         </label>
         <Button variant="secondary" onClick={() => { setRadius(.1); setDuration(3); setPosition(0); }}>Reset simulation</Button>
       </div>
@@ -44,7 +44,7 @@ export default function TransitSimulator() {
       </dl>
       <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
         <ScientificPlot points={points} marker={marker} synthetic xLabel="Time from mid-transit (hours)" yLabel="Synthetic relative brightness"
-          description="Synthetic brightness versus time. The gold marker follows the planet position control." />
+          description="Synthetic brightness versus time. The diamond marker follows the planet position control." />
       </Suspense>
       <p>The simulation excludes limb darkening, stellar variability and instrumental noise. It uses simplified motion with no realistic orbital solution. It is for education, rather than physical fitting or planet confirmation.</p>
     </section>

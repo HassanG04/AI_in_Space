@@ -1,11 +1,15 @@
 """Same-origin demo integration tests for the satellite change route."""
 
 import importlib.util
+from http.client import HTTPResponse
 from io import BytesIO
 import json
 from pathlib import Path
+from select import select
+from socket import create_connection
 from threading import Thread
 import unittest
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -164,6 +168,53 @@ class SatelliteDemoTests(unittest.TestCase):
         self.request(ROUTE, b"{}", "application/json", 415)
         self.request(ROUTE, b"", ctype, 413, {"Content-Length": str(MAX_BYTES + 1)})
         self.request(ROUTE, *multipart([("before", "before.jpg", self.before)]), status=400)
+
+    def test_unknown_model_waits_for_the_complete_body(self):
+        if self.predictor is None:
+            self.skipTest("ONNX Runtime is optional in data-only CI")
+        public = FRONTEND.parent / "public" / "imagery"
+        body, content_type = multipart([
+            ("before", "before.jpg", (public / "dynamic-earthnet-2018.jpg").read_bytes()),
+            ("after", "after.jpg", (public / "dynamic-earthnet-2019.jpg").read_bytes()),
+        ])
+        headers = (f"POST {ROUTE}?model=unknown HTTP/1.1\r\nHost: localhost\r\n"
+                   f"Content-Type: {content_type}\r\nContent-Length: {len(body)}\r\n\r\n").encode("ascii")
+        with patch.object(self.predictor, "select") as select_model:
+            with create_connection(self.server.server_address, timeout=5) as client:
+                client.sendall(headers + body[:1024])
+                self.assertFalse(select([client], [], [], 0.2)[0], "Responded before the body arrived")
+                client.sendall(body[1024:])
+                response = HTTPResponse(client)
+                response.begin()
+                self.assertEqual(response.status, 400)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.loads(response.read()), {"error": "Unknown satellite model."})
+            select_model.assert_not_called()
+
+    def test_rejected_upload_timeout_and_framing_limits(self):
+        predictor = Mock(manifest={"model_id": "test-satellite"})
+        with DemoServer(("127.0.0.1", 0), predictor) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for framing, status in [
+                    ("Content-Length: 20 \t\r\n", 408),
+                    (f"Content-Length: {MAX_BYTES + 1}\r\n", 413),
+                    ("Content-Length: 20\r\nContent-Length: 10\r\n", 400),
+                    ("Transfer-Encoding: chunked\r\n", 400),
+                ]:
+                    with self.subTest(framing=framing), patch("AI.app.REJECTED_UPLOAD_TIMEOUT", 0.2):
+                        with create_connection(server.server_address, timeout=3) as client:
+                            client.sendall((f"POST {ROUTE}?model=unknown HTTP/1.1\r\nHost: localhost\r\n"
+                                            f"{framing}\r\n").encode("ascii"))
+                            response = HTTPResponse(client)
+                            response.begin()
+                            self.assertEqual(response.status, status)
+                            self.assertIn("error", json.loads(response.read()))
+            finally:
+                server.shutdown()
+                thread.join(timeout=3)
+        predictor.predict.assert_not_called()
 
     def test_selects_distinct_benchmarked_releases(self):
         if self.predictor is None:

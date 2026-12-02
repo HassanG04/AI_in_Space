@@ -129,16 +129,31 @@ def prepare_comparison(images):
     return aligned, metadata
 
 
-def read_upload(headers, stream, details=None):
-    content_type = headers.get("Content-Type", "")
-    if content_type.split(";", 1)[0].strip().lower() != "multipart/form-data":
-        raise ChangeUploadError(415, "Use multipart/form-data")
+def upload_length(headers):
+    if headers.get("Transfer-Encoding") is not None:
+        raise ChangeUploadError(400, "Transfer-Encoding is unsupported for satellite uploads")
+    lengths = [value.strip(" \t") for value in headers.get_all("Content-Length", [])]
+    if len(lengths) > 1 or (lengths and not (lengths[0].isascii() and lengths[0].isdigit())):
+        raise ChangeUploadError(400, "Invalid Content-Length")
     try:
-        length = int(headers.get("Content-Length", "0"))
+        length = int(lengths[0]) if lengths else 0
     except ValueError as error:
         raise ChangeUploadError(400, "Invalid Content-Length") from error
     if not 0 < length <= MAX_BYTES:
         raise ChangeUploadError(413, "Send at most 16 MiB including multipart framing")
+    return length
+
+
+def check_upload_type(headers):
+    content_type = headers.get("Content-Type", "")
+    if content_type.split(";", 1)[0].strip().lower() != "multipart/form-data":
+        raise ChangeUploadError(415, "Use multipart/form-data")
+    return content_type
+
+
+def read_upload(headers, stream, details=None):
+    content_type = check_upload_type(headers)
+    length = upload_length(headers)
     body = stream.read(length)
     if len(body) != length:
         raise ChangeUploadError(400, "Incomplete upload")
