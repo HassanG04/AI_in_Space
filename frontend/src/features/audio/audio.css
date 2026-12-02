@@ -10,6 +10,8 @@
   border-radius: var(--radius-input);
   background: transparent;
   color: var(--cosmic-dust);
+  transition: background-color var(--selection-motion) var(--ease-interaction),
+    border-color var(--selection-motion) var(--ease-interaction), color var(--selection-motion) var(--ease-interaction);
 }
 .sound-toggle:hover, .sound-toggle[aria-pressed="true"] {
   border-color: var(--orbital-border);

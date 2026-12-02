@@ -48,12 +48,12 @@ export default function ChangeResults({ completed, researcher }) {
   const gainLossScale = Math.max(1, ...Object.keys(classes).map((key) => result.changes[key].percent));
 
   return (
-    <section className="earth-panel earth-results" aria-labelledby="earth-result-title">
+    <section className="earth-panel earth-results motion-enter" aria-labelledby="earth-result-title">
       <div className="earth-toolbar">
         <div><p className="earth-label">Model output · {origin.kind === 'reference' ? 'Verified example pair' : 'User-supplied pair'}</p><h2 id="earth-result-title">Estimated change</h2></div>
         <span className="earth-code">{result.model_id}</span>
       </div>
-      <div className="earth-net" role="status">
+      <div className="earth-net">
         {['vegetation', 'water'].map((key) => {
           const net = result.net[key];
           const size = Math.abs(net.percentage_points) / scale * 50;
@@ -83,8 +83,9 @@ export default function ChangeResults({ completed, researcher }) {
             <figcaption>Returned overlay on the later service preview{inputs.after.date ? ` · ${inputs.after.date}` : ''}.</figcaption>
           </figure>
           <div className="earth-stack">
-            <label className="field">Overlay opacity · {opacity}%
-              <input type="range" min="0" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} />
+            <label className="field">Overlay opacity <span aria-hidden="true">{opacity}%</span>
+              <input type="range" min="0" max="100" value={opacity} aria-valuetext={opacity + '%'}
+                onChange={(event) => setOpacity(Number(event.target.value))} />
             </label>
             <ul className="earth-legend">
               {Object.entries(classes).map(([key, { label, color }]) =>

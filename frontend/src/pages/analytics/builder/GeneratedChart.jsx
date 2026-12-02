@@ -1,32 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../../components/common/primitives.jsx';
+import DataTable from '../../../components/common/DataTable.jsx';
 import { chartModel, plotText } from './chartPresentation.js';
 import { downloadLocal } from './exports.js';
-
-export function ResultTable({ caption, headers, rows, pageSize = 20 }) {
-  const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const shown = Math.min(page, pages - 1);
-  return (
-    <>
-      <div className="dataset-table-scroll" role="region" aria-label={caption} tabIndex={0}>
-        <table className="analytics-table">
-          <caption>{caption}</caption>
-          <thead><tr>{headers.map((header, i) => <th scope="col" key={i}>{header}</th>)}</tr></thead>
-          <tbody>{rows.slice(shown * pageSize, (shown + 1) * pageSize).map((row, i) =>
-            <tr key={i}>{row.map((cell, j) => j === 0 ? <th scope="row" key={j}>{cell}</th> : <td key={j}>{cell}</td>)}</tr>)}</tbody>
-        </table>
-      </div>
-      {pages > 1 && <div className="actions dashboard-pagination">
-        <Button variant="secondary" disabled={!shown} onClick={() => setPage(shown - 1)}>Previous</Button>
-        <span role="status">Page {shown + 1} of {pages}</span>
-        <Button variant="secondary" disabled={shown >= pages - 1} onClick={() => setPage(shown + 1)}>Next</Button>
-      </div>}
-    </>
-  );
-}
+import { chartFont, chartSeries } from '../../../features/accessibility/charts.js';
+import { useAccessibility } from '../../../features/accessibility/context.js';
 
 export default function GeneratedChart({ spec, config, names }) {
+  const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
   const graph = useRef(null);
   const queue = useRef(Promise.resolve());
   const [failed, setFailed] = useState(false);
@@ -49,12 +30,16 @@ export default function GeneratedChart({ spec, config, names }) {
         if (!live) return;
         const tokens = getComputedStyle(node);
         const color = (key) => tokens.getPropertyValue(key).trim();
-        const palette = ['--analytics', '--celestial-blue', '--research'];
-        const traces = model.traces.map((trace, i) => ({ ...trace, marker: { color: color(palette[i]), size: 6 } }));
+        const traces = model.traces.map((trace, i) => {
+          const appearance = chartSeries(color, i);
+          return { ...trace, marker: { color: appearance.color, size: 6,
+            ...(trace.type === 'bar' ? { pattern: { shape: appearance.pattern, fgcolor: color('--midnight') } }
+              : { symbol: appearance.symbol }) } };
+        });
         await plotly.newPlot(node, traces, {
           autosize: true, height: 320, margin: { l: 55, r: 12, t: 16, b: 58 },
           paper_bgcolor: color('--midnight'), plot_bgcolor: color('--midnight'),
-          font: { color: color('--starlight'), family: color('--font-mono'), size: 11 },
+          font: chartFont(color),
           barmode: 'group', showlegend: Boolean(model.legend), dragmode: 'zoom',
           xaxis: { title: { text: plotText(model.x) }, automargin: true, type: model.date ? 'date' : undefined,
             tickformat: model.dateOnly ? '%Y-%m-%d' : undefined },
@@ -77,7 +62,7 @@ export default function GeneratedChart({ spec, config, names }) {
       observer?.disconnect();
       queue.current = queue.current.then(() => { if (plotly) plotly.purge(node); }).catch(() => {});
     };
-  }, [model]);
+  }, [model, chart_palette, high_contrast, text_scale]);
 
   async function resetView() {
     try {
@@ -117,11 +102,14 @@ export default function GeneratedChart({ spec, config, names }) {
     <figure className="analytics-chart generated-chart">
       <figcaption><h3>{title}</h3></figcaption>
       <p>{spec.reason}</p>
+      <p>Horizontal axis: {model.x}. Vertical axis: {model.y}.</p>
       <p>{spec.points ? 'Showing ' + spec.points.length.toLocaleString() + ' of ' + spec.count.toLocaleString() + ' paired observations.' :
         'Cohort: ' + spec.count.toLocaleString() + ' observations.'}</p>
       {spec.omitted > 0 && <p>{spec.omitted} {spec.kind === 'quality' ? 'columns' : 'categories'} {spec.kind === 'frequency' ? 'combined in the remainder.' : 'omitted from the display cap.'}</p>}
       {failed && <p>The plot is unavailable. Its values remain available below.</p>}
-      <div className="analytics-plot" ref={graph} aria-hidden="true" hidden={failed} />
+      <div className="scientific-chart-scroll" role="region" tabIndex={0} aria-label={title + ' visual plot'} hidden={failed}>
+        <div className="analytics-plot" ref={graph} aria-hidden="true" />
+      </div>
       <div className="actions">
         <Button variant="secondary" disabled={failed || rendered !== model} onClick={resetView}>Reset view</Button>
         <Button variant="secondary" disabled={failed || rendered !== model || exporting} onClick={exportPng}>{exporting ? 'Preparing PNG…' : 'Download chart PNG'}</Button>
@@ -129,7 +117,7 @@ export default function GeneratedChart({ spec, config, names }) {
       {exportError && <p role="alert">{exportError}</p>}
       <details className="analytics-chart-table">
         <summary>{spec.points ? 'View displayed observations' : 'View exact chart values'}</summary>
-        <ResultTable caption={title} headers={model.headers} rows={model.rows} />
+        <DataTable caption={title} headers={model.headers} rows={model.rows} />
       </details>
     </figure>
   );

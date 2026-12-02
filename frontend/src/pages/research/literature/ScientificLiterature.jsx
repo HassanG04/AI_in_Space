@@ -72,7 +72,7 @@ export default function ScientificLiterature() {
         <div className="literature-main">
           <section className="literature-panel" id="literature-search" aria-labelledby="literature-search-title">
             <div className="literature-heading"><Search aria-hidden="true" size={20} /><h2 id="literature-search-title">Prepare a search</h2></div>
-            <form className="literature-form" role="search" aria-label={selection.title} onSubmit={(event) => event.preventDefault()}>
+            <form className="literature-form" role="search" aria-label={selection.title} aria-describedby="literature-service-state" onSubmit={(event) => event.preventDefault()}>
               <FormField ref={field} type="search" id="literature-query" label="Search terms"
                 hint="Enter a topic, title, keyword, author, DOI, or publication identifier."
                 maxLength={queryLimit} value={draft} onChange={(event) => setDraft(event.target.value)} />
