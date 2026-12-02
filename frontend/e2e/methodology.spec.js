@@ -3,7 +3,7 @@ import { preview, test } from './helpers/navigation.js';
 
 test('public navigation opens a keyboard-ready architecture with honest service states', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#science').getByRole('link', { name: 'Behind the Science' }).click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Behind the Science' }).click();
   await expect(page).toHaveURL(/\/methodology$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Behind the Science' })).toBeVisible();
   await expect(page.locator('.methods-overview-counts').getByText('9,564', { exact: true })).toBeVisible();

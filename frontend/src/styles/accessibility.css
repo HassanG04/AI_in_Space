@@ -68,12 +68,6 @@ html[data-high-contrast="true"] :disabled:is(button, input, select, textarea) {
   transition: none !important;
   scroll-behavior: auto !important;
 }
-[data-reduced-motion="true"] :is(.landing-portal-link, .hub-destination-link) img,
-[data-reduced-motion="true"] .landing-portal-arrow { transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  :is(.landing-portal-link, .hub-destination-link) img, .landing-portal-arrow { transform: none !important; }
-}
-
 .accessibility-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

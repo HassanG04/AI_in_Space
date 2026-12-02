@@ -43,6 +43,49 @@ test('public accessibility settings at 320px with high contrast and 200% text', 
   expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
 });
 
+test('public transit demo at 320px with high contrast, reduced motion and 200% text', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({
+    high_contrast: true, reduced_motion: true, text_scale: 200,
+  })), preferenceKey);
+  await page.goto('/#science');
+  const slider = page.getByRole('slider', { name: 'Position along the transit path' });
+  await slider.press('End');
+  await expect(slider).toHaveValue('150');
+  const findings = await audit(page, info);
+  expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
+
+test('ambient sky and pause control on the public landing', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const pause = page.getByRole('button', { name: 'Pause visual motion' });
+  await expect(pause).toBeVisible();
+  await expect(page.locator('.ambient-sky')).toHaveAttribute('data-motion', 'running');
+  const active = await audit(page, info);
+  expect(active.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
+
+test('Saturn registration at 320px with high contrast and 200% text', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true, text_scale: 200 })), preferenceKey);
+  await page.goto('/register?role=researcher');
+  await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
+  await expect(page.getByRole('img', { name: /Saturn in shadow/ })).toBeVisible();
+  const findings = await audit(page, info);
+  expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
+
+test('Hub ambient motion and pause control at 390px', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await preview(page, 'Researcher');
+  await expect(page.getByRole('button', { name: 'Pause visual motion' })).toBeVisible();
+  await expect(page.locator('.ambient-sky--hub')).toHaveAttribute('data-motion', 'running');
+  const findings = await audit(page, info);
+  expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
+
 for (const [title, route, heading] of [
   ['Public landing', '/', /./],
   ['Login', '/login', 'Sign in.'],

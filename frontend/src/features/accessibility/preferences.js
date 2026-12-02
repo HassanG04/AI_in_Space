@@ -1,4 +1,5 @@
 export const preferenceKey = 'nvip.accessibility.v1';
+export const ambientMotionKey = 'nvip.ambient-motion.v1';
 export const textScales = [100, 125, 150, 200];
 export const chartPalettes = [
   ['default', 'NVIP default'],
@@ -28,5 +29,13 @@ export function readPreferences(storage) {
     return validatePreferences(JSON.parse(storage().getItem(preferenceKey)));
   } catch {
     return defaultPreferences;
+  }
+}
+
+export function readAmbientMotion(storage) {
+  try {
+    return storage().getItem(ambientMotionKey) !== 'paused';
+  } catch {
+    return true;
   }
 }

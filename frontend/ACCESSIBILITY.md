@@ -22,6 +22,7 @@ The field names and types are the frontend boundary for future `GET /api/user/pr
 - High contrast overrides the midnight surface, text, border, semantic accent, and focus tokens. Text on principal image overlays gets an opaque backing while the adjacent image remains visible. Links, selected navigation, and disabled controls have non-color cues.
 - Text scale changes the root font size relative to the browser preference. Menus and labels wrap, cards grow, and wide scientific plots and tables have named scrolling regions. Plots derive label size from the computed root font size.
 - Either the operating system or the NVIP preference can turn on reduced motion. The result removes decorative transitions, zoom-on-hover effects, entrance animations, and smooth landing-page scrolling. The transit simulator and satellite reveal remain manually controlled.
+- **Ambient visual motion** controls decorative stars and lighting on the landing, login, registration, and Hub. Those scenes also have a pause or resume button. The setting is stored separately in this browser and respects reduced motion and high contrast. Restoring accessibility defaults also restores the ambient setting.
 - Skip links and post-navigation focus reach the main landmark. Page titles identify the current route. Mobile disclosures support Escape and return focus. Loading, errors, updated catalog counts, and completed scientific analyses provide text or live status.
 
 ## Scientific alternatives

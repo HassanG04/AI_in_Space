@@ -1,10 +1,14 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Database, Layers3, ScanLine } from 'lucide-react';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { destinations } from '../../destinations.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { useAudio } from '../../features/audio/context.js';
+import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
+import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
 import './hub.css';
@@ -60,26 +64,32 @@ export default function Hub() {
   const role = session?.role ?? preview?.role;
   const validRole = Object.hasOwn(hubContent, role) ? role : 'explorer';
   const content = hubContent[validRole];
+  const page = useRef(null);
+  useSectionReveal(page);
 
   return (
-    <div className="hub frame">
+    <div className="hub frame" ref={page}>
       <section className="hub-hero" aria-labelledby="hub-title">
         <img className="hub-horizon" src={`${import.meta.env.BASE_URL}imagery/iss-earth-horizon.webp`}
           width={1600} height={900} fetchPriority="high"
           alt="The Large Magellanic Cloud above Earth’s blue limb and bands of atmospheric airglow, photographed from the International Space Station." />
-        <div className="hub-welcome">
+        <AmbientSky scene="hub" />
+        <div className="hub-welcome motion-enter">
           <p className="hub-label">{content.label}</p>
           <h1 id="hub-title">{content.title}</h1>
           <p>{content.description}</p>
-          <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+          <div className="actions">
+            <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+            <AmbientMotionControl />
+          </div>
         </div>
-        <p className="hub-hero-credit">
+        <div className="hub-hero-credit">
           <span>Earth’s limb and the Large Magellanic Cloud · ISS073-E-1198989</span>
           <a href={horizonSource}>Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center</a>
-        </p>
+        </div>
       </section>
 
-      <section className="hub-section" aria-labelledby="hub-destinations">
+      <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
           description="Open a workspace to explore its observations, models, and analytical tools." />
         <div className="hub-destination-grid">
@@ -87,7 +97,7 @@ export default function Hub() {
         </div>
       </section>
 
-      <section className="hub-section hub-activities" aria-labelledby="hub-recommendations">
+      <section className="hub-section hub-activities" aria-labelledby="hub-recommendations" data-reveal>
         <div>
           <p className="hub-label">{roles[validRole].label} recommendations</p>
           <SectionHeading id="hub-recommendations" title={content.activityTitle}

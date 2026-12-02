@@ -4,7 +4,7 @@ import { useAccessibility } from './context.js';
 import { chartPalettes, textScales } from './preferences.js';
 
 export default function AccessibilitySettings() {
-  const { preferences, update, restoreDefaults, reducedMotion, systemMotion } = useAccessibility();
+  const { preferences, update, restoreDefaults, reducedMotion, systemMotion, ambientMotion, setAmbientMotion } = useAccessibility();
   const id = useId();
   const [message, setMessage] = useState('');
   function change(patch) {
@@ -23,6 +23,11 @@ export default function AccessibilitySettings() {
           aria-describedby={id + '-motion'} onChange={(event) => change({ reduced_motion: event.target.checked })} />Reduce motion</label>
         <p id={id + '-motion'}>{systemMotion ? 'Your system requests reduced motion, so it is active.' :
           reducedMotion ? 'Reduced motion is active.' : 'Use this setting to reduce decorative motion.'}</p>
+        <label className="accessibility-check"><input type="checkbox" checked={ambientMotion} aria-describedby={id + '-ambient'}
+          onChange={(event) => { setMessage(''); setAmbientMotion(event.target.checked); }} />Ambient visual motion</label>
+        <p id={id + '-ambient'}>{reducedMotion || preferences.high_contrast ?
+          'Reduced motion or high contrast keeps the sky static. Your ambient setting is saved for when these are off.' :
+          'Controls decorative stars and light on the landing, account, and Hub pages.'}</p>
         <label className="field">Text size
           <select value={preferences.text_scale} onChange={(event) => change({ text_scale: Number(event.target.value) })}>
             {textScales.map((size) => <option key={size} value={size}>{size}%</option>)}

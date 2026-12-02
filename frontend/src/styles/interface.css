@@ -21,6 +21,11 @@
   padding-inline: var(--space-2);
   border-radius: var(--radius-input);
 }
+:is(.navbar nav > a:not(.button), .workspace-sidebar nav a, .menu-toggle) {
+  transition: background-color var(--selection-motion) var(--ease-interaction),
+    color var(--selection-motion) var(--ease-interaction), box-shadow var(--selection-motion) var(--ease-interaction),
+    border-color var(--selection-motion) var(--ease-interaction);
+}
 .navbar nav > a:not(.button):hover { background: var(--observatory); }
 .navbar nav > a:not(.button)[aria-current="page"] {
   background: var(--observatory);
@@ -42,6 +47,7 @@
   background: var(--midnight);
   color: var(--starlight);
 }
+.menu-toggle[aria-expanded="true"] { background: var(--observatory); border-color: var(--accent); }
 .workspace-layout { min-height: 100svh; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
 .workspace-sidebar {
   background: var(--midnight);
@@ -123,7 +129,8 @@
   font-size: .9375rem;
   font-weight: 650;
   text-decoration: none;
-  transition: background-color var(--button-motion), border-color var(--button-motion), color var(--button-motion);
+  transition: background-color var(--button-motion) var(--ease-interaction), border-color var(--button-motion) var(--ease-interaction),
+    color var(--button-motion) var(--ease-interaction), transform var(--button-motion) var(--ease-interaction);
 }
 .button:hover, .navbar nav .button:hover { background: var(--starlight); color: var(--deep-space); }
 .button--secondary, .navbar nav .button--secondary {
@@ -218,8 +225,6 @@
   padding-block: clamp(3rem, 8vw, 7rem);
   border-bottom: var(--border) solid var(--orbital-border);
 }
-.hero-content { animation: enter var(--section-motion) ease-out both; }
-@keyframes enter { from { opacity: .8; } }
 .hero h1 { font-size: clamp(2.35rem, 5vw, 4rem); letter-spacing: -.055em; }
 .hero h1 span, .discovery .hero h1 { color: var(--accent); }
 .eyebrow {

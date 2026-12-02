@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultPreferences, preferenceKey, readPreferences, validatePreferences } from '../src/features/accessibility/preferences.js';
+import { ambientMotionKey, defaultPreferences, preferenceKey, readAmbientMotion, readPreferences, validatePreferences } from '../src/features/accessibility/preferences.js';
 import { chartSeries } from '../src/features/accessibility/charts.js';
 
 test('accessibility fields preserve their account contract and reject invalid values independently', () => {
@@ -21,6 +21,14 @@ test('accessibility storage restores valid fields and recovers from malformed or
   assert.deepEqual(saved, { ...defaultPreferences, text_scale: 200, chart_palette: 'monochrome' });
   assert.deepEqual(readPreferences(() => ({ getItem: () => '{' })), defaultPreferences);
   assert.deepEqual(readPreferences(() => { throw new Error('Blocked'); }), defaultPreferences);
+});
+
+test('ambient motion reads a separate local preference and defaults to enabled', () => {
+  const storage = (value) => () => ({ getItem(key) { assert.equal(key, ambientMotionKey); return value; } });
+  assert.equal(readAmbientMotion(storage('paused')), false);
+  for (const value of [null, 'enabled', 'invalid']) assert.equal(readAmbientMotion(storage(value)), true);
+  assert.equal(readAmbientMotion(() => { throw new Error('Blocked'); }), true);
+  assert.deepEqual(validatePreferences({ ambient_motion: false }), defaultPreferences);
 });
 
 test('chart series retain shape and pattern distinctions with any palette', () => {

@@ -1,12 +1,16 @@
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Logo from '../components/branding/Logo.jsx';
+import AmbientMotionControl from '../features/ambient/AmbientMotionControl.jsx';
+import AmbientSky from '../features/ambient/AmbientSky.jsx';
 import SoundToggle from '../features/audio/SoundToggle.jsx';
 import { useAudio } from '../features/audio/context.js';
+import { imagery } from '../pages/public/imagery.js';
 import '../pages/account/auth.css';
 
 export default function AuthLayout() {
   const { onNavigationClick } = useAudio();
+  const { saturn } = imagery;
   return (
     <div className="auth-layout">
       <a className="skip-link" href="#main-content">Skip to account form</a>
@@ -21,16 +25,19 @@ export default function AuthLayout() {
       <main id="main-content" className="auth-main" tabIndex={-1}>
         <Outlet />
       </main>
-      <figure className="auth-image">
-        <img src={`${import.meta.env.BASE_URL}imagery/cosmic-cliffs.webp`} width={1280} height={741}
-          alt="Webb infrared view of young stars above a ridge of gas and dust in the Carina Nebula." />
-        <div className="auth-editorial">
-          <p className="auth-editorial-title">Discovery never ends.</p>
-          <p>There is always more to observe, understand, and explore.</p>
+      <figure className="auth-image" aria-labelledby="auth-image-credit">
+        <AmbientSky scene="saturn" />
+        <div className="auth-orbits" aria-hidden="true" />
+        <img className="auth-saturn" src={saturn.src} width={saturn.width} height={saturn.height}
+          alt={saturn.alt} decoding="async" />
+        <div className="auth-editorial motion-enter">
+          <p className="auth-editorial-title">The universe is waiting.</p>
+          <p>A world of discovery begins with curiosity.</p>
         </div>
-        <figcaption>
-          <span>Cosmic Cliffs · Webb NIRCam</span>
-          <a href="https://esawebb.org/images/weic2205a/">NASA, ESA, CSA, and STScI</a>
+        <AmbientMotionControl />
+        <figcaption id="auth-image-credit">
+          <span>{saturn.title} · {saturn.kind}</span>
+          <a href={saturn.source}>{saturn.credit}</a>
         </figcaption>
       </figure>
     </div>

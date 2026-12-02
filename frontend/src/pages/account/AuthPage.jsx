@@ -80,7 +80,7 @@ export default function AuthPage({ register = false }) {
   }
 
   return (
-    <section className="auth-content" aria-labelledby="auth-title"
+    <section className="auth-content motion-enter" aria-labelledby="auth-title"
       data-destination={register ? rolePresentation[selectedRole].accent : undefined}>
       <header className="auth-heading">
         <p className="auth-kicker">{register ? 'Join NVIP' : 'Welcome back'}</p>

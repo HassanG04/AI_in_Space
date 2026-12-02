@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityContext } from './context.js';
-import { defaultPreferences, preferenceKey, readPreferences, validatePreferences } from './preferences.js';
+import { ambientMotionKey, defaultPreferences, preferenceKey, readAmbientMotion, readPreferences, validatePreferences } from './preferences.js';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 const systemReducesMotion = () => window.matchMedia(motionQuery).matches;
@@ -12,6 +12,7 @@ function subscribeToMotion(callback) {
 
 export default function AccessibilityProvider({ children }) {
   const [preferences, setPreferences] = useState(() => readPreferences(() => window.localStorage));
+  const [ambientMotion, setAmbientMotion] = useState(() => readAmbientMotion(() => window.localStorage));
   const systemMotion = useSyncExternalStore(subscribeToMotion, systemReducesMotion);
   const reducedMotion = preferences.reduced_motion || systemMotion;
   const { high_contrast, text_scale, chart_palette } = preferences;
@@ -32,11 +33,19 @@ export default function AccessibilityProvider({ children }) {
     }
   }, [preferences]);
 
+  useLayoutEffect(() => {
+    try {
+      window.localStorage.setItem(ambientMotionKey, ambientMotion ? 'enabled' : 'paused');
+    } catch {
+      // Local storage is optional for the control to work in this session.
+    }
+  }, [ambientMotion]);
+
   return (
     <AccessibilityContext.Provider value={{
-      preferences, reducedMotion, systemMotion,
+      preferences, reducedMotion, systemMotion, ambientMotion, setAmbientMotion,
       update: (patch) => setPreferences((current) => validatePreferences({ ...current, ...patch })),
-      restoreDefaults: () => setPreferences(defaultPreferences),
+      restoreDefaults: () => { setPreferences(defaultPreferences); setAmbientMotion(true); },
     }}>
       {children}
     </AccessibilityContext.Provider>
