@@ -71,32 +71,6 @@ function Analysis({ points, researcher, file }) {
 
   return (
     <>
-      <dl className="lc-metadata">
-        <div><dt>Source</dt><dd>User-provided CSV</dd></div>
-        <div><dt>File</dt><dd>{file.name} · {file.size.toLocaleString()} bytes</dd></div>
-        <div><dt>Valid measurements</dt><dd>{points.length.toLocaleString()}</dd></div>
-        <div><dt>Original time range</dt><dd>{minTime} to {maxTime}</dd></div>
-        <div><dt>Uncertainty</dt><dd>{hasUncertainty ? 'Supplied for some or all rows' : 'Unavailable'}</dd></div>
-        <div><dt>Quality flags</dt><dd>{qualityCount} supplied. No quality filter applied.
-          {flagExamples.length > 0 && <> Examples: {flagExamples.map((flag) => flag.slice(0, 32)).join(', ')}.</>}</dd></div>
-      </dl>
-      <fieldset className="lc-fieldset">
-        <legend>Timestamp and flux metadata</legend>
-        <p>Declare the supplied metadata if known. These controls label the data and do not change its time scale or reference zero.</p>
-        <div className="lc-controls">
-          {metadataOptions.map(([key, label, choices]) => (
-            <label className="field" key={key}>{label}
-              <select value={metadata[key]} onChange={(event) => updateMetadata(key, event.target.value)}>
-                <option value="">Unspecified</option>
-                {choices.map((choice) => <option key={choice}>{choice}</option>)}
-              </select>
-            </label>
-          ))}
-          <FormField id="lc-offset" label="Time reference offset (days, optional)" inputMode="decimal"
-            value={metadata.offset} error={invalidOffset ? 'Enter a finite offset.' : undefined}
-            onChange={(event) => updateMetadata('offset', event.target.value)} />
-        </div>
-      </fieldset>
       <div className="lc-controls">
         <label className="field">Analytical view
           <select value={view} onChange={(event) => setView(event.target.value)}>
@@ -128,16 +102,9 @@ function Analysis({ points, researcher, file }) {
           {(basePhaseError || invalidX) && <p role="status">{basePhaseError || 'These inputs produce a nonfinite phase.'}</p>}
         </fieldset>
       )}
-      <div className="actions">
-        <Button variant="secondary" disabled={invalidOffset} onClick={() => downloadCsv('nvip-original-photometry.csv',
-          photometryCsv(points, { ...metadata, offset }, { view: 'original' }))}>Download original valid CSV</Button>
-        {view !== 'original' && <Button variant="secondary" disabled={!drawn || invalidOffset} onClick={() =>
-          downloadCsv(`nvip-${view}-photometry.csv`, photometryCsv(transformed, { ...metadata, offset }, settings))}>
-          Download transformed CSV
-        </Button>}
-      </div>
       {drawn && (
-        <>
+        <section className="lc-observation-view" aria-labelledby="lc-active-chart">
+          <h3 id="lc-active-chart">Light curve</h3>
           <p>Flux range in this view: {fluxRange[0]} to {fluxRange[1]}. {view === 'normalized' && <>Median used: {median}. </>}
             {view === 'phase' && <>Supplied period: {period} {metadata.timeUnit}. Reference epoch: {epoch} {metadata.timeUnit}. </>}
             {view === 'original' && 'The original flux values are displayed. '}</p>
@@ -150,8 +117,45 @@ function Analysis({ points, researcher, file }) {
             <DataTable caption="Valid photometry measurements" headers={['Source record', xLabel, yLabel, 'Flux uncertainty', 'Quality flag']}
               rows={tableRows} tableClass="exo-table lc-preview" regionClass="exo-table-scroll" />
           </details>
-        </>
+        </section>
       )}
+      <details className="lc-fieldset" open>
+        <summary>Data provenance and measurement metadata</summary>
+        <dl className="lc-metadata">
+          <div><dt>Source</dt><dd>User-provided CSV</dd></div>
+          <div><dt>File</dt><dd>{file.name} · {file.size.toLocaleString()} bytes</dd></div>
+          <div><dt>Valid measurements</dt><dd>{points.length.toLocaleString()}</dd></div>
+          <div><dt>Original time range</dt><dd>{minTime} to {maxTime}</dd></div>
+          <div><dt>Uncertainty</dt><dd>{hasUncertainty ? 'Supplied for some or all rows' : 'Unavailable'}</dd></div>
+          <div><dt>Quality flags</dt><dd>{qualityCount} supplied. No quality filter applied.
+            {flagExamples.length > 0 && <> Examples: {flagExamples.map((flag) => flag.slice(0, 32)).join(', ')}.</>}</dd></div>
+        </dl>
+        <fieldset className="lc-fieldset">
+          <legend>Timestamp and flux metadata</legend>
+          <p>Declare the supplied metadata if known. These controls label the data and do not change its time scale or reference zero.</p>
+          <div className="lc-controls">
+            {metadataOptions.map(([key, label, choices]) => (
+              <label className="field" key={key}>{label}
+                <select value={metadata[key]} onChange={(event) => updateMetadata(key, event.target.value)}>
+                  <option value="">Unspecified</option>
+                  {choices.map((choice) => <option key={choice}>{choice}</option>)}
+                </select>
+              </label>
+            ))}
+            <FormField id="lc-offset" label="Time reference offset (days, optional)" inputMode="decimal"
+              value={metadata.offset} error={invalidOffset ? 'Enter a finite offset.' : undefined}
+              onChange={(event) => updateMetadata('offset', event.target.value)} />
+          </div>
+        </fieldset>
+      </details>
+      <div className="actions" role="group" aria-label="Photometry CSV exports">
+        <Button variant="secondary" disabled={invalidOffset} onClick={() => downloadCsv('nvip-original-photometry.csv',
+          photometryCsv(points, { ...metadata, offset }, { view: 'original' }))}>Download original valid CSV</Button>
+        {view !== 'original' && <Button variant="secondary" disabled={!drawn || invalidOffset} onClick={() =>
+          downloadCsv(`nvip-${view}-photometry.csv`, photometryCsv(transformed, { ...metadata, offset }, settings))}>
+          Download transformed CSV
+        </Button>}
+      </div>
     </>
   );
 }

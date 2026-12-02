@@ -10,6 +10,7 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
   const queue = useRef(Promise.resolve());
   const [failed, setFailed] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
+  const [dragMode, setDragMode] = useState('zoom');
 
   useEffect(() => {
     const node = graph.current;
@@ -53,7 +54,10 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
           xaxis: { ...axis, title: { text: xLabel } },
           yaxis: { ...axis, title: { text: yLabel } },
         }, { displayModeBar: false, displaylogo: false });
-        if (active) setFailed(false);
+        if (active) {
+          setDragMode(node._fullLayout.dragmode);
+          setFailed(false);
+        }
       } catch {
         if (active) setFailed(true);
       }
@@ -71,7 +75,10 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
   }
 
   function updateView(settings) {
-    if (graph.current._fullLayout) Plotly.relayout(graph.current, settings).catch(() => setFailed(true));
+    const node = graph.current;
+    if (node._fullLayout) Plotly.relayout(node, settings).then(() => {
+      if (settings.dragmode && graph.current === node) setDragMode(node._fullLayout.dragmode);
+    }).catch(() => setFailed(true));
   }
 
   function changeRange({ zoom = 1, pan = 0 }) {
@@ -88,9 +95,9 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
 
   return (
     <figure className="lc-plot" aria-label={description}>
-      <div className="actions">
-        <Button variant="secondary" onClick={() => updateView({ dragmode: 'zoom' })}>Zoom</Button>
-        <Button variant="secondary" onClick={() => updateView({ dragmode: 'pan' })}>Pan</Button>
+      <div className="actions lc-chart-tools" role="group" aria-label="Chart view and export">
+        <Button variant="secondary" aria-pressed={dragMode === 'zoom'} onClick={() => updateView({ dragmode: 'zoom' })}>Zoom</Button>
+        <Button variant="secondary" aria-pressed={dragMode === 'pan'} onClick={() => updateView({ dragmode: 'pan' })}>Pan</Button>
         <Button variant="secondary" onClick={() => changeRange({ zoom: .8 })}>Zoom in</Button>
         <Button variant="secondary" onClick={() => changeRange({ zoom: 1.25 })}>Zoom out</Button>
         <Button variant="secondary" onClick={() => changeRange({ pan: -.2 })}>Pan left</Button>

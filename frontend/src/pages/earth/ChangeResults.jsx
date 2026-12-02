@@ -48,7 +48,7 @@ export default function ChangeResults({ completed, researcher }) {
   const gainLossScale = Math.max(1, ...Object.keys(classes).map((key) => result.changes[key].percent));
 
   return (
-    <section className="earth-panel earth-results" aria-labelledby="earth-result-title">
+    <section className="earth-panel earth-results motion-enter" aria-labelledby="earth-result-title">
       <div className="earth-toolbar">
         <div><p className="earth-label">Model output · {origin.kind === 'reference' ? 'Verified example pair' : 'User-supplied pair'}</p><h2 id="earth-result-title">Estimated change</h2></div>
         <span className="earth-code">{result.model_id}</span>

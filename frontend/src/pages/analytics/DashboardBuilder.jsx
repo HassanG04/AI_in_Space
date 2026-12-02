@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import WorkspaceSections from '../../components/common/WorkspaceSections.jsx';
 import { Button } from '../../components/common/primitives.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useAudio } from '../../features/audio/context.js';
@@ -150,8 +151,13 @@ export default function DashboardBuilder() {
           'Open a CSV to see what’s in it, check for gaps, and review how each column should be interpreted.'}</p>
       </header>
 
+      <WorkspaceSections label="Dashboard workflow" sections={[
+        ['dataset-import', 'Import'], ...(dataset ? [['dataset-overview', 'Profile'], ['dashboard-filters', 'Filter']] : []),
+        ['dashboard-heading', 'Visualize'], ...(analysis && dataset ? [['dashboard-actions', 'Export']] : []),
+      ]} />
+
       <section className="dataset-panel" aria-labelledby="dataset-import">
-        <div className="dataset-section-title"><h2 id="dataset-import"><FileUp aria-hidden="true" size={23} /> Load a CSV</h2>
+        <div className="dataset-section-title"><h2 id="dataset-import" tabIndex={-1}><FileUp aria-hidden="true" size={23} /> Load a CSV</h2>
           <p>Your file and results stay in this browser tab and are cleared when you leave the page.</p></div>
         <div className="dataset-drop" onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => { event.preventDefault(); chooseFile(event.dataTransfer.files); }}>
@@ -201,7 +207,7 @@ export default function DashboardBuilder() {
       {aux?.operation === 'categories' && <p role={aux.phase === 'error' ? 'alert' : 'status'}>{aux.message || 'Finding categories…'}</p>}
 
       <section className="dataset-panel" aria-labelledby="dashboard-heading">
-        <h2 id="dashboard-heading">Generate dashboard</h2>
+        <h2 id="dashboard-heading" tabIndex={-1}>Generate dashboard</h2>
         <p>Generate descriptive statistics and rule-based chart recommendations from the current schema and missing-value policy.</p>
         <div className="actions"><Button disabled={!dataset || locked} onClick={() => generate()}>
           {analysis ? 'Regenerate dashboard' : 'Generate dashboard'}
@@ -212,8 +218,13 @@ export default function DashboardBuilder() {
         {state.phase === 'error' && state.operation === 'analyze' && <p role="alert">{state.message}</p>}
       </section>
       {analysis && dataset && <>
+        <ChartManager configs={configs} columns={dataset.profile.columns} names={names} busy={locked}
+          onAdd={(config) => generate(applied, addChart(configs, { ...config, id: 'chart-' + ++sequence.current }))}
+          onSave={saveChart} onMove={(index, offset) => setConfigs(moveChart(configs, index, offset))}
+          onRemove={(id) => setConfigs(removeChart(configs, id))} onRestore={() => generate(applied, null)} />
+        <DashboardResults result={analysis.result} profile={selected} names={names} configs={configs} researcher={researcher} />
         <section className="dataset-panel" aria-labelledby="dashboard-actions">
-          <h3 id="dashboard-actions">Selected cohort and downloads</h3>
+          <h3 id="dashboard-actions" tabIndex={-1}>Selected cohort and downloads</h3>
           <p>{dataset.profile.records.toLocaleString()} original · {selected.records.toLocaleString()} selected · {(dataset.profile.records - selected.records).toLocaleString()} excluded</p>
           <p>CSV includes every selected record. Protective escaping may add an apostrophe to some fields. Spreadsheet apps may reinterpret zeros and large integers.</p>
           {!selected.records && <p>Select at least one record to export CSV.</p>}
@@ -231,11 +242,6 @@ export default function DashboardBuilder() {
         {analysis.profile && selected.records > 0 && <details className="dataset-panel dashboard-original"><summary>Inspect selected source rows</summary>
           <DatasetPreview profile={selected} metadata={metadata} selected />
         </details>}
-        <ChartManager configs={configs} columns={dataset.profile.columns} names={names} busy={locked}
-          onAdd={(config) => generate(applied, addChart(configs, { ...config, id: 'chart-' + ++sequence.current }))}
-          onSave={saveChart} onMove={(index, offset) => setConfigs(moveChart(configs, index, offset))}
-          onRemove={(id) => setConfigs(removeChart(configs, id))} onRestore={() => generate(applied, null)} />
-        <DashboardResults result={analysis.result} profile={selected} names={names} configs={configs} researcher={researcher} />
       </>}
     </div>
   );

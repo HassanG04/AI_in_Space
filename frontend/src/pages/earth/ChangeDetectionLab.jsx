@@ -162,7 +162,7 @@ function Lab({ example, unknownPair }) {
         <p>{researcher ? 'Compare aligned RGB rasters and inspect directional model outputs, joint support and release provenance.'
           : 'Compare two views of the same place to see where the model estimates gains or losses in vegetation and surface water.'}</p>
       </header>
-      <div className="actions" aria-label="Analysis input source" role="group">
+      <div className="actions workspace-tool-switch" aria-label="Analysis input source" role="group">
         <Button to={`?pair=${referencePair.id}`} variant={example ? 'primary' : 'secondary'}>Verified example</Button>
         <Button to="/earth/change-detection" variant={example ? 'secondary' : 'primary'}>Upload a pair</Button>
         <Link to="/earth/gallery">Satellite Gallery</Link>
@@ -170,7 +170,7 @@ function Lab({ example, unknownPair }) {
       {unknownPair && <ScientificNotice>The requested gallery pair is unavailable. Choose the verified example or upload your own aligned pair.</ScientificNotice>}
       {disabled && <ScientificNotice>Satellite comparison is disabled or the model is unavailable on this service. You can still inspect the imagery.</ScientificNotice>}
       {health.error && <div className="actions"><p>Service availability could not be confirmed.</p><Button onClick={health.retry} variant="secondary">Check service again</Button></div>}
-      <form className="earth-panel" onSubmit={analyze}>
+      <form className="earth-panel earth-workbench" onSubmit={analyze}>
         <div className="earth-toolbar"><h2>{example ? referencePair.title : 'Prepare a comparison'}</h2>
           {!example && <Button variant="secondary" disabled={!uploads.before || !uploads.after || validating} onClick={swap}>Swap observations and dates</Button>}
         </div>
@@ -197,20 +197,22 @@ function Lab({ example, unknownPair }) {
               I verified the same geographic footprint, orientation and spatial alignment for both observations.</label>
           </>
         )}
-        {models.length > 0 && <label className="field">Change detection model
-          <select value={modelId} onChange={(event) => { reset(); setChosenModel(event.target.value); }}>
-            {models.map((model) => <option key={model.id} value={model.id}>
-              {model.label}{model.id === health.data.satellite_default_model ? ' (recommended)' : ''}
-            </option>)}
-          </select>
-        </label>}
-        <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
-        <div className="actions">
-          <Button type="submit" disabled={state.pending || disabled || validating}>Analyze comparison</Button>
-          {state.pending && <Button variant="secondary" onClick={reset}>Cancel request</Button>}
+        <div className="earth-analysis-controls">
+          {models.length > 0 && <label className="field">Change detection model
+            <select value={modelId} onChange={(event) => { reset(); setChosenModel(event.target.value); }}>
+              {models.map((model) => <option key={model.id} value={model.id}>
+                {model.label}{model.id === health.data.satellite_default_model ? ' (recommended)' : ''}
+              </option>)}
+            </select>
+          </label>}
+          <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
+          <div className="actions">
+            <Button type="submit" disabled={state.pending || disabled || validating}>Analyze comparison</Button>
+            {state.pending && <Button variant="secondary" onClick={reset}>Cancel request</Button>}
+          </div>
+          {state.pending && <LoadingState message="The scientific service is processing the pair…" />}
+          {state.error && <p role="alert" className="earth-error">{state.error} You can retry with Analyze comparison.</p>}
         </div>
-        {state.pending && <LoadingState message="The scientific service is processing the pair…" />}
-        {state.error && <p role="alert" className="earth-error">{state.error} You can retry with Analyze comparison.</p>}
       </form>
       <p className="sr-only" role="status" aria-atomic="true">{state.completed &&
         `Comparison complete. ${state.completed.result.valid_pixels.toLocaleString()} comparable analysis cells. Review Estimated change for the results.`}</p>

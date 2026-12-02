@@ -54,6 +54,8 @@ Add new browser tests under `e2e/`. Use role, label, or visible text locators, a
 
 ## Production validation
 
+For Task 11C, `npm.cmd run test:e2e -- workspace-presentation.spec.js` checks submitted catalog filters, exact candidate navigation, and keyboard workflow links. The scientific analytics and Dashboard Builder suites cover dataset, cohort, chart, and export preservation. The local live suite can be filtered to catalog recovery, catalog-prefilled classification, photometry, and one satellite browser comparison. Save desktop, narrow, and accessibility state evidence in `playwright/.cache/task11c-visual/`. Use the loopback service for real catalog and model outputs, and keep synthetic CSVs and unavailable-service doubles in test contexts.
+
 ```powershell
 npm.cmd run build
 $env:VITE_ENABLE_PUBLIC_DEMO = '1'

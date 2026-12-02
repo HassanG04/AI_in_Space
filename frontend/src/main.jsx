@@ -8,6 +8,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/interface.css';
 import './styles/motion.css';
+import './styles/workspace.css';
 import './styles/accessibility.css';
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider.jsx';

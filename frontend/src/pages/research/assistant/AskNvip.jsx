@@ -84,6 +84,7 @@ function AssistantWorkspace({ initial, researcher }) {
               Selected {initial.source.kind} reference <code>{initial.source.id}</code>. Source details require retrieval.
             </p>}
             <form className="ask-form" onSubmit={(event) => event.preventDefault()}>
+              <div className="ask-availability research-service-state" id="ask-availability"><CircleHelp size={18} aria-hidden="true" /><p>{assistantService.notice}</p></div>
               <label htmlFor="ask-question">Scientific question</label>
               <textarea ref={composer} id="ask-question" rows={5} maxLength={questionLimit}
                 value={draft} onChange={(event) => setDraft(event.target.value)}
@@ -98,7 +99,6 @@ function AssistantWorkspace({ initial, researcher }) {
                 </div>
                 <span className="ask-count">{draft.length.toLocaleString('en-US')} / {questionLimit.toLocaleString('en-US')}</span>
               </div>
-              <div className="ask-availability" id="ask-availability"><CircleHelp size={18} aria-hidden="true" /><p>{assistantService.notice}</p></div>
               <p id="ask-privacy" className="ask-note">Edits stay on this page. Leaving or refreshing discards them.</p>
             </form>
           </section>

@@ -42,7 +42,7 @@ function ValueOptions({ filter, column, result, busy, lookup, update }) {
 export default function DashboardFilters({ columns, metadata, drafts, applied, result, busy, onAdd, onChange, onRemove, onApply, onReset, lookup }) {
   return (
     <section className="dataset-panel" aria-labelledby="dashboard-filters">
-      <h2 id="dashboard-filters">Filters</h2>
+      <h2 id="dashboard-filters" tabIndex={-1}>Filters</h2>
       <p>All conditions must match (AND). Any selected category can match within one condition (OR). Edits take effect when you apply filters.</p>
       {applied.length > 0 && <div>
         <h3>Applied conditions</h3>

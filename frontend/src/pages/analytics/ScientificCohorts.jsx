@@ -39,7 +39,7 @@ export default function ScientificCohorts({ catalogs, researcher }) {
         </select></label>
       </div>
       {result ? <>
-        <p role="status" aria-atomic="true">{cohort} · {label} · {number(result.selected)} selected records</p>
+        <p className="analytics-active-cohort" role="status" aria-atomic="true">{cohort} · {label} · {number(result.selected)} selected records</p>
         <CohortResult result={result} catalog={catalog} cohort={cohort} measurement={measurement} ranges={ranges} scope={scope} />
       </> : <p role="status">This combination is unavailable in the snapshot.</p>}
       <details className="analytics-provenance" open={researcher}>
@@ -66,15 +66,6 @@ function CohortResult({ result, catalog, cohort, measurement, ranges, scope }) {
   return (
     <>
       <p>{number(catalog.records)} mission records · {number(base)} in disposition cohort · {number(base - tally.missing)} present · {number(tally.available.count)} numeric · {number(distribution.count)} eligible for this distribution.</p>
-      <div className="analytics-table-scroll" tabIndex={0} role="region" aria-label="Cohort data quality">
-        <table className="analytics-table">
-          <caption>{cohort} · {label} coverage. Shares use the {number(base)} records in the disposition cohort.</caption>
-          <thead><tr><th scope="col">Classification</th><th scope="col">Count</th><th scope="col">Share of disposition cohort</th></tr></thead>
-          <tbody>{classifications.map(([name, count]) => <tr key={name}>
-            <th scope="row">{name}</th><td>{number(count)}</td><td>{percent(count, base)}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
       {distribution.count ? <AnalyticsChart
         title={label + ' distribution (' + unit + ')'}
         axis="Catalog records per interval"
@@ -84,6 +75,15 @@ function CohortResult({ result, catalog, cohort, measurement, ranges, scope }) {
           (leading.length === 1 ? 'interval: ' : 'intervals: ') + leading.join(', ') + ' (' + number(maxBin) +
           (leading.length === 1 ? ' records' : ' each') + '). The coverage table identifies the exclusions.'}
       /> : <p>No eligible {label.toLowerCase()} values for this cohort. A distribution is unavailable.</p>}
+      <div className="analytics-table-scroll" tabIndex={0} role="region" aria-label="Cohort data quality">
+        <table className="analytics-table">
+          <caption>{cohort} · {label} coverage. Shares use the {number(base)} records in the disposition cohort.</caption>
+          <thead><tr><th scope="col">Classification</th><th scope="col">Count</th><th scope="col">Share of disposition cohort</th></tr></thead>
+          <tbody>{classifications.map(([name, count]) => <tr key={name}>
+            <th scope="row">{name}</th><td>{number(count)}</td><td>{percent(count, base)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
     </>
   );
 }
