@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { destinations } from './destinations.js';
 import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
@@ -13,6 +13,7 @@ import Hub from './pages/exploration/Hub.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
 import { Account, ToolPage } from './pages/workspace/WorkspacePages.jsx';
+import PreferencesPage from './features/accessibility/PreferencesPage.jsx';
 
 import { LoadingState } from './components/common/primitives.jsx';
 
@@ -31,21 +32,35 @@ const AnalyticsDiscovery = lazy(() => import('./pages/analytics/AnalyticsDiscove
 const ScientificAnalytics = lazy(() => import('./pages/analytics/ScientificAnalytics.jsx'));
 const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.jsx'));
 const Methodology = lazy(() => import('./pages/exploration/ExplorationPages.jsx'));
+const pageTitles = [
+  ['/', 'NASA Visual Intelligence Platform'], ['/accessibility', 'Accessibility and sound'],
+  ['/login', 'Sign in'], ['/register', 'Create an account'], ['/hub', 'Exploration Hub'],
+  ['/methodology', 'Behind the Science'], ['/account', 'Account and Settings'],
+  ...destinations.flatMap(({ path, name, tools }) => [[path, name], ...tools.map((tool) => [path + '/' + tool.path, tool.name])]),
+];
 
 export default function App() {
   const { pathname, hash } = useLocation();
+  const previousPath = useRef(pathname);
 
   useEffect(() => {
-    if (!hash) {
+    const title = pageTitles.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? 'Page not found';
+    document.title = title + ' | NVIP';
+  }, [pathname]);
+
+  useEffect(() => {
+    if (previousPath.current !== pathname && !hash) {
       window.scrollTo(0, 0);
       document.getElementById('main-content')?.focus({ preventScroll: true });
     }
+    previousPath.current = pathname;
   }, [pathname, hash]);
 
   return (
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
+        <Route path="accessibility" element={<PreferencesPage />} />
         <Route path="methodology" element={<Suspense fallback={<LoadingState />}><Methodology /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Route>

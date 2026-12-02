@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, FormField, LoadingState } from '../../../components/common/primitives.jsx';
+import DataTable from '../../../components/common/DataTable.jsx';
 import { maxBytes, numberValue, suggestMapping, validateRows } from './csv.js';
 import { downloadCsv, photometryCsv } from './export.js';
 import { displayPoints, medianFlux, phaseError, transformPoints } from './photometry.js';
@@ -49,6 +50,11 @@ function Analysis({ points, researcher, file }) {
   }, [points, view, median, period, epoch, basePhaseError, normalizationAllowed]);
   const invalidX = transformed?.some((point) => !Number.isFinite(point.x));
   const drawn = useMemo(() => transformed && !invalidX ? displayPoints(transformed) : null, [transformed, invalidX]);
+  const tableRows = useMemo(() => transformed?.map((point) => [
+    point.sourceRecord, point.x, point.y, point.error ?? 'Unavailable', point.quality ?? 'Unavailable',
+  ]), [transformed]);
+  const fluxRange = useMemo(() => transformed?.reduce(([min, max], { y }) =>
+    [Math.min(min, y), Math.max(max, y)], [Infinity, -Infinity]), [transformed]);
   const hasUncertainty = points.some((point) => point.uncertainty !== null);
   const suppliedFlags = points.filter((point) => point.quality !== null);
   const flagExamples = [...new Set(suppliedFlags.map((point) => point.quality))].slice(0, 5);
@@ -131,10 +137,20 @@ function Analysis({ points, researcher, file }) {
         </Button>}
       </div>
       {drawn && (
-        <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
-          <ScientificPlot points={drawn} xLabel={xLabel} yLabel={yLabel} uncertainties={uncertainties}
-            description={`User-provided data. Displaying ${drawn.length.toLocaleString()} of ${points.length.toLocaleString()} valid observations. ${drawn.length < points.length ? 'The plot samples flux extrema across sorted buckets. CSV exports retain every valid observation. ' : ''}Markers show individual measurements without connecting gaps.`} />
-        </Suspense>
+        <>
+          <p>Flux range in this view: {fluxRange[0]} to {fluxRange[1]}. {view === 'normalized' && <>Median used: {median}. </>}
+            {view === 'phase' && <>Supplied period: {period} {metadata.timeUnit}. Reference epoch: {epoch} {metadata.timeUnit}. </>}
+            {view === 'original' && 'The original flux values are displayed. '}</p>
+          <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
+            <ScientificPlot points={drawn} xLabel={xLabel} yLabel={yLabel} uncertainties={uncertainties}
+              description={`User-provided data. Displaying ${drawn.length.toLocaleString()} of ${points.length.toLocaleString()} valid observations. ${drawn.length < points.length ? 'The plot samples flux extrema across sorted buckets. CSV exports retain every valid observation. ' : ''}Markers show individual measurements without connecting gaps.`} />
+          </Suspense>
+          <details className="lc-fieldset">
+            <summary>View valid measurements</summary>
+            <DataTable caption="Valid photometry measurements" headers={['Source record', xLabel, yLabel, 'Flux uncertainty', 'Quality flag']}
+              rows={tableRows} tableClass="exo-table lc-preview" regionClass="exo-table-scroll" />
+          </details>
+        </>
       )}
     </>
   );
@@ -204,6 +220,8 @@ export default function UploadPhotometry({ researcher }) {
 
   const counts = validated?.counts;
   const excluded = counts ? counts.shape + counts.missing + counts.invalid : 0;
+  const importStatus = validated ? `${validated.points.length.toLocaleString()} valid measurements. ${excluded.toLocaleString()} excluded.` :
+    upload?.result && !validationError ? `${upload.result.rows.length.toLocaleString()} CSV records parsed. Map columns to continue.` : '';
   return (
     <section className="lc-panel" aria-labelledby="lc-upload-title">
       <h2 id="lc-upload-title">Upload Your Own Light Curve</h2>
@@ -223,6 +241,7 @@ export default function UploadPhotometry({ researcher }) {
         'time,flux,flux_err,quality\r\n0,1.00,0.01,0\r\n1,0.98,0.01,0\r\n2,1.00,0.01,0\r\n')}>Download synthetic CSV template</Button>
       {upload && <p className="exo-code">{upload.name} · {upload.size.toLocaleString()} bytes</p>}
       {upload?.loading && <LoadingState message="Parsing CSV locally…" />}
+      <p className="sr-only" role="status" aria-atomic="true">{importStatus}</p>
       {upload?.error && <p role="alert" className="lc-error">{upload.error}</p>}
       {upload?.result && (
         <>
@@ -250,7 +269,7 @@ export default function UploadPhotometry({ researcher }) {
       {validationError && <p role="alert" className="lc-error">{validationError}</p>}
       {validated && (
         <>
-          <p role="status">{validated.points.length.toLocaleString()} valid · {excluded.toLocaleString()} excluded.
+          <p>{validated.points.length.toLocaleString()} valid · {excluded.toLocaleString()} excluded.
             Malformed width: {counts.shape}. Missing time or flux: {counts.missing}. Invalid time or flux: {counts.invalid}.
             Invalid uncertainty ignored: {counts.uncertainty}. Duplicate timestamps retained: {counts.duplicates}.</p>
           {validated.points.length ? <Analysis points={validated.points} file={upload} researcher={researcher} />

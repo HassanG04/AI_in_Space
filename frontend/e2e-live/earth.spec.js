@@ -153,6 +153,7 @@ test('satellite browser upload, alignment, failure recovery and comparison contr
   expect((await pending).status()).toBe(200);
   const result = page.getByRole('region', { name: 'Estimated change' });
   await expect(result.getByRole('heading', { name: 'Estimated change' })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Comparison complete.' })).toContainText('comparable analysis cells');
   await expect(result.getByText(/georeferencing/)).toBeVisible();
   const opacity = result.getByRole('slider', { name: /Overlay opacity/ });
   const initialOpacity = Number(await opacity.inputValue());

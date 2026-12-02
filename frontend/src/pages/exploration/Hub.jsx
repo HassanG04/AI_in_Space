@@ -38,17 +38,19 @@ function HubDestination({ destination }) {
   const image = key === 'analytics' ? null : imagery[key];
   return (
     <article className="hub-destination" data-destination={key}>
-      <Link className="hub-destination-link" to={path} aria-labelledby={`hub-${key}-title`} onClick={onNavigationClick}>
+      <div className="hub-destination-link">
         {image ? <img src={image.src} alt={image.alt} width={image.width} height={image.height}
           loading="lazy" decoding="async" /> : <AnalyticsIllustration />}
         <div className="hub-destination-copy">
           <Icon size={22} aria-hidden="true" />
           <p className="hub-label">{image?.kind ?? 'Illustrative visualization'}</p>
-          <h3 id={`hub-${key}-title`}>{name}</h3>
-          <p>{hubDestinationCopy[key]}</p>
+          <h3><Link className="card-target" to={path} onClick={onNavigationClick} aria-describedby={`hub-${key}-description`}>
+            {name}
+          </Link></h3>
+          <p id={`hub-${key}-description`}>{hubDestinationCopy[key]}</p>
         </div>
         <span className="hub-destination-action"><ArrowUpRight size={21} aria-hidden="true" /></span>
-      </Link>
+      </div>
       {image && <p className="hub-image-credit"><a href={image.source}>{image.title} · {image.credit}</a></p>}
     </article>
   );

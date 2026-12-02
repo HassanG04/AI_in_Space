@@ -87,14 +87,11 @@ export default function ExoplanetCatalog() {
       <p className="exo-limit">The service returns at most {catalogLimit} records per request. Refine the search or filters to find a specific record.</p>
       {loading && <LoadingState message="Loading catalog results…" />}
       {error && <CatalogError error={error} retry={retry} />}
-      {data && (
-        <>
-          <p className="exo-count" role="status">{data.length} {data.length === 1 ? 'record' : 'records'} returned</p>
-          {data.length ? <CatalogTable rows={data} query={query} /> : (
-            <EmptyState title="No matching records returned" description="Try a different identifier or broaden your filters." />
-          )}
-        </>
-      )}
+      <p className={data ? 'exo-count' : 'sr-only'} role="status" aria-atomic="true">
+        {data && `${data.length} ${data.length === 1 ? 'record' : 'records'} returned`}
+      </p>
+      {data && (data.length ? <CatalogTable rows={data} query={query} /> :
+        <EmptyState title="No matching records returned" description="Try a different identifier or broaden your filters." />)}
     </div>
   );
 }

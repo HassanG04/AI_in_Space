@@ -15,6 +15,17 @@ function download(completed) {
 }
 
 export default function AnalysisResult({ analysis }) {
+  const completed = analysis.completed;
+  const outcome = completed && (completed.mode === 'priority' ? completed.result.priority : completed.result.classification);
+  return (
+    <>
+      <p className="sr-only" role="status" aria-atomic="true">{!analysis.pending && !analysis.error && outcome ? 'Analysis complete. ' + outcome : ''}</p>
+      <ResultContent analysis={analysis} />
+    </>
+  );
+}
+
+function ResultContent({ analysis }) {
   if (analysis.pending) return <LoadingState message="Waiting for the scientific service…" />;
   if (analysis.error) return <p role="alert" className="analysis-error">{analysis.error} Use the Analyze button to retry.</p>;
   const completed = analysis.completed;
@@ -26,7 +37,7 @@ export default function AnalysisResult({ analysis }) {
   return (
     <section className="analysis-panel" data-destination={priority ? 'analytics' : mode === 'image' ? 'research' : 'exoplanets'} aria-labelledby="analysis-result">
       <h2 id="analysis-result">Analysis result</h2>
-      <p className="analysis-outcome" role="status">{priority ? result.priority : result.classification}</p>
+      <p className="analysis-outcome">{priority ? result.priority : result.classification}</p>
       <dl className="exo-measurements">
         {priority ? (
           <>

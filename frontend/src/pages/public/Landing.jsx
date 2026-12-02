@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkles, Telescope
 import HeroSection from '../../components/common/HeroSection.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
+import { useAccessibility } from '../../features/accessibility/context.js';
 import { destinations } from '../../destinations.js';
 import { imagery } from './imagery.js';
 import './landing.css';
@@ -48,17 +49,19 @@ function DestinationPortal({ destination, index }) {
   const image = imagery[destination.key];
   return (
     <article className="landing-portal" data-destination={destination.key}>
-      <Link to={destination.path} className="landing-portal-link" aria-labelledby={`portal-${destination.key}`}>
+      <div className="landing-portal-link">
         <div className="landing-portal-media">
           <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
         </div>
         <div className="landing-portal-copy">
           <p className="landing-label">{String(index + 1).padStart(2, '0')} <span aria-hidden="true">/</span> {image.kind}</p>
-          <h3 id={`portal-${destination.key}`}>{destination.name}</h3>
-          <p>{destinationCopy[destination.key]}</p>
+          <h3><Link className="card-target" to={destination.path} aria-describedby={`portal-${destination.key}-description`}>
+            {destination.name}
+          </Link></h3>
+          <p id={`portal-${destination.key}-description`}>{destinationCopy[destination.key]}</p>
         </div>
         <span className="landing-portal-arrow"><ArrowUpRight size={22} aria-hidden="true" /></span>
-      </Link>
+      </div>
       <ImageCredit image={image} />
     </article>
   );
@@ -85,15 +88,16 @@ function AccountPath({ path }) {
 
 export default function Landing() {
   const { hash, key } = useLocation();
+  const { reducedMotion } = useAccessibility();
   useEffect(() => {
     if (!hash) return;
     const heading = document.getElementById(`${hash.slice(1)}-title`);
     if (!heading) return;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: reducedMotion ? 'instant' : 'smooth',
     });
-  }, [hash, key]);
+  }, [hash, key, reducedMotion]);
 
   return (
     <div className="landing">
@@ -108,7 +112,7 @@ export default function Landing() {
         }
         footer={
           <div className="frame landing-hero-footer">
-            <Link to="/#overview" className="landing-scroll" aria-label="Scroll to the platform introduction">
+            <Link to="/#overview" className="landing-scroll">
               <ArrowDown size={17} aria-hidden="true" /> Scroll to explore
             </Link>
             <div className="landing-hero-credit">

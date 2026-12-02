@@ -58,3 +58,26 @@ The scans retain the full page and all established rules. The new cohort control
 | 390 px filtered catalog with Light Curve Gold detail | 0 | 11 |
 
 The mobile contrast cases are the caption and cells partly obscured in the horizontally scrollable satellite evaluation table. A separate built-page check verified keyboard scrolling and measured a minimum computed text-to-panel contrast ratio of 8.22:1 across the table. The axe cases remain visible for manual review. Keyboard selection, focus visibility, fragment navigation, and page overflow passed. The earlier findings remain in the baseline.
+
+## Task 10A verification
+
+| Standalone Chromium axe run | Scan states | Confirmed affected nodes | Incomplete contrast cases |
+| --- | ---: | ---: | ---: |
+| Reproduced before Task 10A | 28 | 23 | 419 |
+| After Task 10A | 29 | 0 | 423 |
+
+The prior run counted 18 label-in-name findings and five undersized credit links across repeated landing and Hub states. The visible destination headings now name their link directly, while supporting copy remains available as a description. The scroll cue exposes its visible wording, and credit targets measure at least 24 CSS pixels. The added scan exercises public Accessibility at 320 CSS pixels with high contrast and 200% text.
+
+The 423 remaining cases are axe incomplete results. They represent rendered contrast conditions that merit human review, with some nodes counted in multiple states.
+
+| Routes and components | Cases | Possible impact and remaining verification |
+| --- | ---: | --- |
+| Landing and Hub headers, hero copy, destination imagery and credits | 58 | Users with low vision may lose text against light parts of an image or overlay. Measure default-theme foreground contrast over the brightest relevant areas at desktop and narrow breakpoints. Add opaque backing where measurements fail. |
+| Sign-in and registration image captions, Earth Observation and Research Center hero overlays | 22 | Check credits, hero text, and links against the default rendered image. Increase local backing opacity if the ratio falls below the target. |
+| Exoplanet Explorer schematic labels | 2 | Sample the SVG label foreground and fill underneath. Increase label contrast if needed. The surrounding explanation remains available. |
+| Scientific Analytics and Dashboard Builder Plotly ticks and labels | 330 | Layered SVG and chart backgrounds need rendered and exported image checks. Measure chart-label contrast and verify font size and clipping across palettes. Exact-value tables are available. |
+| Behind the Science satellite evaluation table | 11 | The horizontally scrollable table exposes keyboard access. Recheck the contrast and focus when caption and cells move in and out of the scrollport. |
+
+Rendered high-contrast checks measured 20.05:1 for the landing hero description and 18.75:1 for the settings heading. On the tested panels, the focus token exceeded 16:1 and the boundary token exceeded 7:1. Chromium native 200% zoom with a 32 px browser font produced a 631 CSS-pixel viewport without page-level horizontal overflow on landing, accessibility settings, and sign-in. Separate checks exercised 320 CSS pixels with NVIP 200% text, high contrast, and dynamic scientific content.
+
+Actual screen reader and speech-input output, additional browsers, and chart export legibility remain manual verification work. See the [accessibility guide](ACCESSIBILITY.md).

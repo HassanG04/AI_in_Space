@@ -40,6 +40,8 @@ The live suite uses Vite port 4186, a separate cache, and its own `test-results-
 
 ## Accessibility and changes to the suite
 
+Run `npm.cmd run test:e2e -- inclusive-design.spec.js` for preference contracts, keyboard operation, chart encodings and alternatives, and 320 px reflow with enlarged text. The standalone axe suite includes high-contrast public settings at 200% text. See the [accessibility guide](ACCESSIBILITY.md).
+
 Axe scans the complete rendered page with the installed WCAG 2.0, 2.1, and 2.2 A/AA tags. Each audit attaches `axe-baseline` JSON with route, state, backend mode, rule, impact, help text, affected selectors and markup, and incomplete rules that need manual review. Findings remain visible even when the audit completes successfully. Automated findings guide remediation and manual testing. See the [initial accessibility baseline](ACCESSIBILITY_BASELINE.md).
 
 Add new browser tests under `e2e/`. Use role, label, or visible text locators, await observable UI state, and keep contexts independent. Prefer a small synthetic fixture and independently calculated expectations. Use explicitly named service doubles where real services would make an interface test nondeterministic. Keep lower-level parsing, statistics, and boundary tests in `tests/`. Never place real user data in fixtures, traces, reports, or downloads.

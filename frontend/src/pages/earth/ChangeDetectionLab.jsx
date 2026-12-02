@@ -212,6 +212,8 @@ function Lab({ example, unknownPair }) {
         {state.pending && <LoadingState message="The scientific service is processing the pair…" />}
         {state.error && <p role="alert" className="earth-error">{state.error} You can retry with Analyze comparison.</p>}
       </form>
+      <p className="sr-only" role="status" aria-atomic="true">{state.completed &&
+        `Comparison complete. ${state.completed.result.valid_pixels.toLocaleString()} comparable analysis cells. Review Estimated change for the results.`}</p>
       {state.completed && <ChangeResults completed={state.completed} researcher={researcher} />}
     </div>
   );

@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 import { enterDestination, mockCatalog, openBuilder, preview, syntheticCandidate, test, workspaceLink } from './helpers/navigation.js';
 import { button, editor, generate, kepler, upload } from './helpers/dashboard.js';
+import { preferenceKey } from '../src/features/accessibility/preferences.js';
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
@@ -30,6 +31,17 @@ async function audit(page, info, backend = 'Local frontend state') {
   expect(results.passes.length + results.violations.length + results.incomplete.length).toBeGreaterThan(0);
   return results;
 }
+
+test('public accessibility settings at 320px with high contrast and 200% text', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true, text_scale: 200 })), preferenceKey);
+  await page.goto('/accessibility');
+  await expect(page.getByRole('heading', { name: 'Accessibility and sound' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Text size' })).toHaveValue('200');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const findings = await audit(page, info);
+  expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
 
 for (const [title, route, heading] of [
   ['Public landing', '/', /./],

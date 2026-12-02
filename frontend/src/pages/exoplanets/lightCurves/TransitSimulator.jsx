@@ -44,7 +44,7 @@ export default function TransitSimulator() {
       </dl>
       <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
         <ScientificPlot points={points} marker={marker} synthetic xLabel="Time from mid-transit (hours)" yLabel="Synthetic relative brightness"
-          description="Synthetic brightness versus time. The gold marker follows the planet position control." />
+          description="Synthetic brightness versus time. The diamond marker follows the planet position control." />
       </Suspense>
       <p>The simulation excludes limb darkening, stellar variability and instrumental noise. It uses simplified motion with no realistic orbital solution. It is for education, rather than physical fitting or planet confirmation.</p>
     </section>

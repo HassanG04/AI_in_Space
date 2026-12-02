@@ -160,7 +160,7 @@
 .landing-portal[data-destination="research"] img { object-position: center 45%; }
 .landing-portal[data-destination="analytics"] .landing-portal-media { background: var(--deep-space); }
 .landing-portal[data-destination="analytics"] img { object-fit: contain; }
-.landing-portal-link:hover img, .landing-portal-link:focus-visible img { transform: scale(1.035); }
+.landing-portal-link:hover img, .landing-portal-link:focus-within img { transform: scale(1.035); }
 .landing-portal-copy { padding: var(--space-6) max(4rem, 10%) var(--space-3) var(--space-6); }
 .landing-portal-copy h3 { font-size: clamp(1.6rem, 3vw, 2.5rem); margin: var(--space-2) 0; }
 .landing-portal-copy p:last-child { max-width: 52ch; }
@@ -178,7 +178,7 @@
   place-items: center;
   transition: border-color var(--interaction), background var(--interaction);
 }
-.landing-portal-link:hover .landing-portal-arrow, .landing-portal-link:focus-visible .landing-portal-arrow {
+.landing-portal-link:hover .landing-portal-arrow, .landing-portal-link:focus-within .landing-portal-arrow {
   border-color: var(--accent);
   background: var(--observatory);
 }
@@ -297,7 +297,7 @@
   }
   .landing .hero--landing h1 { max-width: none; font-size: clamp(2.35rem, 8vw, 3.8rem); }
   .landing .hero .actions { margin-top: var(--space-6); }
-  .landing-hero-footer { align-items: start; flex-direction: column; gap: var(--space-2); }
+  .landing-hero-footer { position: static; margin-top: var(--space-4); align-items: start; flex-direction: column; gap: var(--space-2); }
   .landing-hero-credit { text-align: left; }
   .landing-intro, .landing-science-inner, .landing-portals, .landing-account-grid, .landing-footer .footer-inner {
     grid-template-columns: minmax(0, 1fr);

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Plotly from 'plotly.js-basic-dist-min';
 import { Button } from '../../../components/common/primitives.jsx';
+import { chartFont, chartSeries } from '../../../features/accessibility/charts.js';
+import { useAccessibility } from '../../../features/accessibility/context.js';
 
 export default function ScientificPlot({ points, marker, xLabel, yLabel, description, uncertainties = false, synthetic = false }) {
+  const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
   const graph = useRef(null);
   const queue = useRef(Promise.resolve());
   const [failed, setFailed] = useState(false);
@@ -28,22 +31,24 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
       try {
         const style = getComputedStyle(node);
         const color = (token) => style.getPropertyValue(token).trim();
+        const curve = chart_palette === 'default' ? color('--celestial-blue') : chartSeries(color, 0).color;
+        const cursor = chart_palette === 'default' ? color('--analytics') : chartSeries(color, 1).color;
         const traces = [{
           type: 'scatter', mode: synthetic ? 'lines' : 'markers',
           x: points.map((point) => point.x), y: points.map((point) => point.y),
-          marker: { color: color('--celestial-blue'), size: 5 },
-          line: { color: color('--celestial-blue'), width: 2 },
+          marker: { color: curve, size: 5, symbol: 'circle' },
+          line: { color: curve, width: 2 },
           error_y: { visible: uncertainties, array: points.map((point) => point.error ?? null), color: color('--cosmic-dust') },
           customdata: points.map((point) => point.error ?? null),
           hovertemplate: '%{x:.12g}<br>Flux %{y:.12g}' + (uncertainties ? '<br>Uncertainty %{customdata:.8g}' : '') + '<extra></extra>',
         }];
         if (marker) traces.push({ type: 'scatter', mode: 'markers', x: [marker.x], y: [marker.y],
-          marker: { color: color('--analytics'), size: 10 }, hoverinfo: 'skip' });
+          marker: { color: cursor, size: 10, symbol: 'diamond' }, hoverinfo: 'skip' });
         const axis = { automargin: true, gridcolor: color('--orbital-border'), zerolinecolor: color('--orbital-border') };
         await Plotly.react(node, traces, {
           autosize: true, height: 400, margin: { t: 20, r: 22, b: 58, l: 72 },
           paper_bgcolor: color('--midnight'), plot_bgcolor: color('--midnight'),
-          font: { color: color('--starlight'), family: color('--font-mono') },
+          font: chartFont(color),
           dragmode: 'zoom', uirevision: `${xLabel}:${yLabel}`, showlegend: false,
           xaxis: { ...axis, title: { text: xLabel } },
           yaxis: { ...axis, title: { text: yLabel } },
@@ -54,7 +59,7 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
       }
     });
     return () => { active = false; };
-  }, [points, marker, xLabel, yLabel, uncertainties, synthetic]);
+  }, [points, marker, xLabel, yLabel, uncertainties, synthetic, chart_palette, high_contrast, text_scale]);
 
   async function saveImage() {
     try {
@@ -69,18 +74,37 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
     if (graph.current._fullLayout) Plotly.relayout(graph.current, settings).catch(() => setFailed(true));
   }
 
+  function changeRange({ zoom = 1, pan = 0 }) {
+    const axes = graph.current._fullLayout;
+    if (!axes) return;
+    const range = (axis, shift) => {
+      const [left, right] = axes[axis].range;
+      const center = left + (right - left) * (.5 + shift);
+      const half = (right - left) * zoom / 2;
+      return [center - half, center + half];
+    };
+    updateView({ 'xaxis.range': range('xaxis', pan), ...(zoom !== 1 && { 'yaxis.range': range('yaxis', 0) }) });
+  }
+
   return (
     <figure className="lc-plot" aria-label={description}>
       <div className="actions">
         <Button variant="secondary" onClick={() => updateView({ dragmode: 'zoom' })}>Zoom</Button>
         <Button variant="secondary" onClick={() => updateView({ dragmode: 'pan' })}>Pan</Button>
+        <Button variant="secondary" onClick={() => changeRange({ zoom: .8 })}>Zoom in</Button>
+        <Button variant="secondary" onClick={() => changeRange({ zoom: 1.25 })}>Zoom out</Button>
+        <Button variant="secondary" onClick={() => changeRange({ pan: -.2 })}>Pan left</Button>
+        <Button variant="secondary" onClick={() => changeRange({ pan: .2 })}>Pan right</Button>
         <Button variant="secondary" onClick={() => updateView({ 'xaxis.autorange': true, 'yaxis.autorange': true })}>Reset chart view</Button>
         <Button variant="secondary" onClick={saveImage}>Download PNG</Button>
       </div>
       {failed && <p role="alert">The chart could not be rendered. Data and CSV exports remain available where provided.</p>}
       {exportFailed && <p role="alert">The chart image could not be downloaded.</p>}
-      <div ref={graph} className="lc-graph" />
+      <div className="scientific-chart-scroll" role="region" aria-label={synthetic ? 'Transit simulation plot' : 'Photometry plot'} tabIndex={0}>
+        <div ref={graph} className="lc-graph" aria-hidden="true" />
+      </div>
       <figcaption>{description}</figcaption>
+      <p>Horizontal axis: {xLabel}. Vertical axis: {yLabel}.</p>
     </figure>
   );
 }

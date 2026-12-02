@@ -71,6 +71,7 @@ test('catalog-prefilled tabular inference, validation, restoration and JSON expo
   await page.getByRole('button', { name: 'Analyze features' }).click();
   expect((await reply).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Analysis result' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Analysis complete.' })).toContainText(/transit|false positive/i);
   const exported = JSON.parse((await downloadBytes(page, page.getByRole('button', { name: 'Download analysis JSON' }))).toString());
   expect(exported).toMatchObject({
     analysis: 'tabular', input_origin: 'catalog-derived', submitted_input: { mission: 'TESS', period_days: Number(original) },
@@ -106,6 +107,7 @@ test('image inference and research prioritization both reach their own endpoints
   await page.getByRole('button', { name: 'Analyze priority' }).click();
   expect((await priorityReply).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Rubric components' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Analysis complete.' })).toContainText('high priority');
   const scored = JSON.parse((await downloadBytes(page, page.getByRole('button', { name: 'Download analysis JSON' }))).toString());
   expect(scored).toMatchObject({ analysis: 'priority', result: { method: 'priority-rubric-v1', priority: 'high priority' } });
   await expect(page.getByText(/does not estimate habitability/i).first()).toBeVisible();

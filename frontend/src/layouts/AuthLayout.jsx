@@ -15,6 +15,7 @@ export default function AuthLayout() {
         <div className="sound-nav-actions">
           <Link to="/" className="auth-back" onClick={onNavigationClick}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
           <SoundToggle />
+          <Link to="/accessibility" className="auth-back" onClick={onNavigationClick}>Accessibility</Link>
         </div>
       </header>
       <main id="main-content" className="auth-main" tabIndex={-1}>

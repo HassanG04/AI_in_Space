@@ -46,6 +46,7 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
           </button>
         </div>
         <nav id="site-navigation" aria-label="Main navigation" className={open ? 'is-open' : ''}>
+          {!exploration && <NavLink to="/accessibility" onClick={followLink}>Accessibility</NavLink>}
           {exploration ? (
             <>
               <NavLink to="/hub" end onClick={followLink}>Exploration Hub</NavLink>
