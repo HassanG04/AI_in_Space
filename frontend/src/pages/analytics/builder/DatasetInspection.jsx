@@ -19,7 +19,7 @@ export function DatasetSummary({ file, profile }) {
   return (
     <section className="dataset-panel" aria-labelledby="dataset-overview">
       <div className="dataset-section-title">
-        <h2 id="dataset-overview">Source dataset overview</h2>
+        <h2 id="dataset-overview" tabIndex={-1}>Source dataset overview</h2>
         <p className="dataset-file"><strong>{file.name}</strong> · {count.format(file.size)} bytes</p>
       </div>
       <dl className="dataset-metrics">{stats.map(([label, value]) =>

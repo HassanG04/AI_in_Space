@@ -16,7 +16,7 @@ export default function ImageComparison({ before, after, title = 'Original obser
   const earlier = `Earlier observation${before?.date ? ` · ${before.date}` : ''}`;
   const later = `Later observation${after?.date ? ` · ${after.date}` : ''}`;
   return (
-    <section className="earth-stack">
+    <section className="earth-stack earth-comparison" aria-label={title}>
       <div className="earth-toolbar">
         <h3>{title}</h3>
         <div className="actions" aria-label="Comparison layout" role="group">
