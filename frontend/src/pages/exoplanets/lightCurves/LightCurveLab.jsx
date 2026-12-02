@@ -40,7 +40,7 @@ export default function LightCurveLab() {
         </ScientificNotice>
       )}
       {hasContext && !validContext && <ScientificNotice>The candidate context was ignored because it requires one valid identifier and one supported mission.</ScientificNotice>}
-      <div className="lc-modes" role="group" aria-label="Laboratory mode">
+      <div className="lc-modes workspace-tool-switch" role="group" aria-label="Laboratory mode">
         {modes.map(([key, label]) => <Button key={key} variant="secondary" aria-pressed={mode === key}
           onClick={() => setMode(key)}>{label}</Button>)}
       </div>

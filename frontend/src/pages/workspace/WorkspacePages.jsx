@@ -4,6 +4,7 @@ import { Button, EmptyState, ScientificNotice } from '../../components/common/pr
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import SoundSettings from '../../features/audio/SoundSettings.jsx';
+import AccessibilitySettings from '../../features/accessibility/AccessibilitySettings.jsx';
 
 export function ToolPage({ destination, tool }) {
   const { id } = useParams();
@@ -26,6 +27,7 @@ export function Account() {
       <ScientificNotice>
         {preview ? `You are viewing the ${roles[preview.role].label} preview.` : 'Account services are pending integration.'}
       </ScientificNotice>
+      <AccessibilitySettings />
       <SoundSettings />
     </PageShell>
   );
