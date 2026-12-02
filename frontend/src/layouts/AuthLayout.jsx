@@ -11,7 +11,7 @@ export default function AuthLayout() {
     <div className="auth-layout">
       <a className="skip-link" href="#main-content">Skip to account form</a>
       <header className="auth-header">
-        <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo fullName size={36} /></Link>
+        <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo variant="primary" size={46} /></Link>
         <div className="sound-nav-actions">
           <Link to="/" className="auth-back" onClick={onNavigationClick}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
           <SoundToggle />

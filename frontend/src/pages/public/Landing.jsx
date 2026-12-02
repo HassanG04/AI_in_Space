@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowDown, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkles, Telescope } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkles, Telescope } from 'lucide-react';
 import HeroSection from '../../components/common/HeroSection.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
@@ -25,7 +25,7 @@ const progression = [
 const pipeline = [
   ['Bronze', 'Keep observations and source metadata close to the original.'],
   ['Silver', 'Clean and align records for consistent comparison.'],
-  ['Gold', 'Prepare curated outputs for analysis and visualization.'],
+  ['Gold', 'Proposed Azure SQL views would serve curated data for analysis and visualization.'],
 ];
 
 const accountPaths = [
@@ -45,7 +45,7 @@ function ImageCredit({ image }) {
   return <a className="image-credit" href={image.source}>{image.credit}</a>;
 }
 
-function DestinationPortal({ destination, index }) {
+function DestinationPortal({ destination }) {
   const image = imagery[destination.key];
   return (
     <article className="landing-portal" data-destination={destination.key}>
@@ -54,7 +54,7 @@ function DestinationPortal({ destination, index }) {
           <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
         </div>
         <div className="landing-portal-copy">
-          <p className="landing-label">{String(index + 1).padStart(2, '0')} <span aria-hidden="true">/</span> {image.kind}</p>
+          <p className="landing-label">{image.kind}</p>
           <h3><Link className="card-target" to={destination.path} aria-describedby={`portal-${destination.key}-description`}>
             {destination.name}
           </Link></h3>
@@ -80,7 +80,7 @@ function AccountPath({ path }) {
         <h3>{roles[role].label}</h3>
         <p className="landing-account-identity">{identity}</p>
         <ul>{features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <Button to={`/register?role=${role}`} variant={role === 'explorer' ? 'primary' : 'secondary'}>{action}</Button>
+        <Button to={`/register?role=${role}`}>{action}</Button>
       </div>
     </article>
   );
@@ -122,7 +122,7 @@ export default function Landing() {
           </div>
         }>
         <Button to="/#accounts">Begin your journey</Button>
-        <Button to="/#overview" variant="secondary">Discover NVIP</Button>
+        <Button to="/#overview" variant="tertiary">Discover NVIP <ArrowRight size={17} aria-hidden="true" /></Button>
       </HeroSection>
 
       <section id="overview" className="frame landing-section landing-intro" aria-labelledby="overview-title">
@@ -145,7 +145,7 @@ export default function Landing() {
         <p className="landing-label">Scientific destinations</p>
         <SectionHeading id="destinations-title" title="Four destinations. Infinite curiosity." tabIndex={-1} />
         <div className="landing-portals">
-          {destinations.map((destination, index) => <DestinationPortal key={destination.key} destination={destination} index={index} />)}
+          {destinations.map((destination) => <DestinationPortal key={destination.key} destination={destination} />)}
         </div>
       </section>
 

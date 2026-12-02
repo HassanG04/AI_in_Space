@@ -11,7 +11,7 @@ export default function Footer({ landing = false }) {
         {landing ? (
           <>
             <div>
-              <Link to="/" onClick={onNavigationClick}><Logo fullName size={36} /></Link>
+              <Link to="/" onClick={onNavigationClick}><Logo variant="primary" size={46} /></Link>
               <p className="footer-description">An academic platform for exploring space observations, Earth imagery, and scientific research.</p>
             </div>
             <nav aria-label="Footer navigation">
@@ -31,7 +31,7 @@ export default function Footer({ landing = false }) {
           </>
         ) : (
           <>
-            <Link to="/" onClick={onNavigationClick}><Logo fullName size={32} /></Link>
+            <Link to="/" onClick={onNavigationClick}><Logo variant="primary" size={38} /></Link>
             <p>Independent academic project</p>
             <Link to="/methodology" onClick={onNavigationClick}>Behind the Science</Link>
           </>

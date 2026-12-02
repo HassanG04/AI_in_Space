@@ -81,3 +81,11 @@ The 423 remaining cases are axe incomplete results. They represent rendered cont
 Rendered high-contrast checks measured 20.05:1 for the landing hero description and 18.75:1 for the settings heading. On the tested panels, the focus token exceeded 16:1 and the boundary token exceeded 7:1. Chromium native 200% zoom with a 32 px browser font produced a 631 CSS-pixel viewport without page-level horizontal overflow on landing, accessibility settings, and sign-in. Separate checks exercised 320 CSS pixels with NVIP 200% text, high contrast, and dynamic scientific content.
 
 Actual screen reader and speech-input output, additional browsers, and chart export legibility remain manual verification work. See the [accessibility guide](ACCESSIBILITY.md).
+
+## Tasks 11A and 11B visual regression
+
+The 29-state standalone axe run reported zero confirmed affected nodes and 402 incomplete contrast cases. The Task 10A run reported zero and 423, respectively. The public header and Hub destination text now use solid surfaces. The responsive auth and Hub hero text uses stronger local image backing at narrow widths.
+
+Chromium backdrop sampling covered selected foregrounds on landing, sign-in, and Hub at 1440 and 390 CSS pixels. With the sampled text hidden temporarily, the minimum text contrast across its sampled backdrop rectangles was 7.00:1. The secondary button border measured 4.12:1 against its fill. One rendered Scientific Analytics axis measured 16.40:1 in the default theme and 18.75:1 in high contrast. The captures and ratio samples are local artifacts under `frontend/playwright/.cache/task11-visual/`.
+
+The remaining incomplete cases still require manual review of other imagery, chart labels and exports, and scrollable table states. The findings and limits of automated checks guide the next workspace pass. See the [visual design guide](DESIGN_SYSTEM.md).

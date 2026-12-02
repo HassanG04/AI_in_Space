@@ -26,6 +26,7 @@ html[data-high-contrast="true"] {
   --midnight: #0a1220;
   --observatory: #121f31;
   --orbital-border: #8fa5c1;
+  --control-border: var(--orbital-border);
   --starlight: #ffffff;
   --cosmic-dust: #e5edf8;
   --celestial-blue: #abd3ff;
@@ -40,7 +41,8 @@ html[data-high-contrast="true"] {
 }
 
 :focus-visible { outline-color: var(--focus-ring); }
-html[data-high-contrast="true"] :where(a:not(.button)) { text-decoration: underline; }
+html[data-high-contrast="true"] :where(a:not(.button, .card-target, nav a, .workspace-bar a, .hub-activity-list a,
+  .auth-header a, a:has(.brand))) { text-decoration: underline; }
 html[data-high-contrast="true"] :disabled:is(button, input, select, textarea) {
   opacity: 1;
   color: var(--cosmic-dust);
@@ -135,6 +137,7 @@ html[data-high-contrast="true"] :disabled:is(button, input, select, textarea) {
 [data-chart-palette]:not([data-chart-palette="default"]) .analysis-panel meter { --accent: var(--chart-2); }
 
 .card-target { color: inherit; text-decoration: none; }
+.card-target:is(:hover, :focus-visible) { color: var(--accent); }
 .card-target::after { position: absolute; inset: 0; content: ''; }
 .card-target:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: -4px; border-radius: inherit; }
 .landing .image-credit, .hub-image-credit a, .hub-hero-credit a, .auth-image figcaption a {
@@ -146,7 +149,6 @@ html[data-high-contrast="true"] :disabled:is(button, input, select, textarea) {
   white-space: normal;
 }
 .navbar, .navbar nav, .navbar-actions, .auth-header, .sidebar-header, .sound-nav-actions { flex-wrap: wrap; }
-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .2em; }
 button, .button, select { max-inline-size: 100%; }
 .button { white-space: normal; text-align: center; }
 fieldset { min-inline-size: 0; }

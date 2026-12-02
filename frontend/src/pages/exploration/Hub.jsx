@@ -34,7 +34,7 @@ function AnalyticsIllustration() {
 
 function HubDestination({ destination }) {
   const { onNavigationClick } = useAudio();
-  const { key, path, name, Icon } = destination;
+  const { key, path, name } = destination;
   const image = key === 'analytics' ? null : imagery[key];
   return (
     <article className="hub-destination" data-destination={key}>
@@ -42,7 +42,6 @@ function HubDestination({ destination }) {
         {image ? <img src={image.src} alt={image.alt} width={image.width} height={image.height}
           loading="lazy" decoding="async" /> : <AnalyticsIllustration />}
         <div className="hub-destination-copy">
-          <Icon size={22} aria-hidden="true" />
           <p className="hub-label">{image?.kind ?? 'Illustrative visualization'}</p>
           <h3><Link className="card-target" to={path} onClick={onNavigationClick} aria-describedby={`hub-${key}-description`}>
             {name}
@@ -82,7 +81,7 @@ export default function Hub() {
 
       <section className="hub-section" aria-labelledby="hub-destinations">
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
-          description="Choose a destination to see the workspaces and tools in development." />
+          description="Open a workspace to explore its observations, models, and analytical tools." />
         <div className="hub-destination-grid">
           {destinations.map((destination) => <HubDestination key={destination.key} destination={destination} />)}
         </div>
@@ -92,7 +91,7 @@ export default function Hub() {
         <div>
           <p className="hub-label">{roles[validRole].label} recommendations</p>
           <SectionHeading id="hub-recommendations" title={content.activityTitle}
-            description="These suggestions open previews of workspaces still in development." />
+            description="Pick an activity to go directly to a workspace tool." />
         </div>
         <ul className="hub-activity-list">
           {content.activities.map(([key, path, label]) => {
