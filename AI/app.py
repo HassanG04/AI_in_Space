@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
+from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -36,6 +37,7 @@ if hashlib.sha256(catalog_bytes).hexdigest()!=MANIFEST["priority_catalog"]["sha2
 CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
 CHANGE_SLOT = BoundedSemaphore(1)
+RESEARCH_SLOT = BoundedSemaphore(1)
 REJECTED_UPLOAD_TIMEOUT = 5
 REJECTED_FRAMING_LINGER = 1
 
@@ -113,10 +115,12 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
-        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
+        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
+            if self.path == RESEARCH_ROUTE and size > 32_768:
+                return self.respond(413, {"error":"Research request exceeds 32 KiB."})
             if not 0<size<=1_500_000:
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
             if self.headers.get_content_type()!="application/json":
@@ -124,6 +128,18 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(self.rfile.read(size))
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
+            if self.path == RESEARCH_ROUTE:
+                question = validate_question(payload)
+                if not RESEARCH_SLOT.acquire(blocking=False):
+                    return self.respond(429, {"error":"Another research question is running. Please retry."})
+                try:
+                    result = get_assistant().answer(question)
+                except Exception as error:
+                    self.log_error("Research model unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error":"The research assistant is unavailable."})
+                finally:
+                    RESEARCH_SLOT.release()
+                return self.respond(200, result)
             if self.path=="/api/classify/tabular":
                 vector=numeric_features(payload["mission"],payload["period_days"],payload["duration_hr"],payload["depth_ppm"])
                 result=MODELS["tabular"].predict(vector)
