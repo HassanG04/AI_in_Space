@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, FormField, LoadingState } from '../../../components/common/primitives.jsx';
 import DataTable from '../../../components/common/DataTable.jsx';
 import { maxBytes, numberValue, suggestMapping, validateRows } from './csv.js';
 import { downloadCsv, photometryCsv } from './export.js';
 import { displayPoints, medianFlux, phaseError, transformPoints } from './photometry.js';
 
-const ScientificPlot = lazy(() => import('./ScientificPlot.jsx'));
+import SonifiablePlot from './SonifiablePlot.jsx';
+import Sonification from './Sonification.jsx';
 const initialMetadata = { timeUnit: '', timeSystem: '', offset: '', fluxUnit: '' };
 const columnRoles = { time: 'Time', flux: 'Flux', uncertainty: 'Flux uncertainty (optional)', quality: 'Quality flag (optional)' };
 const metadataOptions = [
@@ -28,7 +29,7 @@ function DataPreview({ parsed }) {
   );
 }
 
-function Analysis({ points, researcher, file }) {
+function Analysis({ points, researcher, file, active, excluded }) {
   const [metadata, setMetadata] = useState(initialMetadata);
   const [view, setView] = useState('original');
   const [periodText, setPeriod] = useState('');
@@ -108,10 +109,11 @@ function Analysis({ points, researcher, file }) {
           <p>Flux range in this view: {fluxRange[0]} to {fluxRange[1]}. {view === 'normalized' && <>Median used: {median}. </>}
             {view === 'phase' && <>Supplied period: {period} {metadata.timeUnit}. Reference epoch: {epoch} {metadata.timeUnit}. </>}
             {view === 'original' && 'The original flux values are displayed. '}</p>
-          <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
-            <ScientificPlot points={drawn} xLabel={xLabel} yLabel={yLabel} uncertainties={uncertainties}
-              description={`User-provided data. Displaying ${drawn.length.toLocaleString()} of ${points.length.toLocaleString()} valid observations. ${drawn.length < points.length ? 'The plot samples flux extrema across sorted buckets. CSV exports retain every valid observation. ' : ''}Markers show individual measurements without connecting gaps.`} />
-          </Suspense>
+          <SonifiablePlot points={drawn} xLabel={xLabel} yLabel={yLabel} uncertainties={uncertainties}
+            sourcePoints={active && metadata.fluxUnit !== 'magnitude' ? transformed : null} phase={view === 'phase'} excluded={excluded}
+            source={`Imported CSV · ${view === 'original' ? 'original flux' : view === 'normalized' ? 'median-normalized flux' : 'phase-folded flux'}`}
+            unavailable={metadata.fluxUnit === 'magnitude' ? 'Magnitude is an inverse brightness scale. Select flux measurements to sonify this curve.' : undefined}
+            description={`User-provided data. Displaying ${drawn.length.toLocaleString()} of ${points.length.toLocaleString()} valid observations. ${drawn.length < points.length ? 'The plot samples flux extrema across sorted buckets. CSV exports retain every valid observation. ' : ''}Markers show individual measurements without connecting gaps.`} />
           <details className="lc-fieldset">
             <summary>View valid measurements</summary>
             <DataTable caption="Valid photometry measurements" headers={['Source record', xLabel, yLabel, 'Flux uncertainty', 'Quality flag']}
@@ -119,6 +121,7 @@ function Analysis({ points, researcher, file }) {
           </details>
         </section>
       )}
+      {!drawn && <Sonification unavailable="Complete the current transformation to sonify this representation." />}
       <details className="lc-fieldset" open>
         <summary>Data provenance and measurement metadata</summary>
         <dl className="lc-metadata">
@@ -160,7 +163,7 @@ function Analysis({ points, researcher, file }) {
   );
 }
 
-export default function UploadPhotometry({ researcher }) {
+export default function UploadPhotometry({ researcher, active }) {
   const [upload, setUpload] = useState(null);
   const [mapping, setMapping] = useState({});
   const [validated, setValidated] = useState(null);
@@ -276,10 +279,11 @@ export default function UploadPhotometry({ researcher }) {
           <p>{validated.points.length.toLocaleString()} valid · {excluded.toLocaleString()} excluded.
             Malformed width: {counts.shape}. Missing time or flux: {counts.missing}. Invalid time or flux: {counts.invalid}.
             Invalid uncertainty ignored: {counts.uncertainty}. Duplicate timestamps retained: {counts.duplicates}.</p>
-          {validated.points.length ? <Analysis points={validated.points} file={upload} researcher={researcher} />
+          {validated.points.length ? <Analysis points={validated.points} file={upload} researcher={researcher} active={active} excluded={excluded} />
             : <p role="alert" className="lc-error">No valid observations remain. Check the mapping or choose another file.</p>}
         </>
       )}
+      {!validated?.points.length && <Sonification />}
     </section>
   );
 }

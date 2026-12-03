@@ -1,5 +1,6 @@
 import { defaultPreferences } from './preferences.js';
-import { createSoundscapePlayer, soundscapes } from './soundscape.js';
+import { createAtmosphere, soundscapes } from './soundscape.js';
+import { playScientificSequence } from './scientificVoice.js';
 import { audioEvents, tones } from './tones.js';
 
 const cooldown = 160;
@@ -7,11 +8,12 @@ const gainCeiling = 0.045;
 
 export function createAudioEngine({
   getContext = () => globalThis.AudioContext ?? globalThis.webkitAudioContext,
-  createElement = () => new Audio(),
+  fetchAudio,
   registry = soundscapes,
   now = () => performance.now(),
 } = {}) {
-  const ambient = createSoundscapePlayer(createElement);
+  const atmosphere = createAtmosphere(fetchAudio);
+  const hasAtmospheres = Object.values(registry).some(Boolean);
   const listeners = new Set();
   let preferences = defaultPreferences;
   let context = null;
@@ -19,6 +21,8 @@ export function createAudioEngine({
   let voice = null;
   let visible = true;
   let activated = false;
+  let atmosphereRequested = false;
+  let science = null;
   let scope = null;
   let revision = 0;
   let lastTone = -Infinity;
@@ -43,22 +47,24 @@ export function createAudioEngine({
   }
 
   function syncAmbient(retry = false) {
-    const allowed = preferences.enabled && preferences.ambient && visible && activated;
+    const allowed = preferences.enabled && preferences.ambient && visible && atmosphereRequested;
     const asset = allowed && Object.hasOwn(registry, scope) ? registry[scope] : null;
-    ambient.sync(asset, preferences.ambientVolume / 100, retry);
+    const volume = allowed ? preferences.ambientVolume / 100 : 0;
+    try { atmosphere.sync(context, asset, volume, Boolean(science), retry); }
+    catch { atmosphere.stop(); }
   }
 
   function handleContextState() {
     if (status !== 'ready' || context?.state === 'running') return;
-    stopVoice();
-    setStatus('waiting');
+    deactivate();
   }
 
-  function unlock(force = false) {
+  function unlock(force = false, explicit = false, scientific = false) {
     if (!visible || !preferences.enabled) return Promise.resolve(false);
     activated = true;
-    syncAmbient(force);
-    if (!preferences.effects || !preferences.effectsVolume || status === 'unsupported' ||
+    atmosphereRequested ||= explicit;
+    const needsAtmosphere = atmosphereRequested && preferences.ambient && preferences.ambientVolume && hasAtmospheres;
+    if ((!scientific && !needsAtmosphere && (!preferences.effects || !preferences.effectsVolume)) || status === 'unsupported' ||
       (status === 'blocked' && !force)) return Promise.resolve(false);
     if (pending) return pending;
     try {
@@ -73,6 +79,7 @@ export function createAudioEngine({
       }
       if (context.state === 'running') {
         setStatus('ready');
+        syncAmbient(explicit);
         return Promise.resolve(true);
       }
       const attemptRevision = revision;
@@ -82,7 +89,10 @@ export function createAudioEngine({
         () => false,
       ).then((ready) => {
         if (pending === attempt) pending = null;
-        if (revision === attemptRevision) setStatus(ready ? 'ready' : 'blocked');
+        if (revision === attemptRevision) {
+          setStatus(ready ? 'ready' : 'blocked');
+          if (ready) syncAmbient(explicit || atmosphereRequested);
+        }
         return ready;
       });
       pending = attempt;
@@ -95,7 +105,7 @@ export function createAudioEngine({
 
   function play(event) {
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
-      !preferences.effectsVolume || !visible || !activated || status !== 'ready' || context?.state !== 'running') return false;
+      !preferences.effectsVolume || !visible || !activated || science || status !== 'ready' || context?.state !== 'running') return false;
     const time = now();
     if (time - lastTone < cooldown || voice) return false;
 
@@ -135,15 +145,46 @@ export function createAudioEngine({
     revision++;
     pending = null;
     activated = false;
+    atmosphereRequested = false;
     lastTone = -Infinity;
     stopVoice();
-    ambient.stop();
+    atmosphere.stop();
+    endScience('interrupted', true, false);
     if (status === 'ready') setStatus('waiting');
   }
 
   async function trigger(event, force) {
     const request = revision;
-    return await unlock(force) && revision === request && play(event);
+    return await unlock(force, force) && revision === request && play(event);
+  }
+
+  function endScience(reason, notify, restore = true) {
+    const old = science;
+    if (!old) return;
+    science = null;
+    old.voice?.stop();
+    if (restore) syncAmbient();
+    if (notify) old.onEnd(reason);
+  }
+
+  async function startSonification(owner, options, onEnd) {
+    if (!preferences.enabled || !visible) return null;
+    endScience('interrupted', true, false);
+    stopVoice();
+    const request = { owner, onEnd };
+    science = request;
+    const ready = await unlock(true, false, true);
+    if (science !== request) return null;
+    if (ready) {
+      try {
+        request.voice = playScientificSequence(context, options, () => {
+          if (science === request) endScience('completed', true);
+        });
+        return request.voice.elapsed;
+      } catch { /* Browser audio scheduling failed. */ }
+    }
+    endScience('interrupted', false);
+    return null;
   }
 
   return {
@@ -167,7 +208,9 @@ export function createAudioEngine({
       scope = next;
       syncAmbient();
     },
-    activate: () => unlock(true),
+    activate: () => unlock(true, true),
+    startSonification,
+    stopSonification(owner) { if (science?.owner === owner) endScience('stopped', false); },
     preview: (event) => trigger(event, true),
     navigate: () => trigger(audioEvents.navigation, false),
     select: () => trigger(audioEvents.selection, false),

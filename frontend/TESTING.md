@@ -28,6 +28,8 @@ If port 4183 is occupied, check the owning process before stopping anything. A t
 
 The live suite uses Vite port 4186, a separate cache, and its own `test-results-live/` and `playwright-report-live/` directories. See the [Task 10.1 integration guide](RELEASE_VERIFICATION.md) for Python startup and live test commands.
 
+For Ask NVIP, install the pinned research assets described in the [assistant guide](ASK_NVIP.md) before running `npm.cmd run test:e2e:live -- research-assistant.spec.js`. The live test compares the visible answer and evidence against the actual local HTTP response. `npm.cmd run test:e2e -- ask-nvip.spec.js` exercises controlled 503, retry, duplicate submissions, cancellation, and malformed content separately.
+
 ## Coverage and service boundaries
 
 - The Dashboard Builder tests use the real browser, the real CSV worker, Plotly rendering, and actual downloads. Synthetic CSV inputs live under `e2e/fixtures/`. The stale-response test uses the real worker and holds one completed message at the browser boundary to deliver it after dataset replacement.
@@ -53,6 +55,10 @@ Add new browser tests under `e2e/`. Use role, label, or visible text locators, a
 **Every new functional task must add or update relevant automated tests and run the existing regression suite before acceptance.** Incorporate accessibility by default. Add representative axe and keyboard coverage for changed interactions and check responsive layout.
 
 ## Production validation
+
+Use `npm.cmd run test:e2e -- sonification.spec.js methodology.spec.js` for real Chromium audio scheduling, chart-marker alignment, playback lifecycle, and contextual methodology history. `npm.cmd test` verifies the deterministic pitch mapping and scheduler bounds with controlled audio nodes. Capture evidence in `playwright/.cache/task11de-visual/`. Native scheduling and signal measurements verify browser behavior. Listening on physical audio hardware is a separate check.
+
+For music playback, run `node --test tests/audio.test.js tests/sonification.test.js` and the Chromium `sonification.spec.js` and `navigation.spec.js` suites. They cover lazy requests, shared-track continuity, crossfades, loop setup, a failed asset and explicit retry, one shared context, visibility cleanup, muting, effects, and scientific playback. Audit the expanded Music credits in the Account settings axe check. The [asset register](ASSET_ATTRIBUTION.md#instrumental-background-music) links the original recordings. Capture browser listening samples and signal measurements under `playwright/.cache/task11d2-audio/`. Compare routes at the same volume, listen through a route change and a loop boundary, and check that sonification is easy to hear over the ducked music. A waveform or peak level check supplements listening.
 
 For Task 11C, `npm.cmd run test:e2e -- workspace-presentation.spec.js` checks submitted catalog filters, exact candidate navigation, and keyboard workflow links. The scientific analytics and Dashboard Builder suites cover dataset, cohort, chart, and export preservation. The local live suite can be filtered to catalog recovery, catalog-prefilled classification, photometry, and one satellite browser comparison. Save desktop, narrow, and accessibility state evidence in `playwright/.cache/task11c-visual/`. Use the loopback service for real catalog and model outputs, and keep synthetic CSVs and unavailable-service doubles in test contexts.
 
