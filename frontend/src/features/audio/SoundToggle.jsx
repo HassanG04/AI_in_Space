@@ -5,8 +5,8 @@ export default function SoundToggle() {
   const { preferences, status, update } = useAudio();
   const { enabled } = preferences;
   const Icon = enabled ? Volume2 : VolumeX;
-  const title = !enabled ? 'Enable NVIP sound' : status === 'waiting' && preferences.effects
-    ? 'Mute NVIP sound. Effects await navigation, opening the workspace menu, or a preview.' : 'Mute NVIP sound';
+  const title = !enabled ? 'Enable NVIP sound' : status === 'waiting'
+    ? 'Mute NVIP sound. Use Start sound in settings to activate saved preferences.' : 'Mute NVIP sound';
   return (
     <button className="sound-toggle" type="button" aria-label="NVIP sound" aria-pressed={enabled} title={title}
       onClick={() => update({ enabled: !enabled })}>

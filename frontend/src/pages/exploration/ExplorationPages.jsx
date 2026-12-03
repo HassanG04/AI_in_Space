@@ -20,7 +20,7 @@ const sections = [
 
 export default function Methodology() {
   const { session, preview } = useAuth();
-  const { hash } = useLocation();
+  const { hash, search, state } = useLocation();
   const { onNavigationClick } = useAudio();
   const researcher = (session?.role ?? preview?.role) === 'researcher';
   const image = imagery.analytics;
@@ -32,7 +32,7 @@ export default function Methodology() {
     target?.focus({ preventScroll: true });
   }, [hash]);
   return (
-    <div className="frame methodology" data-destination="methodology">
+    <div className={session || preview ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
       <header className="methods-hero">
         <div>
           <h1>Behind the Science</h1>
@@ -51,7 +51,7 @@ export default function Methodology() {
         </figure>
       </header>
       <nav className="methods-nav" aria-label="Behind the Science sections">
-        {sections.map(([id, title]) => <Link key={id} to={'#' + id}>{title}</Link>)}
+        {sections.map(([id, title]) => <Link key={id} to={{ hash: '#' + id, search }} state={state}>{title}</Link>)}
       </nav>
 
       <section className="methods-section" id="system-architecture" aria-labelledby="architecture-heading" tabIndex={-1}>

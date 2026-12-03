@@ -4,10 +4,11 @@ import { Button } from '../../../components/common/primitives.jsx';
 import { chartFont, chartSeries } from '../../../features/accessibility/charts.js';
 import { useAccessibility } from '../../../features/accessibility/context.js';
 
-export default function ScientificPlot({ points, marker, xLabel, yLabel, description, uncertainties = false, synthetic = false }) {
+export default function ScientificPlot({ points, marker, playbackMarker, xLabel, yLabel, description, uncertainties = false, synthetic = false }) {
   const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
   const graph = useRef(null);
   const queue = useRef(Promise.resolve());
+  const playback = useRef(null);
   const [failed, setFailed] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   const [dragMode, setDragMode] = useState('zoom');
@@ -45,6 +46,10 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
         }];
         if (marker) traces.push({ type: 'scatter', mode: 'markers', x: [marker.x], y: [marker.y],
           marker: { color: cursor, size: 10, symbol: 'diamond' }, hoverinfo: 'skip' });
+        const point = playback.current;
+        traces.push({ type: 'scatter', mode: 'markers', name: 'Sonification position',
+          x: point ? [point.x] : [], y: point ? [point.y] : [],
+          marker: { color: color('--starlight'), size: 14, symbol: 'circle-open', line: { width: 2 } }, hoverinfo: 'skip' });
         const axis = { automargin: true, gridcolor: color('--orbital-border'), zerolinecolor: color('--orbital-border') };
         await Plotly.react(node, traces, {
           autosize: true, height: 400, margin: { t: 20, r: 22, b: 58, l: 72 },
@@ -64,6 +69,21 @@ export default function ScientificPlot({ points, marker, xLabel, yLabel, descrip
     });
     return () => { active = false; };
   }, [points, marker, xLabel, yLabel, uncertainties, synthetic, chart_palette, high_contrast, text_scale]);
+
+  useEffect(() => {
+    playback.current = playbackMarker;
+    const node = graph.current;
+    let active = true;
+    queue.current = queue.current.then(async () => {
+      if (!active) return;
+      const index = node.data?.findIndex(({ name }) => name === 'Sonification position') ?? -1;
+      if (index < 0) return;
+      try {
+        await Plotly.restyle(node, { x: [playbackMarker ? [playbackMarker.x] : []], y: [playbackMarker ? [playbackMarker.y] : []] }, [index]);
+      } catch { /* The chart can still display the original measurements. */ }
+    });
+    return () => { active = false; };
+  }, [playbackMarker]);
 
   async function saveImage() {
     try {

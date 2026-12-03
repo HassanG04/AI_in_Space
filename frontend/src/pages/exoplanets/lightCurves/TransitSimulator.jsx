@@ -1,8 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { Button, LoadingState } from '../../../components/common/primitives.jsx';
+import { useMemo, useState } from 'react';
+import { Button } from '../../../components/common/primitives.jsx';
 import { simulateTransit, transitBrightness } from './photometry.js';
 
-const ScientificPlot = lazy(() => import('./ScientificPlot.jsx'));
+import SonifiablePlot from './SonifiablePlot.jsx';
 
 export default function TransitSimulator() {
   const [radius, setRadius] = useState(.1);
@@ -42,10 +42,9 @@ export default function TransitSimulator() {
         <div><dt>Maximum depth</dt><dd>{Math.round(1e6 * depth).toLocaleString('en-US')} ppm</dd></div>
         <div><dt>Current relative brightness</dt><dd>{brightness.toFixed(6)}</dd></div>
       </dl>
-      <Suspense fallback={<LoadingState message="Loading plot tools…" />}>
-        <ScientificPlot points={points} marker={marker} synthetic xLabel="Time from mid-transit (hours)" yLabel="Synthetic relative brightness"
-          description="Synthetic brightness versus time. The diamond marker follows the planet position control." />
-      </Suspense>
+      <SonifiablePlot points={points} sourcePoints={points} source="Illustrative simulated transit · relative brightness"
+        marker={marker} synthetic xLabel="Time from mid-transit (hours)" yLabel="Synthetic relative brightness"
+        description="Synthetic brightness versus time. The diamond follows the planet position control. The ring denotes the sonified point." />
       <p>The simulation excludes limb darkening, stellar variability and instrumental noise. It uses simplified motion with no realistic orbital solution. It is for education, rather than physical fitting or planet confirmation.</p>
     </section>
   );
