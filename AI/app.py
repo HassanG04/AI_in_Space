@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
+from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -97,6 +98,16 @@ class Handler(BaseHTTPRequestHandler):
             search=q.get("q",[""])[0].strip().casefold()[:100]
             mission=q.get("mission",[""])[0]
             priority=q.get("priority",[""])[0]
+            server = os.environ.get("NVIP_SQL_SERVER")
+            if server:
+                try:
+                    results = search_sql_catalog(
+                        server, MANIFEST["priority_catalog"]["sha256"], search, mission, priority
+                    )
+                except CatalogUnavailable as error:
+                    self.log_error("SQL catalog unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The catalog database is unavailable."})
+                return self.respond(200, {"results": results, "source": "azure-sql"})
             rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
                   (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
             return self.respond(200,{"results":list(islice(rows,40))})
