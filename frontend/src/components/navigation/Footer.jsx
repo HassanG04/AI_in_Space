@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Logo from '../branding/Logo.jsx';
 import { useAudio } from '../../features/audio/context.js';
+import MusicCredits from '../../features/audio/MusicCredits.jsx';
 import { imagery } from '../../pages/public/imagery.js';
 
 export default function Footer({ landing = false }) {
@@ -19,14 +20,17 @@ export default function Footer({ landing = false }) {
               <Link to="/methodology" onClick={onNavigationClick}>Behind the Science</Link>
               <Link to="/login" onClick={onNavigationClick}>Sign in</Link>
             </nav>
-            <details>
-              <summary>Scientific imagery and credits</summary>
-              <ul>
-                {Object.values(imagery).map((image) => (
-                  <li key={image.src}><a href={image.source}>{image.title}</a> · {image.kind} · {image.credit}</li>
-                ))}
-              </ul>
-            </details>
+            <div>
+              <details>
+                <summary>Scientific imagery and credits</summary>
+                <ul>
+                  {Object.values(imagery).map((image) => (
+                    <li key={image.src}><a href={image.source}>{image.title}</a> · {image.kind} · {image.credit}</li>
+                  ))}
+                </ul>
+              </details>
+              <MusicCredits />
+            </div>
             <p className="footer-disclaimer">NVIP is an independent academic project with no official NASA affiliation.</p>
           </>
         ) : (

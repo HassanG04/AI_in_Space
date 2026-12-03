@@ -52,6 +52,9 @@ export default function AudioProvider({ children }) {
     play: engine.play,
     onNavigationClick,
     select: engine.select,
+    activate: engine.activate,
+    startSonification: engine.startSonification,
+    stopSonification: engine.stopSonification,
   }), [engine, onNavigationClick, preferences, status, update]);
 
   return <AudioState.Provider value={value}><AudioRoute engine={engine} />{children}</AudioState.Provider>;

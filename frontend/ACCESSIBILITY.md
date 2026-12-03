@@ -23,6 +23,7 @@ The field names and types are the frontend boundary for future `GET /api/user/pr
 - Text scale changes the root font size relative to the browser preference. Menus and labels wrap, cards grow, and wide scientific plots and tables have named scrolling regions. Plots derive label size from the computed root font size.
 - Either the operating system or the NVIP preference can turn on reduced motion. The result removes decorative transitions, zoom-on-hover effects, entrance animations, and smooth landing-page scrolling. The transit simulator and satellite reveal remain manually controlled.
 - **Ambient visual motion** controls decorative stars and lighting on the landing, login, registration, and Hub. Those scenes also have a pause or resume button. The setting is stored separately in this browser and respects reduced motion and high contrast. Restoring accessibility defaults also restores the ambient setting.
+- Light Curve Lab sonification is explicitly started. Its controls, progress, current data values, and state are available without hearing, and exact measurements remain accessible. Reduced motion does not disable user-requested audio. Master sound silences it immediately.
 - Skip links and post-navigation focus reach the main landmark. Page titles identify the current route. Mobile disclosures support Escape and return focus. Loading, errors, updated catalog counts, and completed scientific analyses provide text or live status.
 
 ## Scientific alternatives
