@@ -5,6 +5,8 @@ import { candidatePath, missions, validIdentifier } from '../catalogApi.js';
 import { useResearcherPresentation } from '../useResearcherPresentation.js';
 import TransitSimulator from './TransitSimulator.jsx';
 import UploadPhotometry from './UploadPhotometry.jsx';
+import Sonification from './Sonification.jsx';
+import { useAudio } from '../../../features/audio/context.js';
 import './lightCurves.css';
 
 const modes = [
@@ -15,6 +17,7 @@ const modes = [
 
 export default function LightCurveLab() {
   const [mode, setMode] = useState('observations');
+  const { select } = useAudio();
   const [params] = useSearchParams();
   const researcher = useResearcherPresentation();
   const id = params.get('id');
@@ -42,7 +45,7 @@ export default function LightCurveLab() {
       {hasContext && !validContext && <ScientificNotice>The candidate context was ignored because it requires one valid identifier and one supported mission.</ScientificNotice>}
       <div className="lc-modes workspace-tool-switch" role="group" aria-label="Laboratory mode">
         {modes.map(([key, label]) => <Button key={key} variant="secondary" aria-pressed={mode === key}
-          onClick={() => setMode(key)}>{label}</Button>)}
+          onClick={() => { if (mode !== key) { setMode(key); void select(); } }}>{label}</Button>)}
       </div>
       {mode === 'observations' && (
         <section className="lc-panel" aria-labelledby="lc-observations-title">
@@ -54,9 +57,10 @@ export default function LightCurveLab() {
             <Button onClick={() => setMode('upload')}>Upload photometry</Button>
             <Button variant="secondary" onClick={() => setMode('simulator')}>Open Transit Simulator</Button>
           </div>
+          <Sonification />
         </section>
       )}
-      <div hidden={mode !== 'upload'}><UploadPhotometry researcher={researcher} /></div>
+      <div hidden={mode !== 'upload'}><UploadPhotometry researcher={researcher} active={mode === 'upload'} /></div>
       {mode === 'simulator' && <TransitSimulator />}
       <footer className="lc-panel">
         <p>Brightness dips can also arise from eclipsing stars, stellar variability, or instrumental effects. This laboratory does not confirm planets or classify curves. Plotted PNGs are exploratory exports and are incompatible with the canonical classifier input.</p>

@@ -25,12 +25,16 @@ function PreviewBanner() {
 }
 
 export function PublicLayout() {
+  return <PublicFrame><Outlet /></PublicFrame>;
+}
+
+function PublicFrame({ children }) {
   const landing = useLocation().pathname === '/';
   return (
     <div className={landing ? 'site-layout landing-layout' : 'site-layout'}>
       <SkipLink />
       <PublicNavbar landing={landing} />
-      <main id="main-content" tabIndex={-1}><Outlet /></main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
       <Footer landing={landing} />
     </div>
   );
@@ -51,6 +55,16 @@ export function ExplorationLayout() {
 }
 
 export function WorkspaceLayout() {
+  return <WorkspaceFrame><Outlet /></WorkspaceFrame>;
+}
+
+export function MethodologyLayout() {
+  const { session, preview } = useAuth();
+  const Frame = session || preview ? WorkspaceFrame : PublicFrame;
+  return <Frame><Outlet /></Frame>;
+}
+
+function WorkspaceFrame({ children }) {
   const { onNavigationClick } = useAudio();
   const { pathname } = useLocation();
   return (
@@ -63,7 +77,7 @@ export function WorkspaceLayout() {
           {pathname !== '/account' && <WorkspaceAccessibility key={pathname} />}
         </div>
         <PreviewBanner />
-        <main id="main-content" tabIndex={-1} className="workspace-main"><Outlet /></main>
+        <main id="main-content" tabIndex={-1} className="workspace-main">{children}</main>
       </div>
     </div>
   );

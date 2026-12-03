@@ -7,7 +7,8 @@ import { soundscapeScope, soundscapes } from '../src/features/audio/soundscape.j
 import { audioEvents } from '../src/features/audio/tones.js';
 
 const enabled = { ...defaultPreferences, enabled: true };
-const asset = { src: '/approved-test-fixture.ogg', type: 'audio/ogg' };
+const asset = '/test-soundscape.ogg';
+const flushAudio = () => new Promise(setImmediate);
 
 function navigationClick(href, attributes = {}, tweaks = {}) {
   const location = new URL('https://nvip.example/research/assistant');
@@ -56,8 +57,8 @@ test('nested handlers play at most once per native click while separate clicks r
   assert.equal(plays, 2);
 });
 
-function mockAudio({ resume, mediaPlay, canPlay = 'probably', registry = soundscapes } = {}) {
-  const calls = { contexts: [], oscillators: [], gains: [], media: [], resumes: 0 };
+function mockAudio({ resume, load, decode, registry = soundscapes } = {}) {
+  const calls = { contexts: [], oscillators: [], gains: [], sources: [], requests: [], resumes: 0 };
   let time = 1000;
   class AudioContextMock {
     state = 'suspended';
@@ -74,35 +75,34 @@ function mockAudio({ resume, mediaPlay, canPlay = 'probably', registry = soundsc
       return Promise.resolve();
     }
     createOscillator() {
-      const node = { frequency: { setValueAtTime() {}, linearRampToValueAtTime() {} }, stops: [], started: false,
-        connect() {}, disconnect() { this.disconnected = true; },
+      const frequencies = [];
+      const node = { frequencies, frequency: { setValueAtTime: (...args) => frequencies.push(args), linearRampToValueAtTime() {} }, stops: [], started: false,
+        connect(target) { return target; }, disconnect() { this.disconnected = true; },
         start() { this.started = true; }, stop(at) { this.stops.push(at); } };
       calls.oscillators.push(node);
       return node;
     }
     createGain() {
       const ramps = [];
-      const node = { ramps, gain: { setValueAtTime() {}, linearRampToValueAtTime: (...args) => ramps.push(args) },
-        connect() {}, disconnect() { this.disconnected = true; } };
+      const node = { ramps, gain: { cancelAndHoldAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime: (...args) => ramps.push(args) },
+        connect(target) { return target; }, disconnect() { this.disconnected = true; } };
       calls.gains.push(node);
       return node;
     }
+    createBufferSource() {
+      const source = { stops: [], start() { this.started = true; }, stop(at) { this.stops.push(at); },
+        connect(target) { return target; }, disconnect() { this.disconnected = true; } };
+      calls.sources.push(source);
+      return source;
+    }
+    decodeAudioData(bytes) { return decode ? decode(bytes) : Promise.resolve(bytes); }
     close() { this.state = 'closed'; return Promise.resolve(); }
   }
-  function createElement() {
-    const listeners = new Map();
-    const element = { listeners, canPlayType: () => canPlay,
-      addEventListener: (...args) => listeners.set(...args),
-      removeEventListener: (name) => listeners.delete(name),
-      play() { this.played = true; return mediaPlay?.(); },
-      pause() { this.paused = true; },
-      removeAttribute(key) { delete this[key]; },
-      load() { this.released = true; },
-    };
-    calls.media.push(element);
-    return element;
+  function fetchAudio(url, { signal }) {
+    calls.requests.push({ url, signal });
+    return load ? load(url, signal) : Promise.resolve({ ok: true, arrayBuffer: async () => url });
   }
-  const engine = createAudioEngine({ getContext: () => AudioContextMock, createElement, registry, now: () => time });
+  const engine = createAudioEngine({ getContext: () => AudioContextMock, fetchAudio, registry, now: () => time });
   return { engine, calls, advance: (amount) => { time += amount; } };
 }
 
@@ -146,7 +146,7 @@ test('preferences default to silent and accept only validated, versioned browser
 });
 
 test('initialization requires activation and empty soundscapes never allocate media', async () => {
-  const { engine, calls } = mockAudio();
+  const { engine, calls } = mockAudio({ registry: {} });
   engine.setScope(soundscapeScope('/research/assistant'));
   assert.equal(engine.getStatus(), 'waiting');
   assert.equal(await engine.navigate(), false);
@@ -154,7 +154,7 @@ test('initialization requires activation and empty soundscapes never allocate me
   assert.equal(engine.play(audioEvents.success), false);
   engine.setScope(soundscapeScope('/'));
   assert.equal(calls.contexts.length, 0);
-  assert.equal(calls.media.length, 0);
+  assert.equal(calls.requests.length, 0);
   await Promise.all([engine.activate(), engine.activate()]);
   assert.equal(engine.getStatus(), 'ready');
   assert.equal(calls.contexts.length, 1);
@@ -162,11 +162,82 @@ test('initialization requires activation and empty soundscapes never allocate me
   assert.equal(calls.oscillators.length, 0);
   assert.equal(await engine.navigate(), true);
   assert.equal(calls.oscillators.length, 1);
-  assert.equal(calls.media.length, 0);
+  assert.equal(calls.requests.length, 0);
   assert.equal(soundscapeScope('/account'), null);
   engine.dispose();
   assert.equal(calls.contexts[0].state, 'closed');
   assert.equal(calls.contexts[0].listeners.size, 0);
+});
+
+test('music fetches only after explicit activation, continues across shared routes and reuses recent tracks', async () => {
+  const { engine, calls } = mockAudio();
+  engine.setScope('landing');
+  engine.setScope('accountEntry');
+  engine.setScope('hub');
+  engine.setPreferences({ ...enabled, effects: false });
+  await engine.navigate();
+  assert.equal(calls.contexts.length, 0);
+  assert.equal(calls.requests.length, 0);
+  await engine.activate();
+  await flushAudio();
+  assert.equal(calls.contexts.length, 1);
+  assert.deepEqual(calls.requests.map(({ url }) => url), [soundscapes.landing]);
+  const [landing] = calls.sources;
+  assert.equal(landing.loop, true);
+  assert.equal(landing.started, true);
+  assert.deepEqual(calls.gains[0].ramps[0], [.048, 3.4]);
+  engine.setScope('landing');
+  engine.setPreferences({ ...enabled, effects: false, ambientVolume: 55 });
+  assert.equal(calls.sources.length, 1);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [.132, 2.12]);
+  engine.setScope('exoplanets');
+  await flushAudio();
+  assert.equal(calls.sources.length, 2);
+  assert.deepEqual(landing.stops, [3.4]);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [0, 3.4]);
+  engine.setScope('research');
+  await flushAudio();
+  assert.equal(landing.disconnected, true);
+  assert.equal(calls.sources.filter((node) => !node.disconnected).length, 2);
+  engine.setScope('analytics');
+  assert.equal(calls.sources.length, 3);
+  engine.setScope('exoplanets');
+  assert.equal(calls.requests.length, 3);
+  assert.equal(calls.sources.at(-1).buffer, soundscapes.exoplanets);
+  engine.setScope('methodology');
+  assert.equal(calls.requests.length, 3);
+  const last = calls.sources.at(-1);
+  last.onended();
+  assert.equal(last.disconnected, true);
+  engine.setPreferences({ ...enabled, ambient: false });
+  assert.ok(calls.sources.every((node) => node.disconnected));
+  assert.equal(calls.oscillators.length, 0);
+  engine.dispose();
+});
+
+test('sonification schedules only pitched observations and releases the single voice on interruption', async () => {
+  const { engine, calls } = mockAudio();
+  const owner = {};
+  const stops = [];
+  const plan = { frames: [{ frequency: 220 }, { frequency: null }, { frequency: 440 }], duration: 9, offset: 1, volume: .25 };
+  assert.equal(await engine.startSonification(owner, plan, () => {}), null);
+  engine.setPreferences({ ...enabled, effects: false, ambient: false });
+  const elapsed = await engine.startSonification(owner, plan, (reason) => stops.push(reason));
+  assert.equal(elapsed(), 1);
+  const [voice] = calls.oscillators;
+  assert.deepEqual(voice.frequencies, [[220, 2], [440, 7]]);
+  assert.deepEqual(voice.stops, [10]);
+  assert.equal(engine.play(audioEvents.navigation), false);
+  engine.setPreferences(defaultPreferences);
+  assert.equal(voice.disconnected, true);
+  assert.deepEqual(stops, ['interrupted']);
+  engine.setPreferences(enabled);
+  await engine.startSonification(owner, plan, (reason) => stops.push(reason));
+  const next = calls.oscillators[1];
+  next.onended();
+  assert.equal(next.disconnected, true);
+  assert.deepEqual(stops, ['interrupted', 'completed']);
+  engine.dispose();
 });
 
 test('a device suspension clears readiness until the next intentional gesture', async () => {
@@ -229,29 +300,29 @@ test('ambient and effects are independent and master mute stops both immediately
   engine.setScope('hub');
   engine.setPreferences({ ...defaultPreferences, ambientVolume: 64, effects: false });
   assert.equal(await engine.activate(), false);
-  assert.equal(calls.media.length, 0);
+  assert.equal(calls.requests.length, 0);
   engine.setPreferences({ ...enabled, ambientVolume: 64, effects: false });
-  assert.equal(calls.media.length, 0);
+  assert.equal(calls.requests.length, 0);
   await engine.activate();
-  const [firstMedia] = calls.media;
-  assert.equal(firstMedia.played, true);
-  assert.equal(firstMedia.loop, true);
-  assert.equal(firstMedia.volume, 0.64);
-  assert.equal(calls.contexts.length, 0);
+  await flushAudio();
+  const [first] = calls.sources;
+  assert.equal(first.started, true);
+  assert.equal(first.loop, true);
+  assert.deepEqual(calls.gains[0].ramps[0], [.24 * .64, 3.4]);
+  assert.equal(calls.contexts.length, 1);
   engine.setPreferences({ ...enabled, ambientVolume: 45 });
   await engine.activate();
   await engine.preview(audioEvents.selection);
-  assert.equal(firstMedia.volume, 0.45);
-  assert.equal(calls.media.length, 1);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [.24 * .45, 2.12]);
+  assert.equal(calls.requests.length, 1);
   engine.setPreferences({ ...enabled, ambient: false });
-  assert.equal(firstMedia.released, true);
-  assert.equal(firstMedia.listeners.size, 0);
+  assert.equal(first.disconnected, true);
   assert.equal(calls.oscillators[0].disconnected, undefined);
   engine.setPreferences(enabled);
-  const secondMedia = calls.media[1];
+  await flushAudio();
+  const second = calls.sources[1];
   engine.setPreferences(defaultPreferences);
-  assert.equal(secondMedia.paused, true);
-  assert.equal(secondMedia.src, undefined);
+  assert.equal(second.disconnected, true);
   assert.equal(calls.oscillators[0].disconnected, true);
   engine.dispose();
 });
@@ -296,39 +367,69 @@ test('a pending activation cannot play after mute, visibility loss, or disposal'
   }
 });
 
-test('ambient route replacement cleans up and media failure suppresses automatic retries', async () => {
-  const other = { ...asset, src: '/second-test-fixture.ogg' };
-  const { engine, calls } = mockAudio({ registry: { hub: asset, earth: other }, mediaPlay: () => Promise.reject(Error('blocked')) });
+test('failed requests and corrupt audio suppress automatic retries and leave effects available', async () => {
+  const other = '/second-test-fixture.ogg';
+  const { engine, calls } = mockAudio({ registry: { hub: asset, earth: other },
+    load: async (url) => ({ ok: url === other, arrayBuffer: async () => url }),
+    decode: async () => { throw Error('cannot decode'); } });
   engine.setScope('hub');
   engine.setPreferences(enabled);
   await engine.activate();
-  assert.equal(calls.media[0].released, true);
+  await flushAudio();
   engine.setScope('hub');
-  assert.equal(calls.media.length, 1);
+  assert.equal(calls.requests.length, 1);
   engine.setScope('earth');
-  assert.equal(calls.media.length, 2);
+  await flushAudio();
+  assert.equal(calls.requests.length, 2);
+  engine.setScope('earth');
+  assert.equal(calls.requests.length, 2);
+  assert.equal(await engine.preview(audioEvents.warning), true);
+  await flushAudio();
   await engine.activate();
-  assert.equal(calls.media[1].released, true);
+  await flushAudio();
+  assert.equal(calls.requests.length, 4);
+  assert.equal(calls.sources.length, 0);
   engine.dispose();
+});
 
-  const unsupported = mockAudio({ registry: { hub: asset }, canPlay: '' });
-  unsupported.engine.setScope('hub');
-  unsupported.engine.setPreferences(enabled);
-  await unsupported.engine.activate();
-  assert.equal(unsupported.calls.media[0].src, undefined);
-  assert.equal(unsupported.calls.media[0].played, undefined);
-  unsupported.engine.dispose();
+test('loading aborts on navigation or hide and late decodes cannot start background audio', async () => {
+  let complete;
+  const { engine, calls } = mockAudio({ decode: (bytes) => new Promise((resolve) => { complete = () => resolve(bytes); }) });
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  const completeHub = complete;
+  engine.setScope('earth');
+  assert.equal(calls.requests[0].signal.aborted, true);
+  completeHub();
+  await flushAudio();
+  assert.equal(calls.sources.length, 0);
+  engine.setVisible(false);
+  assert.equal(calls.requests[1].signal.aborted, true);
+  complete();
+  await flushAudio();
+  assert.equal(calls.sources.length, 0);
+  engine.setVisible(true);
+  engine.setScope('earth');
+  assert.equal(calls.requests.length, 2);
+  engine.dispose();
+});
 
-  const routes = mockAudio({ registry: { hub: asset, earth: other } });
-  routes.engine.setScope('hub');
-  routes.engine.setPreferences(enabled);
-  await routes.engine.activate();
-  routes.engine.setScope('earth');
-  assert.equal(routes.calls.media[0].released, true);
-  assert.equal(routes.calls.media[1].src, other.src);
-  routes.engine.setVisible(false);
-  assert.equal(routes.calls.media[1].released, true);
-  routes.engine.setVisible(true);
-  assert.equal(routes.calls.media.length, 2);
-  routes.engine.dispose();
+test('science ducks an active soundscape, including a retiring track, and restores ambient gain', async () => {
+  const { engine, calls } = mockAudio();
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  engine.setScope('exoplanets');
+  await flushAudio();
+  const owner = {};
+  const elapsed = await engine.startSonification(owner, { frames: [{ frequency: 330 }], duration: 8, offset: 0, volume: .25 }, () => {});
+  assert.equal(elapsed(), 0);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [0, 2.12]);
+  assert.deepEqual(calls.gains[1].ramps.at(-1), [.048 * .08, 2.12]);
+  engine.stopSonification(owner);
+  assert.deepEqual(calls.gains[1].ramps.at(-1), [.048, 2.12]);
+  engine.dispose();
 });
