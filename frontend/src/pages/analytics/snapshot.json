@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedOn": "2026-12-01",
+  "generatedOn": "2026-12-03",
   "conventions": {
     "catalog": "Count one source row per unique mission-qualified signal ID. Hosts are distinct source host identifiers within each mission.",
     "completeness": "Missing, invalid, passes screening and screening exclusions partition the disposition cohort. Present includes invalid values. Available values are finite numeric values.",
@@ -2614,11 +2614,13 @@
         "skipped_existing",
         "error_flag",
         "error_msg",
-        "silver_lc_path"
+        "silver_lc_path",
+        "kepoi_name",
+        "toi"
       ],
       "source": {
         "path": "data/lightcurves/silver/silver_signals.parquet",
-        "sha256": "cba304585dcf035cb6e8b8f3bbb378989369cbbbb2863ab7a85995a6fa09e9bd",
+        "sha256": "41769abada0c3ca18e5033e89c6531ad46978d7b2f88dffbfe282ee093208f01",
         "releaseDate": null
       }
     },
