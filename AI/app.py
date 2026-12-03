@@ -111,11 +111,12 @@ class Handler(BaseHTTPRequestHandler):
             rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
                   (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
             return self.respond(200,{"results":list(islice(rows,40))})
-        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/"))):
+        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/", "/audio/music/"))):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
             if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
-                media_type = guess_type(asset.name)[0] or "application/octet-stream"
+                media_type = "audio/ogg" if asset.suffix.lower() == ".ogg" else guess_type(asset.name)[0]
+                media_type = media_type or "application/octet-stream"
                 return self.respond(200, asset.read_bytes(), media_type)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
