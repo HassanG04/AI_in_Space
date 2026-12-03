@@ -80,3 +80,20 @@ The corpus is uneven. One life-support handbook accounts for 343 of the 567 pass
 | Shahd's scope and simulator cases | All 10 scope-limit cases received an evidence limit. All 6 calculation cases were deferred. Resource calculation is a separate simulator task. |
 
 The transit example explained the observed dip in brightness, and the water-recovery example identified dehumidifiers that capture moisture from crew breath. A spot check also found two ways the automated rubric can mislead. The false-color answer passed its keyword check while explaining RGB composition and missing the scientific purpose of false color. The habitable-zone answer gave the definition from NASA's exoplanet overview, but the rubric required the dedicated habitable-zone source. Treat the release as an integration prototype and review scientific answers before using them for decisions.
+
+## Generation evaluation, 3 December 2026
+
+We ran the pinned FLAN-T5-small reader on 50 English questions. The 37 answerable questions comprise 25 existing paraphrases and 12 additional questions selected from the corpus. The other 13 ask for information the corpus cannot support. For each answerable question, we ran the normal assistant and a diagnostic run with one preselected passage containing the answer. The model weights, index and decoding settings were identical.
+
+| Answerable questions | Fully correct | Partial | Wrong or off topic | No answer or draft |
+|---|---:|---:|---:|---:|
+| First draft from normal retrieval | 10 | 5 | 17 | 5 |
+| Raw draft with a reference passage supplied | 17 | 7 | 13 | 0 |
+| Final response from the normal assistant | 17 | 9 | 6 | 5 |
+| Final response with a reference passage supplied | 22 | 2 | 0 | 13 |
+
+One review scored whether the text delivered the requested fact, entity, relationship or quantity. Partial credit denotes relevant information with a required element missing. Only fully correct answers count toward accuracy. For the reference-passage diagnostic we forced one passage past the numerical retrieval thresholds. That setting measures the reader and answer selection under controlled conditions. The 50 questions form a small purposive sample and overlap earlier evaluations.
+
+The normal assistant returned cited excerpts for all 32 answers it gave. It declined the other five answerable questions and all 13 unsupported questions. When we forced the raw reader to answer the 13 unsupported questions using related text, it gave a draft every time and never explicitly declined. A citation confirms the passage exists. It can still describe the wrong mission or the wrong spacecraft control.
+
+With the correct passage supplied, the reader confused TESS with Webb and answered a planet-and-year question with “6,000 more”. It correctly identified Orion’s translational hand controller in the same diagnostic, while the normal response described the rotational controller. These cases support testing both passage selection and the accuracy of each generated claim. Keep the evidence checks enabled when comparing a replacement reader.
