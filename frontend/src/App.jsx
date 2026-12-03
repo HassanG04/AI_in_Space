@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { destinations } from './destinations.js';
-import { ExplorationLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
+import { ExplorationLayout, MethodologyLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
@@ -61,8 +61,10 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
         <Route path="accessibility" element={<PreferencesPage />} />
-        <Route path="methodology" element={<Suspense fallback={<LoadingState />}><Methodology /></Suspense>} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route element={<MethodologyLayout />}>
+        <Route path="methodology" element={<Suspense fallback={<LoadingState />}><Methodology /></Suspense>} />
       </Route>
       <Route element={<AuthLayout />}>
         <Route path="login" element={<AuthPage />} />

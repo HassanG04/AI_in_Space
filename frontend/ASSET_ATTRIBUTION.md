@@ -28,3 +28,18 @@ The April 1, 2018 and April 1, 2019 DynamicEarthNet demo JPEGs were copied byte 
 - [Project model release and attribution](../models/paired-land-cover-v1/README.md)
 
 SHA-256 for dynamic-earthnet-2018.jpg is a95bca696a4a57e5de9ec765d8a5e19ccf57d0459a6611f2c653a6c3db15b324. SHA-256 for dynamic-earthnet-2019.jpg is 6c3f0c2446cc3d8482f52a75874cd81945f0a914eada247adfe4f9d291b09c68.
+
+## Instrumental background music
+
+Music and recordings by Kevin MacLeod (Incompetech). Each publisher page links the recording by ISRC and explicitly offers it under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode.en). This grant allows copying, redistribution, and adaptation, including in the repository and on the website, with the creator credit, license link, and modification notice. NVIP displays these credits in the landing footer and Sound & Atmosphere. The licensed files retain track, creator, license, source, and modification tags.
+
+NVIP used MP3 source bytes from Incompetech's own downloads and prepared stereo 80 kbps Ogg Opus excerpts with level matching, light peak limiting where needed, and blended boundaries. Source spans include the overlapping audio used at the loop boundary.
+
+| Original track and preview | Workspace | Local file | Source span | Loop length | Compressed bytes |
+| --- | --- | --- | ---: | ---: | ---: |
+| [Almost New](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800008) | Landing, sign-in, registration, and Hub | `almost-new.ogg` | 0–98.90 s | 97.90 s | 993,039 |
+| [Clean Soul](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300033) | Exoplanet Explorer | `clean-soul.ogg` | 0–86.95 s | 85.90 s | 871,266 |
+| [Friday Morning](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100224) | Earth Observation | `friday-morning.ogg` | 0–101.35 s | 100.50 s | 1,019,380 |
+| [Backed Vibes (clean)](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100479) | Research Center and Analytics & Insights | `backed-vibes-clean.ogg` | 4.22–92.94 s | 88.54 s | 898,092 |
+
+Total compressed music under `public/audio/music/` is 3,781,777 bytes, 428,178 bytes larger than the seven superseded soundscapes. Behind the Science and Settings have no music.
