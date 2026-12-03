@@ -18,6 +18,8 @@
 /models/paired-land-cover-v1/model.pt binary
 /models/rgb-change-v2/**/model.onnx binary
 /AI/models/*.json -text
+/AI/models/research-rag-v1/index.json -text
+/AI/models/research-rag-v1/*.npy binary
 *.rar binary
 
 # Catalogue hashes include original line endings; accept CRLF without rewriting bytes.
