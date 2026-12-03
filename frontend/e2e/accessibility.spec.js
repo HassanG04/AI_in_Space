@@ -7,6 +7,21 @@ import { preferenceKey } from '../src/features/accessibility/preferences.js';
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
+test('Light Curve Lab sonification controls stay accessible at 320px with 200% text and reduced motion', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true, text_scale: 200, reduced_motion: true })), preferenceKey);
+  await preview(page, 'Researcher');
+  await enterDestination(page, 'Exoplanet Explorer');
+  await workspaceLink(page, 'Light Curve Lab');
+  await page.getByRole('button', { name: 'Transit Simulator', exact: true }).click();
+  const player = page.getByRole('region', { name: 'Light curve sonification' });
+  await player.getByLabel('Reference pitch').selectOption('440');
+  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const results = await audit(page, info);
+  expect(results.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
+});
+
 async function audit(page, info, backend = 'Local frontend state') {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const results = await new AxeBuilder({ page }).withTags(wcag).analyze();
@@ -229,6 +244,8 @@ test('Account settings and enabled sound controls', async ({ page }, info) => {
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Account and Settings' }).click();
   await page.getByRole('checkbox', { name: 'Master sound' }).check();
   await expect(button(page, 'Preview tone')).toBeEnabled();
+  await page.getByText('Music credits', { exact: true }).press('Enter');
+  await expect(page.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
   await audit(page, info);
 });
 

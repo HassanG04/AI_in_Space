@@ -1,5 +1,27 @@
 import { expect } from '@playwright/test';
-import { preview, test } from './helpers/navigation.js';
+import { enterDestination, preview, test, workspaceLink } from './helpers/navigation.js';
+
+for (const [role, width] of [['Explorer', 390], ['Researcher', 1440]]) {
+  test(`${role} methodology keeps contextual navigation and section history`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await preview(page, role);
+    await enterDestination(page, 'Exoplanet Explorer');
+    await workspaceLink(page, 'Behind the Science');
+    await expect(page).toHaveURL(/\/methodology$/);
+    const sidebar = page.getByRole('navigation', { name: 'Workspace navigation', includeHidden: true });
+    await expect(sidebar.getByRole('link', { name: 'Behind the Science', includeHidden: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: 'Preview mode' })).toContainText(role);
+    await page.getByRole('link', { name: 'Data Engineering Pipeline', exact: true }).press('Enter');
+    await expect(page.getByRole('region', { name: 'Data Engineering Pipeline' })).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/methodology$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/exoplanets$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/methodology$/);
+  });
+}
 
 test('public navigation opens a keyboard-ready architecture with honest service states', async ({ page }) => {
   await page.goto('/');

@@ -54,6 +54,10 @@ Add new browser tests under `e2e/`. Use role, label, or visible text locators, a
 
 ## Production validation
 
+Use `npm.cmd run test:e2e -- sonification.spec.js methodology.spec.js` for real Chromium audio scheduling, chart-marker alignment, playback lifecycle, and contextual methodology history. `npm.cmd test` verifies the deterministic pitch mapping and scheduler bounds with controlled audio nodes. Capture evidence in `playwright/.cache/task11de-visual/`. Native scheduling and signal measurements verify browser behavior. Listening on physical audio hardware is a separate check.
+
+For music playback, run `node --test tests/audio.test.js tests/sonification.test.js` and the Chromium `sonification.spec.js` and `navigation.spec.js` suites. They cover lazy requests, shared-track continuity, crossfades, loop setup, a failed asset and explicit retry, one shared context, visibility cleanup, muting, effects, and scientific playback. Audit the expanded Music credits in the Account settings axe check. The [asset register](ASSET_ATTRIBUTION.md#instrumental-background-music) links the original recordings. Capture browser listening samples and signal measurements under `playwright/.cache/task11d2-audio/`. Compare routes at the same volume, listen through a route change and a loop boundary, and check that sonification is easy to hear over the ducked music. A waveform or peak level check supplements listening.
+
 For Task 11C, `npm.cmd run test:e2e -- workspace-presentation.spec.js` checks submitted catalog filters, exact candidate navigation, and keyboard workflow links. The scientific analytics and Dashboard Builder suites cover dataset, cohort, chart, and export preservation. The local live suite can be filtered to catalog recovery, catalog-prefilled classification, photometry, and one satellite browser comparison. Save desktop, narrow, and accessibility state evidence in `playwright/.cache/task11c-visual/`. Use the loopback service for real catalog and model outputs, and keep synthetic CSVs and unavailable-service doubles in test contexts.
 
 ```powershell
