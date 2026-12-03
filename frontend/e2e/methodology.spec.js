@@ -71,7 +71,8 @@ test('pipeline and searchable catalog distinguish entities and unavailable produ
   await expect(detail).toContainText('Curated pair and quality indexes');
   await domain.selectOption({ label: 'Scientific literature' });
   await pipeline.getByRole('button', { name: /^Downstream/ }).click();
-  await expect(detail).toContainText('no verified live search');
+  await expect(detail).toContainText('Gold retrieval bundle');
+  await expect(detail).toContainText('no verified live search for documents or external papers');
   await pipeline.getByText('Read all domain pipelines as text').click();
   await expect(pipeline.getByRole('heading', { name: 'Exoplanet catalogs' })).toBeVisible();
 

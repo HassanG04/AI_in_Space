@@ -27,7 +27,7 @@ export function MethodologyMethods({ researcher }) {
       <article className="methods-panel">
         <h3>Research evidence and citations</h3>
         <p>The corpus preserves source identity, rights notes, page or paragraph locators and checksums. Citation formatting requires attributable metadata. Evidence passages are separate from draft questions.</p>
-        <p>Live retrieval, question answering and external paper search are unavailable in the current interfaces. The prepared passages and evaluation cases establish what the repository has collected.</p>
+        <p>Ask NVIP submits each question independently and displays exact source excerpts when the local research model returns them. Scientific Literature has no live external paper search or standalone passage retrieval.</p>
       </article>
       <article className="methods-panel">
         <h3>Deterministic analytics</h3>

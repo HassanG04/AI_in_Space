@@ -28,6 +28,8 @@ If port 4183 is occupied, check the owning process before stopping anything. A t
 
 The live suite uses Vite port 4186, a separate cache, and its own `test-results-live/` and `playwright-report-live/` directories. See the [Task 10.1 integration guide](RELEASE_VERIFICATION.md) for Python startup and live test commands.
 
+For Ask NVIP, install the pinned research assets described in the [assistant guide](ASK_NVIP.md) before running `npm.cmd run test:e2e:live -- research-assistant.spec.js`. The live test compares the visible answer and evidence against the actual local HTTP response. `npm.cmd run test:e2e -- ask-nvip.spec.js` exercises controlled 503, retry, duplicate submissions, cancellation, and malformed content separately.
+
 ## Coverage and service boundaries
 
 - The Dashboard Builder tests use the real browser, the real CSV worker, Plotly rendering, and actual downloads. Synthetic CSV inputs live under `e2e/fixtures/`. The stale-response test uses the real worker and holds one completed message at the browser boundary to deliver it after dataset replacement.
