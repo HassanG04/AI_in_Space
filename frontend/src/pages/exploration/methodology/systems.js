@@ -37,8 +37,8 @@ export const nodes = {
     'The repository contains retrieved sources, passage metadata, rights information and authored evaluation cases.',
     'data/AI_Data/source_manifest.json records source URLs and checksums. The prepared collection is evidence of data preparation.'],
   research: ['Research Center', 'conditional',
-    'The frontend explains the prepared corpus and the evidence it expects from a future service. Search, retrieval and answer generation are unavailable.',
-    'Ask NVIP and Scientific Literature have guarded frontend boundaries. Citation formatting requires attributable metadata. The corpus has no verified serving connection to these screens.'],
+    'Ask NVIP sends independent questions to the local research service and displays cited passages from the Gold corpus when the model is available.',
+    'Scientific Literature uses a separate workflow. Independent document retrieval and external paper search remain unavailable.'],
   satellite: ['Satellite inference runtime', 'conditional',
     'Python can accept an ordered RGB image pair when satellite serving is enabled and a model is loaded. The Change Detection Lab uses the model list advertised by service health.',
     'models/rgb-change-v2/catalog.json describes configured release identifiers. Live availability depends on the Python host and ONNX runtime.'],
@@ -88,6 +88,6 @@ export const pipelines = [
     ['Acquisition', 'repository', 'Curated reference selection', 'The prepared collection includes NASA, W3C and project references. Bounded retrieval recorded source URLs, dates, rights notes and failed fetches.'],
     ['Preservation', 'repository', 'Raw bytes and attribution', 'Original HTML and PDF bytes and source checksums are preserved alongside the source manifest. Retrieval and publication dates have separate meaning.'],
     ['Processing', 'repository', 'Passages and evaluation cases', 'The project extracts bounded passages with locators and checksums, adds authored learning and project material, and stores evaluation cases.'],
-    ['Downstream', 'conditional', 'Research Center availability', 'The Research Center provides citation and evidence interfaces. The prepared corpus has no verified live search, document retrieval or question-answering connection.'],
+    ['Downstream', 'conditional', 'Research Center availability', 'Ask NVIP uses the Gold retrieval bundle for cited question answering when the model is available. Scientific Literature has no verified live search for documents or external papers.'],
   ] },
 ];

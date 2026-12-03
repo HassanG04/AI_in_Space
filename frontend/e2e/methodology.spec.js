@@ -1,5 +1,27 @@
 import { expect } from '@playwright/test';
-import { preview, test } from './helpers/navigation.js';
+import { enterDestination, preview, test, workspaceLink } from './helpers/navigation.js';
+
+for (const [role, width] of [['Explorer', 390], ['Researcher', 1440]]) {
+  test(`${role} methodology keeps contextual navigation and section history`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await preview(page, role);
+    await enterDestination(page, 'Exoplanet Explorer');
+    await workspaceLink(page, 'Behind the Science');
+    await expect(page).toHaveURL(/\/methodology$/);
+    const sidebar = page.getByRole('navigation', { name: 'Workspace navigation', includeHidden: true });
+    await expect(sidebar.getByRole('link', { name: 'Behind the Science', includeHidden: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: 'Preview mode' })).toContainText(role);
+    await page.getByRole('link', { name: 'Data Engineering Pipeline', exact: true }).press('Enter');
+    await expect(page.getByRole('region', { name: 'Data Engineering Pipeline' })).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/methodology$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/exoplanets$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/methodology$/);
+  });
+}
 
 test('public navigation opens a keyboard-ready architecture with honest service states', async ({ page }) => {
   await page.goto('/');
@@ -49,7 +71,8 @@ test('pipeline and searchable catalog distinguish entities and unavailable produ
   await expect(detail).toContainText('Curated pair and quality indexes');
   await domain.selectOption({ label: 'Scientific literature' });
   await pipeline.getByRole('button', { name: /^Downstream/ }).click();
-  await expect(detail).toContainText('no verified live search');
+  await expect(detail).toContainText('Gold retrieval bundle');
+  await expect(detail).toContainText('no verified live search for documents or external papers');
   await pipeline.getByText('Read all domain pipelines as text').click();
   await expect(pipeline.getByRole('heading', { name: 'Exoplanet catalogs' })).toBeVisible();
 
