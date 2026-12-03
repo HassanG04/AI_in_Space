@@ -4,6 +4,7 @@ Runs without pytest: `python PIPELINE/tests/run_checks.py`.
 Writes PIPELINE/tests/validation_report.json and exits 1 on failure.
 """
 
+import argparse
 import csv
 import hashlib
 import json
@@ -14,7 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = json.loads((ROOT / "PIPELINE/configs/pipeline_config.json").read_text(encoding="utf-8"))
-INPUT = Path(CONFIG["source_dir"])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--source", type=Path, default=Path(CONFIG["source_dir"]))
+parser.add_argument("--report", type=Path, default=Path(__file__).with_name("validation_report.json"))
+args = parser.parse_args()
+INPUT = args.source
 
 results = []
 
@@ -145,7 +150,7 @@ report = {
     "checks_failed": len(failed),
     "results": results,
 }
-out = Path(__file__).with_name("validation_report.json")
+out = args.report
 out.write_text(json.dumps(report, indent=2), encoding="utf-8")
 print(f"\n{report['checks_passed']}/{report['checks_total']} checks passed -> {out}")
 raise SystemExit(1 if failed else 0)
