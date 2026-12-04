@@ -1,6 +1,13 @@
 const asset = (name) => `${import.meta.env.BASE_URL}imagery/${name}.webp`;
 
 export const imagery = {
+  sun: {
+    src: asset('sdo-sun'), width: 1024, height: 1024,
+    title: 'The Sun at 171 Å', kind: 'SDO / AIA',
+    alt: 'Active regions glow on the golden solar disk in an extreme-ultraviolet observation.',
+    credit: 'NASA / Solar Dynamics Observatory',
+    source: 'https://science.nasa.gov/resource/pumpkin-sun/',
+  },
   jupiter: {
     src: asset('crescent-jupiter'),
     width: 1920,

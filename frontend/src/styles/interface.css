@@ -289,8 +289,8 @@ input[type="file"]::file-selector-button {
 button:not([role="tab"]), a.button, input:is([type=submit],[type=button]), button[role="tab"] { border-radius:var(--radius-button) !important; }
 
 .theme-toggle { display:inline-grid; place-items:center; min-width:2.75rem; height:2.75rem; color:var(--accent); background:var(--midnight); border:1px solid var(--control-border); }
-html[data-theme="light"] :is(.landing .hero,.auth-editorial,.hub-hero,.landing-hero-credit) { --starlight:#f5f8ff; --cosmic-dust:#dbe7f6; --accent:#a8d1ff; --deep-space:#091320; --celestial-blue:#a8d1ff; }
-html[data-theme="light"] :is(.landing-hero-credit,.auth-editorial,.hub-hero-credit) { background:#101d31; padding:.5rem .8rem; border-radius:var(--radius-card); }
+html[data-theme="light"] :is(.auth-editorial,.hub-hero) { --starlight:#f5f8ff; --cosmic-dust:#dbe7f6; --accent:#a8d1ff; --deep-space:#091320; --celestial-blue:#a8d1ff; }
+html[data-theme="light"] :is(.auth-editorial,.hub-hero-credit) { background:#101d31; padding:.5rem .8rem; border-radius:var(--radius-card); }
 
 
 input:is([type=radio],[type=checkbox]):not([role=switch]) {
