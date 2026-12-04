@@ -80,6 +80,7 @@ test('both landing role paths use their own primary accent and open the correct 
     ['Begin investigating', 'Researcher', 'rgb(185, 166, 233)'],
   ];
   for (const [label, role, color] of paths) {
+    await section.getByRole('button', { name: 'Explore ' + role }).click();
     const button = section.getByRole('link', { name: label, exact: true });
     await expect(button).toHaveCSS('background-color', color);
     await button.click();

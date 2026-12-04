@@ -1,3 +1,5 @@
+import { magneticCard } from '../../components/common/magneticCard.js';
+import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkles, Telescope } from 'lucide-react';
@@ -65,7 +67,7 @@ function DestinationPortal({ destination }) {
 function AccountPath({ path }) {
   const { role, accent, image, identity, features, action, Icon } = path;
   return (
-    <article className="landing-account" data-destination={accent}>
+    <article onPointerMove={magneticCard} className="landing-account" data-destination={accent}>
       <figure className="landing-account-media">
         <div className="landing-account-image">
           <img src={image.src} alt="" width={image.width} height={image.height} loading="lazy" decoding="async" />
@@ -77,7 +79,8 @@ function AccountPath({ path }) {
         <h3>{roles[role].label}</h3>
         <p className="landing-account-identity">{identity}</p>
         <ul>{features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <Button to={`/register?role=${role}`}>{action}</Button>
+        <RoleDetails role={role} description={identity}><ul>{features.map(feature => <li key={feature}>{feature}</li>)}</ul>
+          <Button to={`/register?role=${role}`}>{action}</Button></RoleDetails>
       </div>
     </article>
   );

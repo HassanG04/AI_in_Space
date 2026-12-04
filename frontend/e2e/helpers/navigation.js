@@ -20,6 +20,7 @@ export async function preview(page, role = 'Explorer') {
 }
 
 export async function workspaceLink(page, name) {
+  if (name === 'Behind the Science') return page.locator('.science-shortcut').click();
   const menu = page.getByRole('button', { name: 'Open workspace menu' });
   const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(menu.or(sidebar).first()).toBeVisible();

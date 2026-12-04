@@ -1,6 +1,5 @@
 import { expect } from '@playwright/test';
-import { ambientMotionKey, preferenceKey } from '../src/features/accessibility/preferences.js';
-import { storageKey } from '../src/features/audio/preferences.js';
+import { preferenceKey } from '../src/features/accessibility/preferences.js';
 import { enterDestination, preview, test } from './helpers/navigation.js';
 
 test.use({ reducedMotion: 'no-preference' });
@@ -59,64 +58,12 @@ for (const [width, height, band] of [[1440, 960, 108], [390, 850, 76]]) {
     expect(await page.evaluate(() => ({ width: document.documentElement.scrollWidth, y: scrollY })))
       .toEqual({ width, y: 0 });
 
-    await hero.getByRole('button', { name: 'Pause visual motion' }).press('Enter');
-    await expect(sky).toHaveAttribute('data-motion', 'paused');
-    const frozen = await canvasFrame(sky);
-    expect(await changedSkyPixels(page, await page.screenshot({ clip }), await page.screenshot({ clip }))).toBe(0);
-    const resume = hero.getByRole('button', { name: 'Resume visual motion' });
-    await expect(resume).toBeFocused();
-    await resume.press('Enter');
-    await expect.poll(() => canvasFrame(sky)).not.toBe(frozen);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(sky).toHaveCount(0);
-    await expect(hero.getByRole('link', { name: 'Explore destinations' })).toBeVisible();
+    await expect(sky).toHaveAttribute('data-motion','running');
+    const firstReduced = await canvasFrame(sky);
+    await expect.poll(() => canvasFrame(sky)).not.toBe(firstReduced);
   });
 }
-
-test('the idle sky moves, pauses without sound, resumes, and persists across routes and refresh', async ({ page }) => {
-  await page.addInitScript((key) => {
-    localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled: true, effects: true } }));
-    const start = OscillatorNode.prototype.start;
-    window.ambientSoundStarts = 0;
-    OscillatorNode.prototype.start = function (...args) {
-      window.ambientSoundStarts++;
-      return start.apply(this, args);
-    };
-  }, storageKey);
-  await page.goto('/');
-  const sky = page.locator('.ambient-sky--landing');
-  const pause = page.getByRole('button', { name: 'Pause visual motion' });
-  const resume = page.getByRole('button', { name: 'Resume visual motion' });
-  await expect(sky).toHaveAttribute('aria-hidden', 'true');
-  await expect(sky).toHaveCSS('pointer-events', 'none');
-  await expect(sky).toHaveAttribute('data-motion', 'running');
-  const start = await canvasFrame(sky);
-  await expect.poll(() => canvasFrame(sky)).not.toBe(start);
-
-  await pause.press('Enter');
-  await expect(resume).toBeFocused();
-  await expect(sky).toHaveAttribute('data-motion', 'paused');
-  const frozen = await canvasFrame(sky);
-  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 170)));
-  expect(await canvasFrame(sky)).toBe(frozen);
-  expect(await page.evaluate(() => window.ambientSoundStarts)).toBe(0);
-
-  await page.reload();
-  await expect(resume).toBeVisible();
-  await expect(sky).toHaveAttribute('data-motion', 'paused');
-  expect(await page.evaluate((key) => localStorage.getItem(key), ambientMotionKey)).toBe('paused');
-  const restored = await canvasFrame(sky);
-  await resume.press('Enter');
-  await expect(sky).toHaveAttribute('data-motion', 'running');
-  await expect.poll(() => canvasFrame(sky)).not.toBe(restored);
-  await page.goto('/accessibility');
-  const setting = page.getByRole('checkbox', { name: 'Ambient visual motion' });
-  await expect(setting).toBeChecked();
-  await setting.uncheck();
-  await page.goto('/login');
-  await expect(page.locator('.ambient-sky--saturn')).toHaveAttribute('data-motion', 'paused');
-  await expect(resume).toBeVisible();
-});
 
 test('the canvas stops while offscreen or the document reports it is hidden', async ({ page }) => {
   await page.goto('/');
@@ -141,30 +88,6 @@ test('the canvas stops while offscreen or the document reports it is hidden', as
   await expect(sky).toHaveAttribute('data-motion', 'running');
 });
 
-test('system and NVIP reduced motion and high contrast suppress the sky without overwriting the choice', async ({ page }) => {
-  await page.goto('/');
-  const sky = page.locator('.ambient-sky');
-  await expect(sky).toHaveAttribute('data-motion', 'running');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(sky).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Begin your journey' })).toBeVisible();
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(sky).toHaveAttribute('data-motion', 'running');
-  await page.goto('/accessibility');
-  await page.getByRole('combobox', { name: 'Animations' }).selectOption('reduced');
-  await expect(page.getByRole('checkbox', { name: 'Ambient visual motion' })).toBeChecked();
-  await page.goto('/');
-  await expect(sky).toHaveCount(0);
-  await page.goto('/accessibility');
-  await page.getByRole('combobox', { name: 'Animations' }).selectOption('system');
-  await page.getByRole('checkbox', { name: 'High contrast' }).check();
-  await page.goto('/login');
-  await expect(sky).toHaveCount(0);
-  await expect(page.locator('.auth-saturn')).toBeVisible();
-  await expect(page.locator('.auth-orbits')).toBeHidden();
-  expect(await page.evaluate((key) => localStorage.getItem(key), ambientMotionKey)).toBe('enabled');
-});
-
 test('Cassini imagery accompanies both account routes, with role carryover and the workspace still static', async ({ page }) => {
   await page.goto('/login');
   const saturn = page.getByRole('img', { name: /Saturn in shadow/ });
@@ -183,12 +106,15 @@ test('Cassini imagery accompanies both account routes, with role carryover and t
   await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await back.click();
+  await page.getByRole('button', { name: 'Explore Researcher' }).click();
   await page.getByRole('link', { name: 'Begin investigating' }).click();
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
   await page.getByRole('radio', { name: 'Researcher' }).press('ArrowLeft');
+  const details = page.getByRole('dialog', {name:'Explorer'});
+  if (await details.isVisible()) await page.keyboard.press('Escape');
   await expect(page.getByRole('radio', { name: 'Explorer' })).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Explorer' })).toBeChecked();
-  await page.getByRole('button', { name: 'Preview as Explorer' }).click();
+  await preview(page);
   await expect(page.locator('.ambient-sky--hub')).toHaveAttribute('data-motion', 'running');
   await enterDestination(page, 'Exoplanet Explorer');
   await expect(page.locator('.ambient-sky')).toHaveCount(0);

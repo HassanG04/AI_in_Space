@@ -1,3 +1,5 @@
+import { magneticCard } from '../../components/common/magneticCard.js';
+import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Compass, Telescope } from 'lucide-react';
@@ -26,15 +28,17 @@ function RoleChoice({ selectedRole, onChange }) {
         {Object.entries(roles).map(([key, { label }]) => {
           const { accent, description, Icon } = rolePresentation[key];
           return (
-            <label className="auth-role" key={key} data-destination={accent}>
+            <div key={key} className="role-choice" data-destination={accent} onPointerMove={magneticCard}><label className="auth-role" data-destination={accent}>
               <input type="radio" name="role" value={key} checked={selectedRole === key}
                 aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
-                onChange={() => onChange(key)} />
+                onClick={event => event.currentTarget.closest(".role-choice").querySelector(".role-details-trigger").click()} onChange={() => onChange(key)} />
               <span className="auth-role-label" id={`role-${key}-label`}>
                 <Icon size={18} aria-hidden="true" /> {label}
               </span>
               <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
-            </label>
+            </label><RoleDetails role={key} description={description}><button type="button" className="button" onClick={event => {
+              onChange(key); event.currentTarget.closest('dialog').close();
+            }}>Choose {label}</button></RoleDetails></div>
           );
         })}
       </div>
