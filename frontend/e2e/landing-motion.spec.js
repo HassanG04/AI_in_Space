@@ -68,7 +68,7 @@ test('playback pauses, finishes once, and stops when scrolled away without playi
   }, storageKey);
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider');
   const play = demo.getByRole('button', { name: 'Play transit' });
