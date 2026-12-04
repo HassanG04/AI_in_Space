@@ -1,3 +1,4 @@
+import { scrollSection } from '../../hooks/scrollSection.js';
 import { Link, useLocation } from 'react-router-dom';
 
 export default function WorkspaceSections({ label, sections }) {
@@ -6,8 +7,7 @@ export default function WorkspaceSections({ label, sections }) {
   function focusSection(event, target) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const section = document.getElementById(target);
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ block: 'start' });
+    scrollSection(section);
   }
 
   return (

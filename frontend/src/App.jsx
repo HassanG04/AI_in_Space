@@ -1,3 +1,4 @@
+import { scrollSection } from './hooks/scrollSection.js';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { destinations } from './destinations.js';
@@ -42,6 +43,21 @@ const pageTitles = [
 
 export default function App() {
   const { pathname, hash } = useLocation();
+  useEffect(() => {
+    function followAnchor(event) {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest?.('a[href^="#"]');
+      if (!link || link.target || link.hasAttribute('download')) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+      if (window.location.hash !== link.hash) window.history.pushState(window.history.state, '', link.hash);
+      scrollSection(target);
+    }
+    document.addEventListener('click', followAnchor);
+    return () => document.removeEventListener('click', followAnchor);
+  }, []);
   const previousPath = useRef(pathname);
 
   useEffect(() => {

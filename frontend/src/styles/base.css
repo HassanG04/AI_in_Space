@@ -36,3 +36,5 @@ main:focus { outline: none; }
   transform: translateY(-160%);
 }
 .skip-link:focus { transform: translateY(0); }
+
+[id] { scroll-margin-top:5.5rem; }

@@ -1,3 +1,4 @@
+import { scrollSection } from '../../hooks/scrollSection.js';
 import { ArrowUpRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -28,8 +29,7 @@ export default function Methodology() {
     const id = hash.slice(1);
     if (!sections.some(([section]) => section === id)) return;
     const target = document.getElementById(id);
-    target?.scrollIntoView();
-    target?.focus({ preventScroll: true });
+    scrollSection(target);
   }, [hash]);
   return (
     <div className={session ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">

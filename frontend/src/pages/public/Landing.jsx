@@ -1,3 +1,4 @@
+import { scrollSection } from '../../hooks/scrollSection.js';
 import { magneticCard } from '../../components/common/magneticCard.js';
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useEffect, useRef } from 'react';
@@ -94,10 +95,7 @@ export default function Landing() {
     if (!hash) return;
     const heading = document.getElementById(`${hash.slice(1)}-title`);
     if (!heading) return;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({
-      behavior: 'smooth',
-    });
+    scrollSection(heading);
   }, [hash, key]);
 
   return (
