@@ -14,7 +14,7 @@ export default function AccessibilityProvider({ children }) {
   const [preferences, setPreferences] = useState(() => readPreferences(() => window.localStorage));
   const [ambientMotion, setAmbientMotion] = useState(() => readAmbientMotion(() => window.localStorage));
   const systemMotion = useSyncExternalStore(subscribeToMotion, systemReducesMotion);
-  const reducedMotion = preferences.reduced_motion || systemMotion;
+  const reducedMotion = preferences.motion === 'reduced' || (preferences.motion === 'system' && systemMotion);
   const { high_contrast, text_scale, chart_palette } = preferences;
 
   useLayoutEffect(() => {
