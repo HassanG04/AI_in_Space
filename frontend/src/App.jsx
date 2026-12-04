@@ -1,6 +1,9 @@
 import { scrollSection } from './hooks/scrollSection.js';
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, matchPath, Outlet, Route, RouterProvider, useLocation } from 'react-router-dom';
+import AuthProvider from './context/AuthProvider.jsx';
+import AudioProvider from './features/audio/AudioProvider.jsx';
+import AccessibilityProvider from './features/accessibility/AccessibilityProvider.jsx';
 import { destinations } from './destinations.js';
 import { ExplorationLayout, MethodologyLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
@@ -41,7 +44,7 @@ const pageTitles = [
   ...destinations.flatMap(({ path, name, tools }) => [[path, name], ...tools.map((tool) => [path + '/' + tool.path, tool.name])]),
 ];
 
-export default function App() {
+function AppFrame() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     function followAnchor(event) {
@@ -73,8 +76,11 @@ export default function App() {
     previousPath.current = pathname;
   }, [pathname, hash]);
 
-  return (
-    <Routes>
+  return <Outlet />;
+}
+
+const router = createBrowserRouter(createRoutesFromElements(
+    <Route element={<AccessibilityProvider><AudioProvider><AuthProvider><AppFrame /></AuthProvider></AudioProvider></AccessibilityProvider>}>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
         <Route path="accessibility" element={<PreferencesPage />} />
@@ -122,6 +128,9 @@ export default function App() {
           <Route path="account" element={<Account />} />
         </Route>
       </Route>
-    </Routes>
-  );
+    </Route>
+));
+
+export default function App() {
+  return <RouterProvider router={router} />;
 }

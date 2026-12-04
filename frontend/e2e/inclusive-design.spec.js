@@ -52,6 +52,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(page.locator('html')).toHaveAttribute('data-chart-palette', 'monochrome');
   await expect(page.locator('html')).toHaveAttribute('data-high-contrast', 'true');
   await page.getByRole('link', { name: 'Accessibility', exact: true }).click();
+  await expect(page).toHaveURL(/\/accessibility$/);
   await page.reload();
   await expect(size).toHaveValue('150');
   await panel.getByRole('button', { name: 'Restore accessibility defaults' }).press('Enter');
