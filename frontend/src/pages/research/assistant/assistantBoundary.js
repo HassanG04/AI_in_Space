@@ -45,18 +45,18 @@ export function normalizeAssistantReply(reply) {
   };
 }
 
-export async function askResearchQuestion(question, signal) {
+export async function askResearchQuestion(question, signal, history = []) {
   const length = questionLength(question);
   if (!length || length > questionLimit) {
     throw new Error('Enter a question between 1 and 2,000 characters.');
   }
   const timeout = AbortSignal.timeout(deadlineMs);
   try {
-    const reply = await apiFetch('/research/ask', {
+    const reply = await apiFetch(history.length ? '/research/conversations' : '/research/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'omit',
-      body: JSON.stringify({ question: question.trim() }),
+      body: JSON.stringify(history.length ? { question: question.trim(), history: history.slice(-4) } : { question: question.trim() }),
       signal: AbortSignal.any([signal, timeout]),
     });
     return normalizeAssistantReply(reply);
