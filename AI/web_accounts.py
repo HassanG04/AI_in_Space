@@ -14,7 +14,7 @@ from AI.sql_catalog import connect
 
 COOKIE = "__Host-nvip-session"
 EDIT_HEADER = "X-NVIP-Request"
-ACCOUNT_PATHS = {"/api/auth/me", "/api/auth/register", "/api/auth/login", "/api/auth/logout",
+ACCOUNT_PATHS = {"/api/web/auth/me", "/api/web/auth/register", "/api/web/auth/login", "/api/web/auth/logout",
                  "/api/workspaces", "/api/workspaces/invites", "/api/workspaces/join"}
 HASH_SLOTS = BoundedSemaphore(2)
 
@@ -76,10 +76,15 @@ def credential_form(body, register):
 
 
 def profile(row):
-    return {"user_id": row.user_id, "name": row.full_name, "role": row.role}
+    return {"user_id": row.user_id, "name": row.full_name, "role": row.role.lower()}
 
 
-def authenticate(cursor, body, register):
+def api_profile(row):
+    role = {"researcher": "Researcher", "explorer": "Explorer"}.get(row.role.lower(), row.role)
+    return {"user_id": row.user_id, "full_name": row.full_name, "email": row.email, "role": role}
+
+
+def authenticate(cursor, body, register, *, browser=True):
     email, password = credential_form(body, register)
     if not HASH_SLOTS.acquire(blocking=False):
         raise RequestError(429, "Sign-in is busy. Try again shortly.")
@@ -87,11 +92,13 @@ def authenticate(cursor, body, register):
         if register:
             name = body.get("name")
             role = body.get("role")
-            if not isinstance(name,str) or not name.strip() or len(name.strip().encode("utf-16-le"))>200 or role not in ("explorer","researcher"):
+            if not isinstance(name,str) or not name.strip() or len(name.strip().encode("utf-16-le"))>400 or role not in ("explorer","researcher"):
                 raise RequestError(400,"Enter a name and choose an account type.")
             salt = secrets.token_bytes(16)
             verifier = pbkdf2_hmac("sha256",password,salt,600000).hex()
-            cursor.execute("EXEC auth.RegisterWebUser ?,?,?,?,?",email,name.strip(),role,salt,verifier)
+            registered = cursor.execute("EXEC auth.RegisterWebUser ?,?,?,?,?",email,name.strip(),role,salt,verifier).fetchone()
+            if not browser:
+                return 201, {"user": api_profile(registered)}, None
         row = cursor.execute("EXEC auth.BeginWebLogin ?",email).fetchone()
         if not register or row is None:
             verifier = pbkdf2_hmac("sha256",password,bytes(row.salt) if row else bytes(16),600000).hex()
@@ -100,19 +107,21 @@ def authenticate(cursor, body, register):
             return 401, {"error":"Unable to sign in with these credentials."}, None
         token = secrets.token_urlsafe(32)
         current = cursor.execute("EXEC auth.OpenWebSession ?,?,?",row.user_id,verifier,digest(token)).fetchone()
+        if not browser:
+            return 200, {"user": api_profile(current), "session_token": token, "expires_in_seconds": 43200}, None
         return (201 if register else 200), {"user": profile(current)}, session_cookie(token)
     finally:
         HASH_SLOTS.release()
 
 
 def run_action(cursor, path, method, body, token):
-    if path in ("/api/auth/login","/api/auth/register"):
+    if path in ("/api/web/auth/login","/api/web/auth/register"):
         return authenticate(cursor,body,path.endswith("/register"))
-    if path == "/api/auth/logout":
+    if path == "/api/web/auth/logout":
         if token:
             cursor.execute("EXEC auth.CloseWebSession ?",token)
         return 200, {"user":None}, session_cookie("")
-    if path == "/api/auth/me":
+    if path == "/api/web/auth/me":
         row = cursor.execute("EXEC auth.WebSession ?",token).fetchone()
         return 200, {"user":profile(row) if row else None}, None
     room = title = code_hash = invitation = None
@@ -142,12 +151,12 @@ def run_action(cursor, path, method, body, token):
 
 def handle_account(handler, path):
     method = handler.command
-    if method == "GET" and path not in ("/api/auth/me","/api/workspaces") or method == "POST" and path == "/api/auth/me":
+    if method == "GET" and path not in ("/api/web/auth/me","/api/workspaces") or method == "POST" and path == "/api/web/auth/me":
         return handler.respond(405, {"error":"Unsupported method."})
     try:
         body = read_body(handler) if method == "POST" else {}
         token = session_hash(handler.headers)
-        if not token and path == "/api/auth/me":
+        if not token and path == "/api/web/auth/me":
             return handler.respond(200, {"user":None})
         if not token and path.startswith("/api/workspaces"):
             raise RequestError(401,"Sign in to open private workspaces.")

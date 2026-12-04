@@ -14,8 +14,8 @@ Browser sign-in uses a Secure, HttpOnly, SameSite=Lax host-only cookie. Sessions
 
 | Endpoint | Purpose |
 | --- | --- |
-| POST `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Register, sign in, or revoke a browser session |
-| GET `/api/auth/me` | Current account or null |
+| POST `/api/web/auth/register`, `/api/web/auth/login`, `/api/web/auth/logout` | Register, sign in, or revoke a browser session |
+| GET `/api/web/auth/me` | Current account or null |
 | GET or POST `/api/workspaces` | List the current researcher's rooms or create a room |
 | POST `/api/workspaces/invites`, `/api/workspaces/join` | Owner creates an invitation or researcher redeems the code |
 

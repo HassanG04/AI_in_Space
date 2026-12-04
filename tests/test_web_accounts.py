@@ -21,11 +21,11 @@ class WebAccountTests(TestCase):
         request=Mock(command="GET", headers=Message())
         handle_account(request,"/api/workspaces")
         self.assertEqual(request.respond.call_args.args[0],401)
-        handle_account(request,"/api/auth/me")
+        handle_account(request,"/api/web/auth/me")
         self.assertEqual(request.respond.call_args.args,(200,{"user":None}))
         request.command="POST"
         request.rfile=BytesIO(b"{}")
-        handle_account(request,"/api/auth/logout")
+        handle_account(request,"/api/web/auth/logout")
         self.assertEqual(request.respond.call_args.args[0],403)
 
     def test_registration_limits(self):

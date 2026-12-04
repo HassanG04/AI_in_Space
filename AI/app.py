@@ -10,18 +10,27 @@ from mimetypes import guess_type
 import os
 from pathlib import Path
 from socket import SHUT_WR
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from AI.auth import (
+    DuplicateEmailError,
+    get_user_for_token,
+    get_user_preferences,
+    login_user,
+    logout_user,
+    register_user,
+    update_user_preferences,
+)
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
-from AI.web_accounts import ACCOUNT_PATHS, handle_account
+from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -45,6 +54,42 @@ CHANGE_SLOT = BoundedSemaphore(1)
 RESEARCH_SLOT = BoundedSemaphore(1)
 REJECTED_UPLOAD_TIMEOUT = 5
 REJECTED_FRAMING_LINGER = 1
+LOGIN_WINDOW_SECONDS = 15 * 60
+LOGIN_MAX_FAILURES = 5
+LOGIN_FAILURES = {}
+LOGIN_FAILURES_LOCK = Lock()
+
+
+def _recent_login_failures(client_ip, now):
+    failures = LOGIN_FAILURES.get(client_ip, [])
+    failures = [
+        timestamp
+        for timestamp in failures
+        if now - timestamp < LOGIN_WINDOW_SECONDS
+    ]
+    if failures:
+        LOGIN_FAILURES[client_ip] = failures
+    else:
+        LOGIN_FAILURES.pop(client_ip, None)
+    return failures
+
+
+def login_is_limited(client_ip):
+    with LOGIN_FAILURES_LOCK:
+        return len(_recent_login_failures(client_ip, monotonic())) >= LOGIN_MAX_FAILURES
+
+
+def record_login_failure(client_ip):
+    with LOGIN_FAILURES_LOCK:
+        now = monotonic()
+        failures = _recent_login_failures(client_ip, now)
+        failures.append(now)
+        LOGIN_FAILURES[client_ip] = failures
+
+
+def clear_login_failures(client_ip):
+    with LOGIN_FAILURES_LOCK:
+        LOGIN_FAILURES.pop(client_ip, None)
 
 
 def load_satellite_model():
@@ -76,6 +121,31 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         if url.path in ACCOUNT_PATHS:
             return handle_account(self, url.path)
+        if url.path == "/api/auth/me":
+            scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
+            if not separator or scheme.lower() != "bearer" or not token.strip():
+                return self.respond(401, {"error": "Authentication required."})
+            try:
+                user = get_user_for_token(token.strip())
+            except Exception as error:
+                self.log_error("Session lookup failed: %s", type(error).__name__)
+                return self.respond(503, {"error": "Authentication is temporarily unavailable."})
+            if user is None:
+                return self.respond(401, {"error": "Invalid or expired session."})
+            return self.respond(200, {"user": user})
+        if url.path == "/api/user/preferences":
+            scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
+            if not separator or scheme.lower() != "bearer" or not token.strip():
+                return self.respond(401, {"error": "Authentication required."})
+            try:
+                user = get_user_for_token(token.strip())
+                if user is None:
+                    return self.respond(401, {"error": "Invalid or expired session."})
+                preferences = get_user_preferences(user["user_id"])
+                return self.respond(200, {"preferences": preferences})
+            except Exception as error:
+                self.log_error("Preferences lookup failed: %s", type(error).__name__)
+                return self.respond(503, {"error": "Preferences are temporarily unavailable."})
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path in (KNOWLEDGE, PAPERS):
@@ -149,6 +219,37 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8")
         self.respond(404,{"error":"Unknown endpoint."})
 
+    def do_PATCH(self):
+        url = urlsplit(self.path)
+        if url.path != "/api/user/preferences":
+            return self.respond(404, {"error": "Unknown endpoint."})
+        scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
+        if not separator or scheme.lower() != "bearer" or not token.strip():
+            return self.respond(401, {"error": "Authentication required."})
+        try:
+            user = get_user_for_token(token.strip())
+        except Exception as error:
+            self.log_error("Session lookup failed: %s", type(error).__name__)
+            return self.respond(503, {"error": "Authentication is temporarily unavailable."})
+        if user is None:
+            return self.respond(401, {"error": "Invalid or expired session."})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 10_000:
+                return self.respond(413, {"error": "Invalid request size."})
+            if self.headers.get_content_type() != "application/json":
+                return self.respond(415, {"error": "Use application/json."})
+            payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object.")
+            preferences = update_user_preferences(user["user_id"], payload)
+            return self.respond(200, {"preferences": preferences})
+        except (ValueError, TypeError) as error:
+            return self.respond(400, {"error": str(error)})
+        except Exception as error:
+            self.log_error("Preferences update failed: %s", type(error).__name__)
+            return self.respond(503, {"error": "Preferences are temporarily unavailable."})
+
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path in ACCOUNT_PATHS:
@@ -157,7 +258,8 @@ class Handler(BaseHTTPRequestHandler):
             return handle_messages(self, match[1], url.query)
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
-        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE, CONVERSATION):
+        if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
+                             "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
@@ -172,6 +274,47 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(self.rfile.read(size))
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
+            if url.path == "/api/auth/register":
+                try:
+                    user = register_user(payload.get("full_name"), payload.get("email"), payload.get("password"))
+                except RequestError as error:
+                    return self.respond(error.status, {"error": str(error)})
+                except DuplicateEmailError:
+                    return self.respond(409, {"error": "Email already registered."})
+                except ValueError as error:
+                    return self.respond(400, {"error": str(error)})
+                except Exception as error:
+                    self.log_error("Registration failed: %s", type(error).__name__)
+                    return self.respond(503, {"error": "Registration is temporarily unavailable."})
+                return self.respond(201, {"user": user})
+            if url.path == "/api/auth/login":
+                client_ip = self.client_address[0]
+                if login_is_limited(client_ip):
+                    return self.respond(429, {"error": "Too many login attempts. Try again later."})
+                try:
+                    result = login_user(payload.get("email"), payload.get("password"))
+                except RequestError as error:
+                    return self.respond(error.status, {"error": str(error)})
+                except Exception as error:
+                    self.log_error("Login failed: %s", type(error).__name__)
+                    return self.respond(503, {"error": "Login is temporarily unavailable."})
+                if result is None:
+                    record_login_failure(client_ip)
+                    return self.respond(401, {"error": "Invalid email or password."})
+                clear_login_failures(client_ip)
+                return self.respond(200, result)
+            if url.path == "/api/auth/logout":
+                scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
+                if not separator or scheme.lower() != "bearer" or not token.strip():
+                    return self.respond(401, {"error": "Authentication required."})
+                try:
+                    logged_out = logout_user(token.strip())
+                except Exception as error:
+                    self.log_error("Logout failed: %s", type(error).__name__)
+                    return self.respond(503, {"error": "Logout is temporarily unavailable."})
+                if not logged_out:
+                    return self.respond(401, {"error": "Invalid or expired session."})
+                return self.respond(200, {"message": "Logged out."})
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):

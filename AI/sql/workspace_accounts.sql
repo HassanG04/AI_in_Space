@@ -1,5 +1,9 @@
 -- Apply after research_communication.sql on a single connection in one transaction.
 IF DB_NAME() <> N'NASA_DB' THROW 51000, 'Expected NASA_DB.', 1;
+IF COL_LENGTH('auth.Users','full_name') < 400
+    ALTER TABLE auth.Users ALTER COLUMN full_name nvarchar(200) NOT NULL;
+IF COL_LENGTH('auth.UserPreferences','color_palette') < 50
+    ALTER TABLE auth.UserPreferences ALTER COLUMN color_palette varchar(50) NOT NULL;
 IF OBJECT_ID('auth.PasswordCredentials','U') IS NULL
     CREATE TABLE auth.PasswordCredentials (
         user_id varchar(36) PRIMARY KEY REFERENCES auth.Users(user_id) ON DELETE CASCADE,
@@ -20,13 +24,13 @@ IF OBJECT_ID('research.WorkspaceInvites','U') IS NULL
 GO
 CREATE OR ALTER FUNCTION auth.ActiveSession(@token char(64))
 RETURNS TABLE AS RETURN (
-    SELECT u.user_id,u.full_name,u.role FROM auth.UserSessions s
+    SELECT u.user_id,u.full_name,u.email,u.role FROM auth.UserSessions s
     JOIN auth.Users u ON u.user_id=s.user_id
     WHERE s.token_hash=@token AND s.revoked_at IS NULL AND s.expires_at>SYSUTCDATETIME() AND u.is_active=1
 );
 GO
 CREATE OR ALTER PROCEDURE auth.RegisterWebUser
-    @email varchar(255), @name nvarchar(100), @role varchar(30), @salt binary(16), @verifier char(64)
+    @email varchar(255), @name nvarchar(200), @role varchar(30), @salt binary(16), @verifier char(64)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -36,6 +40,7 @@ BEGIN
     INSERT auth.Users(user_id,full_name,email,password_hash,role,is_active,created_at,updated_at)
         VALUES(@id,@name,@email,@verifier,@role,1,SYSUTCDATETIME(),SYSUTCDATETIME());
     INSERT auth.PasswordCredentials(user_id,salt) VALUES(@id,@salt);
+    SELECT user_id,full_name,email,role FROM auth.Users WHERE user_id=@id;
 END;
 GO
 CREATE OR ALTER PROCEDURE auth.BeginWebLogin @email varchar(255)
@@ -69,7 +74,35 @@ CREATE OR ALTER PROCEDURE auth.WebSession @token char(64)
 AS SELECT * FROM auth.ActiveSession(@token);
 GO
 CREATE OR ALTER PROCEDURE auth.CloseWebSession @token char(64)
-AS UPDATE auth.UserSessions SET revoked_at=SYSUTCDATETIME() WHERE token_hash=@token AND revoked_at IS NULL;
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE auth.UserSessions SET revoked_at=SYSUTCDATETIME()
+        WHERE token_hash=@token AND revoked_at IS NULL AND expires_at>SYSUTCDATETIME();
+    SELECT @@ROWCOUNT AS revoked;
+END;
+GO
+CREATE OR ALTER PROCEDURE auth.WebPreferences
+    @uid varchar(36), @write bit=0, @mute bit=NULL, @volume int=NULL, @contrast bit=NULL,
+    @motion bit=NULL, @palette varchar(50)=NULL, @scale float=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    IF @write=1
+    BEGIN
+        UPDATE auth.UserPreferences WITH (UPDLOCK,HOLDLOCK)
+        SET audio_muted=COALESCE(@mute,audio_muted), audio_volume=COALESCE(@volume,audio_volume),
+            high_contrast=COALESCE(@contrast,high_contrast), reduced_motion=COALESCE(@motion,reduced_motion),
+            color_palette=COALESCE(@palette,color_palette), text_scale=COALESCE(@scale,text_scale), updated_at=SYSUTCDATETIME()
+        WHERE user_id=@uid;
+        IF @@ROWCOUNT=0
+            INSERT auth.UserPreferences(user_id,audio_muted,audio_volume,high_contrast,reduced_motion,color_palette,text_scale,updated_at)
+            VALUES(@uid,COALESCE(@mute,0),COALESCE(@volume,70),COALESCE(@contrast,0),COALESCE(@motion,0),COALESCE(@palette,'default'),COALESCE(@scale,1),SYSUTCDATETIME());
+    END;
+    SELECT audio_muted,audio_volume,high_contrast,reduced_motion,color_palette,text_scale,updated_at
+    FROM auth.UserPreferences WHERE user_id=@uid;
+END;
 GO
 CREATE OR ALTER PROCEDURE research.ManageRooms
     @token char(64), @action varchar(10), @room uniqueidentifier=NULL, @title nvarchar(160)=NULL, @code char(64)=NULL
@@ -118,3 +151,4 @@ GRANT EXECUTE ON OBJECT::auth.OpenWebSession TO [ai-in-space];
 GRANT EXECUTE ON OBJECT::auth.WebSession TO [ai-in-space];
 GRANT EXECUTE ON OBJECT::auth.CloseWebSession TO [ai-in-space];
 GRANT EXECUTE ON OBJECT::research.ManageRooms TO [ai-in-space];
+GRANT EXECUTE ON OBJECT::auth.WebPreferences TO [ai-in-space];
