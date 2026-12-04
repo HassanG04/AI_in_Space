@@ -9,16 +9,16 @@ export const chartPalettes = [
 export const defaultPreferences = Object.freeze({
   high_contrast: false,
   text_scale: 100,
-  reduced_motion: false,
+  motion: 'system',
   chart_palette: 'default',
 });
 
-// These fields form the boundary for the future authenticated GET/PATCH.
 export function validatePreferences(value) {
   return {
     high_contrast: value?.high_contrast === true,
     text_scale: textScales.includes(value?.text_scale) ? value.text_scale : defaultPreferences.text_scale,
-    reduced_motion: value?.reduced_motion === true,
+    motion: ['system', 'reduced', 'full'].includes(value?.motion) ? value.motion :
+      value?.reduced_motion === true ? 'reduced' : 'system',
     chart_palette: chartPalettes.some(([key]) => key === value?.chart_palette) ?
       value.chart_palette : defaultPreferences.chart_palette,
   };

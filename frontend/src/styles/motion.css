@@ -19,12 +19,10 @@
   animation: nvip-enter var(--page-motion) var(--ease-enter) both;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduced-motion="true"]) .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
-  html:not([data-reduced-motion="true"]) :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
-}
+html[data-reduced-motion="false"] .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
+html[data-reduced-motion="false"] :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) {
   html:not([data-reduced-motion="true"]) :is(.landing-portal, .landing-account, .hub-destination):hover { transform: translateY(-2px); }
   html:not([data-reduced-motion="true"]) :is(.landing-portal-link, .hub-destination-link):hover img,
   html:not([data-reduced-motion="true"]) .landing-account:hover .landing-account-image img { transform: scale(1.025); }
