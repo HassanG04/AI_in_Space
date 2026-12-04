@@ -18,6 +18,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
+from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -68,6 +69,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if match := MESSAGE_ROUTE.fullmatch(url.path):
+            return handle_messages(self, match[1], url.query)
         static={"/":("index.html","text/html; charset=utf-8"),
                 "/style.css":("style.css","text/css"),
                 "/app.js":("app.js","application/javascript"),
@@ -125,6 +128,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
+        if match := MESSAGE_ROUTE.fullmatch(url.path):
+            return handle_messages(self, match[1], url.query)
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE):

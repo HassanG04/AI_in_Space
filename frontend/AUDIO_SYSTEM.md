@@ -49,6 +49,8 @@ Keep visual and accessible status feedback. Use the same completion tone for any
 
 ## Instrumental background music
 
+The toolbar speaker reflects playback activation. After a refresh or interruption, click it once to start saved sound preferences. If the background track failed to load, the same control retries. The master checkbox in Settings controls the stored preference.
+
 NVIP uses four instrumental recordings by Kevin MacLeod (Incompetech). Landing, sign-in, registration, and the Hub share **Almost New**. Exoplanet Explorer uses **Clean Soul**, Earth Observation uses **Friday Morning**, and Research and Analytics share **Backed Vibes (clean)**. The music is decorative. The [asset register](ASSET_ATTRIBUTION.md#instrumental-background-music) lists the publisher links, license, edits, durations, and compressed sizes. In-app music credits are available in the landing footer and Sound & Atmosphere settings.
 
 Master enable, **Start sound**, and explicit sound previews arm background music. Saved preferences alone leave it off after refresh. Existing navigation and menu gestures can activate interface effects independently. After arming, the engine fetches only the current route's local Opus file and decodes it through the shared Web Audio context. It retains up to two recently decoded tracks per active session. Routes sharing a track keep its current playback position. Behind the Science and Settings are silent.
