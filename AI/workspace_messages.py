@@ -1,6 +1,5 @@
 """Private workspace messages served by the app identity through Azure SQL."""
 from contextlib import closing
-from hashlib import sha256
 import json
 import os
 import re
@@ -8,17 +7,19 @@ from urllib.parse import parse_qs
 from uuid import UUID
 
 from AI.sql_catalog import connect
+from AI.web_accounts import EDIT_HEADER, session_hash
 
 
 MESSAGE_ROUTE = re.compile(r"/api/workspaces/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/messages")
 
 
 def handle_messages(handler, workspace_id, query):
-    auth = handler.headers.get("Authorization", "").split()
-    if len(auth) != 2 or auth[0].lower() != "bearer" or not re.fullmatch(r"[!-~]{1,2048}", auth[1]):
+    token_hash = session_hash(handler.headers)
+    if not token_hash:
         return handler.respond(401, {"error": "A researcher session is required."})
-    token_hash = sha256(auth[1].encode("ascii")).hexdigest()
     write = handler.command == "POST"
+    if write and not handler.headers.get("Authorization") and handler.headers.get(EDIT_HEADER) != "1":
+        return handler.respond(403, {"error": "Submit through the website."})
     try:
         if write:
             if handler.headers.get_content_type() != "application/json":
@@ -61,7 +62,7 @@ def handle_messages(handler, workspace_id, query):
                 else:
                     rows = cursor.execute("EXEC research.ReadMessages ?,?,?", *args)
                     result = {"messages": [
-                        {"message_id": str(r.message_id), "author_id": r.author_id,
+                        {"message_id": str(r.message_id), "author_id": r.author_id, "author_name": r.author_name,
                          "body": r.body, "created_at": r.created_at.isoformat() + "Z"} for r in rows
                     ]}
     except (pyodbc.Error, OSError, ValueError) as error:

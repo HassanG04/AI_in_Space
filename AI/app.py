@@ -21,6 +21,7 @@ from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
+from AI.web_accounts import ACCOUNT_PATHS, handle_account
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -58,7 +59,7 @@ def satellite_preview(image):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def respond(self, code, body, kind="application/json"):
+    def respond(self, code, body, kind="application/json", *, cookie=None):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
         self.send_response(code)
@@ -66,11 +67,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(body)))
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Cache-Control","no-store")
+        if cookie:
+            self.send_header("Set-Cookie",cookie)
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path in (KNOWLEDGE, PAPERS):
@@ -146,6 +151,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
         if url.path == ROUTE:

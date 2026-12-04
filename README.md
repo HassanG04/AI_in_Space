@@ -1,5 +1,7 @@
 # NASA Visual Intelligence Platform (NVIP)
 
+For changes and releases, follow the [branch workflow](CONTRIBUTING.md).
+
 > **From Raw NASA Data to Research Intelligence**  
 > A proposed cloud-native, reproducible research platform for exploring NASA imagery, investigating exoplanet candidates, and learning from scientific datasets.
 

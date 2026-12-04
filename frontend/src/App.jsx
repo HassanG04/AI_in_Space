@@ -26,6 +26,7 @@ const SatelliteGallery = lazy(() => import('./pages/earth/SatelliteGallery.jsx')
 const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.jsx'));
 
 const ResearchDiscovery = lazy(() => import('./pages/research/ResearchDiscovery.jsx'));
+const ResearchWorkspaces = lazy(() => import('./pages/research/ResearchWorkspaces.jsx'));
 const AskNvip = lazy(() => import('./pages/research/assistant/AskNvip.jsx'));
 const ScientificLiterature = lazy(() => import('./pages/research/literature/ScientificLiterature.jsx'));
 const AnalyticsDiscovery = lazy(() => import('./pages/analytics/AnalyticsDiscovery.jsx'));
@@ -96,6 +97,7 @@ export default function App() {
             if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><SatelliteGallery /></Suspense>} />;
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ChangeDetectionLab /></Suspense>} />;
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><AskNvip /></Suspense>} />;
+            if (path === '/research/workspaces') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ResearchWorkspaces /></Suspense>} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificLiterature /></Suspense>} />;
             if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificAnalytics /></Suspense>} />;
             if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense key={path} fallback={<LoadingState />}><DashboardBuilder /></Suspense>} />;

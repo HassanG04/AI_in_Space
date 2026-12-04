@@ -41,8 +41,9 @@ BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (SELECT 1 FROM research.SessionMember(@token_hash, @workspace_id))
         THROW 51001, 'Workspace access denied.', 1;
-    SELECT TOP (100) m.message_id, m.author_id, m.body, m.created_at
+    SELECT TOP (100) m.message_id, m.author_id, m.body, m.created_at, u.full_name AS author_name
     FROM research.Messages m
+    JOIN auth.Users u ON u.user_id=m.author_id
     WHERE m.workspace_id = @workspace_id AND m.message_id > @after_id
       AND EXISTS (SELECT 1 FROM research.SessionMember(@token_hash, @workspace_id))
     ORDER BY m.message_id;

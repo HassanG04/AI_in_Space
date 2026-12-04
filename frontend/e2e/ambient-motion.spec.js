@@ -176,7 +176,7 @@ test('Cassini imagery accompanies both account routes, with role carryover and t
   };
   await assertImage();
   const back = page.getByRole('link', { name: 'Back to NVIP' });
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
   await page.getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/register$/);
   await assertImage();
@@ -200,7 +200,7 @@ test('Saturn and account controls reflow at 320px and 200% text', async ({ page 
   await page.goto('/register?role=researcher');
   await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Create Researcher account' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Create Researcher account' })).toBeEnabled();
   await expect(page.getByRole('img', { name: /Saturn in shadow/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

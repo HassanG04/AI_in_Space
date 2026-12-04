@@ -6,6 +6,8 @@ import { imagery } from '../public/imagery.js';
 import './research.css';
 
 const tools = [
+  { key: 'workspaces', title: 'Research workspaces', Icon: MessageSquareText, status: 'Private discussions',
+    copy: 'Create a workspace, invite a colleague and share observations and links.', action: 'Open research workspaces' },
   {
     key: 'assistant', title: 'Ask NVIP', Icon: MessageSquareText,
     status: 'Curated corpus question answering',
