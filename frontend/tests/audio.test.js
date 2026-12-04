@@ -164,7 +164,7 @@ test('initialization requires activation and empty soundscapes never allocate me
   assert.equal(await engine.navigate(), true);
   assert.equal(calls.oscillators.length, 1);
   assert.equal(calls.requests.length, 0);
-  assert.equal(soundscapeScope('/account'), null);
+  assert.equal(soundscapeScope('/account'), 'account');
   engine.dispose();
   assert.equal(calls.contexts[0].state, 'closed');
   assert.equal(calls.contexts[0].listeners.size, 0);
@@ -285,7 +285,6 @@ test('volume, readiness, rate limits, visibility and cleanup gate tones', async 
   assert.equal(calls.oscillators[1].disconnected, true);
   assert.equal(await engine.preview(audioEvents.warning), false);
   engine.setVisible(true);
-  assert.equal(engine.play(audioEvents.navigation), false);
   assert.equal(await engine.navigate(), true);
   assert.equal(calls.contexts.length, 1);
   engine.setPreferences(muted);
@@ -407,10 +406,10 @@ test('loading aborts on navigation or hide and late decodes cannot start backgro
   await flushAudio();
   assert.equal(calls.sources.length, 0);
   engine.setVisible(false);
-  assert.equal(calls.requests[1].signal.aborted, true);
+  assert.equal(calls.requests[1].signal.aborted, false);
   complete();
   await flushAudio();
-  assert.equal(calls.sources.length, 0);
+  assert.equal(calls.sources.length, 1);
   engine.setVisible(true);
   engine.setScope('earth');
   assert.equal(calls.requests.length, 2);

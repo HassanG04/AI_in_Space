@@ -70,14 +70,13 @@ test('saved music stays silent until activation and keeps playing across public 
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
+  expect(await page.evaluate(() => window.nvipLoops[0].ended)).toBe(false);
   await page.evaluate(() => {
     delete document.hidden;
     document.dispatchEvent(new Event('visibilitychange'));
   });
   expect(await page.evaluate(() => window.nvipLoops.length)).toBe(1);
-  await sound.click();
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(2);
+  expect(await page.evaluate(() => window.nvipLoops[0].ended)).toBe(false);
   await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipVoices.every((v) => v.ended))).toBe(true);
   await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
@@ -103,7 +102,7 @@ test('workspace music loads on demand, crossfades across tracks and continues ac
   expect(await loopCount()).toBe(4);
   await workspaceLink(page, 'Behind the Science');
   await expect(page).toHaveURL(/\/methodology$/);
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
+  expect(await page.evaluate(() => window.nvipLoops.at(-1).ended)).toBe(false);
 });
 
 test('a failed music asset is silent and an explicit retry can recover', async ({ page }) => {

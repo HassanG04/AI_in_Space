@@ -62,7 +62,7 @@ export function createAudioEngine({
   }
 
   function syncAmbient(retry = false) {
-    const allowed = preferences.enabled && preferences.ambient && visible && atmosphereRequested;
+    const allowed = preferences.enabled && preferences.ambient && atmosphereRequested;
     const asset = allowed && Object.hasOwn(registry, scope) ? registry[scope] : null;
     const volume = allowed ? preferences.ambientVolume / 100 : 0;
     try { atmosphere.sync(context, asset, volume, Boolean(science), retry); }
@@ -225,8 +225,12 @@ export function createAudioEngine({
       notify();
     },
     setVisible(next) {
-      if (visible && !next) deactivate();
       visible = next;
+      if (!visible) {
+        stopVoice();
+        lastTone = -Infinity;
+        endScience('interrupted', true);
+      }
     },
     setScope(next) {
       scope = next;
