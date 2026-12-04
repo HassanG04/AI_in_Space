@@ -234,3 +234,9 @@
   .auth-image { --auth-image-inset: clamp(12px, 4vw, var(--space-4)); }
   html[data-high-contrast="true"] .auth-editorial { padding-inline: clamp(8px, 2.7vw, var(--space-3)); }
 }
+
+.auth-orbits { animation: orbit-turn 110s linear infinite; }
+.auth-orbits::before { box-shadow: 0 -4px 6px -4px var(--research); }
+.auth-saturn { animation:saturn-drift 38s ease-in-out infinite alternate; }
+@keyframes orbit-turn { to { transform:rotate(1turn); } }
+@keyframes saturn-drift { to { transform:scale(1.04) rotate(4deg); } }

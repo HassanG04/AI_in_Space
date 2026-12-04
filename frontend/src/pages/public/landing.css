@@ -403,3 +403,5 @@
   html[data-text-scale="200"] .transit-plot svg { grid-row: 2; }
   html[data-text-scale="200"] .transit-axis-time span:nth-child(2) { display: none; }
 }
+
+.landing-hero-media img { animation:jupiter-drift 50s ease-in-out infinite alternate; } @keyframes jupiter-drift { to { transform:scale(1.06) rotate(-3deg); } }
