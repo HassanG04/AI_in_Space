@@ -19,7 +19,6 @@ export default function LandingTransit() {
   const [playFrom, setPlayFrom] = useState(null);
   const demo = useRef(null);
 
-  // Discard the playback request so disabling reduced motion can't resume it.
 
   useEffect(() => {
     if (playFrom === null) return;

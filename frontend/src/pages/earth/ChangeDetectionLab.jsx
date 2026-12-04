@@ -62,8 +62,8 @@ function Lab({ example, unknownPair }) {
   const health = useCatalogRequest(getHealth, 'satellite');
   const models = health.data?.satellite_models ?? [];
   const modelId = models.some((model) => model.id === chosenModel) ? chosenModel : health.data?.satellite_default_model || '';
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   const shown = example ? exampleInputs : uploads;
   const disabled = health.data?.satellite_change === false;
   const validating = Object.values(checking).some((status) => status?.loading);

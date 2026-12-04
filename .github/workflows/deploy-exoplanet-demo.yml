@@ -42,8 +42,6 @@ jobs:
           package-manager-cache: false
       - name: Build and test the frontend
         working-directory: frontend
-        env:
-          VITE_ENABLE_PUBLIC_DEMO: '1'
         run: |
           npm ci --ignore-scripts
           npm run lint
@@ -148,7 +146,7 @@ jobs:
             '(.results | type == "array" and length > 0 and all(.[]; .mission == "TESS")) and ($server == "" or .source == "azure-sql")' \
             "$RUNNER_TEMP/catalog.json" > /dev/null
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
-          curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/satellite-change" -o /dev/null
+          curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/earth/change-detection" -o /dev/null
           for model in $(jq -r '.models[].id' models/rgb-change-v2/catalog.json); do
             curl --fail --max-time 60 --retry 2 --retry-all-errors \
               -F "before=@$RUNNER_TEMP/earlier.heic;type=image/heic" \

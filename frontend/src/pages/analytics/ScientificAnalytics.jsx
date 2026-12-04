@@ -124,8 +124,8 @@ function Provenance() {
 }
 
 export default function ScientificAnalytics() {
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
 
   return (
     <div className="analytics-workspace" data-destination="analytics">

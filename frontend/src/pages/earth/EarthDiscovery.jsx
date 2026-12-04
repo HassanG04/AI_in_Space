@@ -10,8 +10,8 @@ import './earth.css';
 const educationalImage = imagery.earth;
 
 export default function EarthDiscovery() {
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   return (
     <div className="earth-page" data-destination="earth">
       <section className="earth-hero" aria-labelledby="earth-title">

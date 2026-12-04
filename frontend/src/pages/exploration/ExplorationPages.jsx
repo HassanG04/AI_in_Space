@@ -19,10 +19,10 @@ const sections = [
 ];
 
 export default function Methodology() {
-  const { session, preview } = useAuth();
+  const { session } = useAuth();
   const { hash, search, state } = useLocation();
   const { onNavigationClick } = useAudio();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const researcher = (session?.role) === 'researcher';
   const image = imagery.analytics;
   useEffect(() => {
     const id = hash.slice(1);
@@ -32,7 +32,7 @@ export default function Methodology() {
     target?.focus({ preventScroll: true });
   }, [hash]);
   return (
-    <div className={session || preview ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
+    <div className={session ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
       <header className="methods-hero">
         <div>
           <h1>Behind the Science</h1>

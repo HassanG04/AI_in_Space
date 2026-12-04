@@ -9,7 +9,6 @@ import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
 import { imagery } from './imagery.js';
-import LandingTransit from './LandingTransit.jsx';
 import './landing.css';
 
 const destinationCopy = {
@@ -155,7 +154,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <LandingTransit />
 
       <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>
         <SectionHeading id="accounts-title" title="Find your place in the universe."

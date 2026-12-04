@@ -31,8 +31,8 @@ function LibraryDiagram() {
 }
 
 export default function ScientificLiterature() {
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   const [mode, setMode] = useState('reference');
   const [draft, setDraft] = useState('');
   const field = useRef(null);

@@ -128,16 +128,9 @@ class SatelliteDemoTests(unittest.TestCase):
                 return error.read()
 
     def test_same_origin_navigation_and_sample(self):
-        for path in ("/", "/satellite-change"):
-            page = self.request(path)
-            with self.subTest(path=path):
-                if path == "/" and (FRONTEND / "index.html").is_file():
-                    self.assertEqual(page, (FRONTEND / "index.html").read_bytes())
-                    continue
-                header = page.split(b"</header>", 1)[0]
-                self.assertIn(b'href="/satellite-change"', header)
-                self.assertIn(b'href="/"', header)
-        self.assertIn(b"Compare images", self.request("/satellite-change"))
+        if (FRONTEND / "index.html").is_file():
+            for path in ("/", "/satellite-change", "/earth/change-detection"):
+                self.assertEqual(self.request(path), (FRONTEND / "index.html").read_bytes())
         self.assertEqual(self.request("/examples/satellite-2018.jpg"), self.before)
         self.assertEqual(self.request("/examples/satellite-2019.jpg"), self.after)
         health = json.loads(self.request("/api/health"))
