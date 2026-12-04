@@ -6,6 +6,7 @@ import { useResearcherPresentation } from '../useResearcherPresentation.js';
 import TransitSimulator from './TransitSimulator.jsx';
 import UploadPhotometry from './UploadPhotometry.jsx';
 import Sonification from './Sonification.jsx';
+import SignalMetadata from './SignalMetadata.jsx';
 import { useAudio } from '../../../features/audio/context.js';
 import './lightCurves.css';
 
@@ -50,9 +51,8 @@ export default function LightCurveLab() {
       {mode === 'observations' && (
         <section className="lc-panel" aria-labelledby="lc-observations-title">
           <h2 id="lc-observations-title">Scientific Observations</h2>
-          <ScientificNotice>The current service provides candidate catalog records. It has no observation retrieval endpoint or verified candidate-to-observation mapping.</ScientificNotice>
-          <p>No project observation is available to plot in this workspace. Historical Kepler and TESS extracts exist, but observation product identifiers and complete provenance are not established for frontend distribution.</p>
-          <p>Upload a CSV with known provenance to inspect your own measurements, or open the simulator for a separate synthetic example.</p>
+          <SignalMetadata key={validContext ? mission + id : 'all'} mission={validContext ? mission : null} candidate={validContext ? id : null} />
+          <p>The table shows processed signal metadata. To plot individual brightness measurements, upload a time-series CSV below.</p>
           <div className="actions">
             <Button onClick={() => setMode('upload')}>Upload photometry</Button>
             <Button variant="secondary" onClick={() => setMode('simulator')}>Open Transit Simulator</Button>
