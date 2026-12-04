@@ -239,3 +239,13 @@
 .auth-orbits::before { box-shadow: 0 -4px 6px -4px var(--research); }
 @keyframes orbit-turn { to { transform:rotate(1turn); } }
 .auth-disk { aspect-ratio: 16 / 9; object-fit: contain; }
+
+.auth-role-options > .role-choice {
+  display: grid; grid-template-rows: 1fr auto; gap: var(--space-3);
+  padding: var(--space-3); border: 1px solid var(--orbital-border);
+  border-radius: var(--radius-card); background: var(--midnight);
+}
+.role-choice .auth-role { border: 0; box-shadow: none; padding: 0; background: transparent; }
+.role-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--midnight)); }
+.role-choice .auth-role input { right: 0; top: .12rem; }
+.role-choice .role-details-trigger { width: 100%; align-self: end; }
