@@ -18,7 +18,7 @@ export default function SignalMetadata({ mission, candidate }) {
     {loading && <p role="status">Loading signal metadata…</p>}
     {error && <p role="status">Signal metadata is unavailable. <Button onClick={retry}>Retry</Button></p>}
     {data && <>
-      {data.results.length ? <div className="exo-table-scroll"><table className="exo-table">
+      {data.results.length ? <div className="exo-table-scroll" role="region" aria-label="Signal metadata" tabIndex={0}><table className="exo-table">
         <thead><tr>{['Signal', 'Host', 'Candidate', 'Period (days)', 'Clean points'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{data.results.map(row => <tr key={row.signal_id}>
           <th scope="row">{row.signal_id}</th><td>{row.mission === 'Kepler' ? 'KIC' : 'TIC'} {row.star_id}</td>

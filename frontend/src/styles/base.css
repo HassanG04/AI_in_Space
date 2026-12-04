@@ -41,3 +41,10 @@ main:focus { outline: none; }
   html:not([data-reduced-motion="false"]) *::before,
   html:not([data-reduced-motion="false"]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+main :is(.exo-table-scroll,.analytics-table-scroll,.dataset-table-scroll,.methods-table-wrap) { max-inline-size:100%; min-width:0; overflow:auto; max-height:70vh; }
+main table { border-spacing:0; width:100%; font-variant-numeric:tabular-nums; }
+main table :is(th,td) { padding:.65rem .85rem; vertical-align:top; text-align:start; }
+main table thead th { position:sticky; top:0; z-index:1; background:var(--observatory); color:var(--starlight); }
+main table tbody tr:nth-child(even) { background:color-mix(in srgb,var(--midnight) 90%,var(--accent)); }
+main table tbody tr:is(:hover,:focus-within) { background:color-mix(in srgb,var(--midnight) 80%,var(--accent)); }

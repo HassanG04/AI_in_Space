@@ -32,7 +32,9 @@ test('07 CSV download retains order, duplicates, quoting and records beyond the 
   }
   await cohort(page, 3);
   expect(await getCsv('duplicates.csv')).toBe(csv(['id,mission,period,radius', '001,Kepler,10,2', '004,TESS,40,5', '004,TESS,40,5']));
-  await upload(page, 'quoted.csv');
+  // Exact bytes keep embedded LF independent of a checkout's autocrlf setting.
+  const quotedRows = ['id,note,note,value', '0001,"escaped ""quote"", comma","first\nsecond",10', '0002,plain,plain,20'];
+  await upload(page, {name:'quoted.csv', mimeType:'text/csv', buffer:Buffer.from(csv(quotedRows))});
   await generate(page);
   expect(await getCsv('quoted.csv')).toBe(csv(['id,note,note,value', '0001,"escaped ""quote"", comma","first\nsecond",10', '0002,plain,plain,20']));
   const records = Array.from({ length: 121 }, (_, i) => [String(i).padStart(4, '0'), 'Marker', i + 100].join(','));
