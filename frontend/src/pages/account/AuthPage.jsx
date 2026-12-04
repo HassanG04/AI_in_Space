@@ -2,7 +2,7 @@ import { magneticCard } from '../../components/common/magneticCard.js';
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, Telescope } from 'lucide-react';
+import { Compass, LoaderCircle, Telescope } from 'lucide-react';
 import { Button, FormField } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -56,6 +56,8 @@ export default function AuthPage({ register = false }) {
   const roleKey = params.get('role');
   const selectedRole = Object.hasOwn(roles, roleKey) ? roleKey : 'explorer';
   const title = register ? 'Create your account.' : 'Sign in.';
+  const submitLabel = register ? `Create ${roles[selectedRole].label} account` : 'Sign in';
+  const pendingLabel = register ? 'Creating account…' : 'Signing in…';
 
   async function submit(event) {
     event.preventDefault();
@@ -68,11 +70,18 @@ export default function AuthPage({ register = false }) {
       const account = await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
         : { email: fields.email, password: fields.password });
-      navigate(state?.from || (account.role === 'researcher' ? '/research/workspaces' : '/hub'), { replace: true });
+      const destination = register
+        ? state?.from || (account.role === 'researcher' ? '/research/workspaces' : '/hub')
+        : '/hub';
+      navigate(destination, { replace: true });
     } catch (reason) {
-      setError(({ 400: 'Check your name, email and password.', 401: 'Unable to sign in. Check your credentials or try again later.',
-        409: 'Unable to create an account with this email. Try signing in.', 429: 'Sign-in is busy. Try again shortly.' })[reason.status] ||
-        'The account service is unavailable. Try again shortly.');
+      const messages = {
+        400: register ? 'Check your name, email and password.' : 'Incorrect email or password.',
+        401: register ? 'Unable to sign in. Check your credentials or try again later.' : 'Incorrect email or password.',
+        409: 'Unable to create an account with this email. Try signing in.',
+        429: 'Sign-in is busy. Try again shortly.',
+      };
+      setError(messages[reason.status] || 'The account service is unavailable. Try again shortly.');
     } finally { setBusy(false); }
   }
 
@@ -92,8 +101,8 @@ export default function AuthPage({ register = false }) {
       </header>
       <form aria-labelledby="auth-title" onSubmit={submit}>
         {register && <RoleChoice selectedRole={selectedRole} onChange={selectRole} />}
-        {error && <p className="auth-availability" role="alert">{error}</p>}
-        <fieldset className="auth-credentials" aria-label="Account credentials" disabled={busy}>
+        <fieldset className="auth-credentials" aria-label="Account credentials" disabled={busy}
+          onInput={() => setError('')}>
           {register && <FormField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} />}
           <FormField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'} required maxLength={255} />
           <FormField id="password" name="password" label="Password" type="password" required minLength={register ? 12 : undefined} maxLength={128}
@@ -101,9 +110,11 @@ export default function AuthPage({ register = false }) {
             autoComplete={register ? 'new-password' : 'current-password'} />
           {register && <FormField id="confirm-password" name="confirm" label="Confirm password" type="password" autoComplete="new-password" required />}
         </fieldset>
-        <Button className="auth-submit" type="submit" disabled={busy}>
-          {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
+        <Button className="auth-submit" type="submit" disabled={busy} aria-live="polite">
+          {busy && <LoaderCircle className="spinner" size={18} aria-hidden="true" />}
+          {busy ? pendingLabel : submitLabel}
         </Button>
+        {error && <p className="auth-availability" role="alert">{error}</p>}
       </form>
       <p className="auth-switch">
         {register ? 'Already have an account?' : 'New to NVIP?'}{' '}

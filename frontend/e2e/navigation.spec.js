@@ -39,6 +39,40 @@ test('public navigation and the protected development preview guard', async ({ p
   await expect(page.getByRole('button',{name:/Preview as/})).toHaveCount(0);
 });
 
+test('a researcher can correct a failed login after logout and return to the hub', async ({ page }) => {
+  await preview(page, 'Researcher');
+  await page.getByRole('link', { name: 'Account and Settings', exact: true }).click();
+  await page.route('**/api/web/auth/logout', route => route.fulfill({ json: { user: null } }));
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  const email = page.getByLabel('Email address');
+  const password = page.getByLabel('Password', { exact: true });
+  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+  const alert = page.getByRole('alert');
+  await page.route('**/api/web/auth/login', route => route.fulfill({ status: 401, json: {} }));
+  await email.fill('researcher@example.test');
+  await password.fill('wrong-password');
+  await submit.click();
+  await expect(alert).toHaveText('Incorrect email or password.');
+  await password.fill('corrected-password');
+  await expect(alert).toHaveCount(0);
+  await submit.click();
+  await expect(alert).toHaveText('Incorrect email or password.');
+
+  const response = Promise.withResolvers();
+  await page.route('**/api/web/auth/login', async route => {
+    await response.promise;
+    await route.fulfill({ json: { user: { name: 'Test account', role: 'researcher' } } });
+  });
+  await submit.click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+  response.resolve();
+  await expect(page).toHaveURL(/\/hub$/);
+  await expect(page.getByRole('link', { name: 'Analytics & Insights', exact: true }).first()).toBeVisible();
+});
+
 test('scientific destination smoke with a synthetic catalog response', async ({ page }) => {
   await mockCatalog(page);
   await preview(page, 'Researcher');

@@ -21,7 +21,11 @@ export default function AuthLayout() {
   const { onNavigationClick } = useAudio();
   const disk = useRef(null);
   const layout = useRef(null);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
+    // Navigate immediately when sign-in replaces the account page with the hub.
+    if (historyAction === 'REPLACE' && nextLocation.pathname === '/hub') return false;
+    return currentLocation.pathname !== nextLocation.pathname;
+  });
   useEffect(() => {
     if (blocker.state === 'blocked') return accretionExit(layout.current, disk.current, blocker.proceed);
   }, [blocker]);

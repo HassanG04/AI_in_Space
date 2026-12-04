@@ -19,7 +19,7 @@ test('both planets slide across the same star field and reverse on a second togg
 });
 
 for (const width of [390, 1440]) {
-  test(`account exits animate, preserve history and wait for successful sign-in at ${width}px`, async ({ page }) => {
+  test(`account links animate and successful sign-in opens the hub directly at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/earth/gallery?source=bookmark');
     await expect(page).toHaveURL(/\/login$/);
@@ -32,12 +32,13 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Email address').fill('scene@example.test');
     await page.getByLabel('Password', {exact:true}).fill('example-password');
     await page.getByRole('button', { name:'Sign in', exact:true }).click();
-    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText('The account service is unavailable. Try again shortly.');
     await expect(page.locator('.auth-layout')).toHaveAttribute('data-departing', 'false');
     await page.route('**/api/web/auth/login', route => route.fulfill({json:{user:{role:'explorer',name:'Scene test'}}}));
+    const layout = await page.locator('.auth-layout').evaluateHandle(element => element);
     await page.getByRole('button', { name:'Sign in', exact:true }).click();
-    await expect(page.locator('.auth-layout')).toHaveAttribute('data-departing', 'true');
-    await expect(page).toHaveURL(/\/earth\/gallery\?source=bookmark$/);
+    await expect(page).toHaveURL(/\/hub$/);
+    expect(await layout.evaluate(element => element.dataset.departing)).toBe('false');
     await expect(page.locator('.auth-exit-portal')).toHaveCount(0);
   });
 }
