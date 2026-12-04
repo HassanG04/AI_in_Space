@@ -6,7 +6,6 @@ import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
-import { useAccessibility } from '../../features/accessibility/context.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
 import { imagery } from './imagery.js';
@@ -88,7 +87,6 @@ function AccountPath({ path }) {
 
 export default function Landing() {
   const { hash, key } = useLocation();
-  const { reducedMotion } = useAccessibility();
   const page = useRef(null);
   useSectionReveal(page);
   useEffect(() => {
@@ -97,9 +95,9 @@ export default function Landing() {
     if (!heading) return;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({
-      behavior: reducedMotion ? 'instant' : 'smooth',
+      behavior: 'smooth',
     });
-  }, [hash, key, reducedMotion]);
+  }, [hash, key]);
 
   return (
     <div className="landing" ref={page}>

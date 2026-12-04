@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
-import { useAccessibility } from '../../features/accessibility/context.js';
 import { simulateTransit, transitBrightness } from '../exoplanets/lightCurves/photometry.js';
 
 const radiusRatio = .14;
@@ -16,16 +15,14 @@ const curveY = (brightness) => 17 + ((1 - brightness) / maxDepth) * 95;
 const curve = simulateTransit(radiusRatio, 2).map(({ x, y }) => `${curveX(x)},${curveY(y)}`).join(' ');
 
 export default function LandingTransit() {
-  const { reducedMotion } = useAccessibility();
   const [position, setPosition] = useState(start);
   const [playFrom, setPlayFrom] = useState(null);
   const demo = useRef(null);
 
   // Discard the playback request so disabling reduced motion can't resume it.
-  if (reducedMotion && playFrom !== null) setPlayFrom(null);
 
   useEffect(() => {
-    if (playFrom === null || reducedMotion) return;
+    if (playFrom === null) return;
 
     let started;
     let frame;
@@ -52,9 +49,9 @@ export default function LandingTransit() {
       observer?.disconnect();
       document.removeEventListener('visibilitychange', pauseWhenHidden);
     };
-  }, [playFrom, reducedMotion]);
+  }, [playFrom]);
 
-  const playing = playFrom !== null && !reducedMotion;
+  const playing = playFrom !== null;
   const modelPosition = position / 100;
   const separation = modelPosition * (1 + radiusRatio);
   const brightness = transitBrightness(radiusRatio, separation);
@@ -65,7 +62,6 @@ export default function LandingTransit() {
   const markerY = curveY(brightness);
 
   function togglePlayback() {
-    if (reducedMotion) return;
     if (playing) {
       setPlayFrom(null);
     } else {
@@ -136,14 +132,12 @@ export default function LandingTransit() {
                 onFocus={() => setPlayFrom(null)} onChange={(event) => seek(Number(event.target.value))} />
             </div>
             <div className="actions">
-              <Button onClick={togglePlayback} aria-disabled={reducedMotion || undefined}
-                aria-describedby={reducedMotion ? 'transit-motion-note' : undefined}>
+              <Button onClick={togglePlayback}>
                 {playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
                 {playing ? 'Pause transit' : 'Play transit'}
               </Button>
               <Button variant="secondary" onClick={() => seek(start)}><RotateCcw size={17} aria-hidden="true" /> Reset</Button>
             </div>
-            {reducedMotion && <p id="transit-motion-note">Reduced motion is on. Move the position slider to explore each stage.</p>}
           </div>
           <p className="transit-note">The model assumes uniform stellar brightness and constant projected speed. The star’s shading is decorative. The curve contains no observational data.</p>
         </div>

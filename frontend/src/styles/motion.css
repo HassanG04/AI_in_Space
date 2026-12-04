@@ -19,15 +19,15 @@
   animation: nvip-enter var(--page-motion) var(--ease-enter) both;
 }
 
-html[data-reduced-motion="false"] .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
-html[data-reduced-motion="false"] :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
+html .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
+html :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
 
 @media (hover: hover) {
-  html:not([data-reduced-motion="true"]) :is(.landing-portal, .landing-account, .hub-destination):hover { transform: translateY(-2px); }
-  html:not([data-reduced-motion="true"]) :is(.landing-portal-link, .hub-destination-link):hover img,
-  html:not([data-reduced-motion="true"]) .landing-account:hover .landing-account-image img { transform: scale(1.025); }
-  html:not([data-reduced-motion="true"]) :is(.landing-portal-link, .hub-destination-link):hover :is(.landing-portal-arrow, .hub-destination-action) svg {
+  html :is(.landing-portal, .landing-account, .hub-destination):hover { transform: translateY(-2px); }
+  html :is(.landing-portal-link, .hub-destination-link):hover img,
+  html .landing-account:hover .landing-account-image img { transform: scale(1.025); }
+  html :is(.landing-portal-link, .hub-destination-link):hover :is(.landing-portal-arrow, .hub-destination-action) svg {
     transform: translate(2px, -2px);
   }
-  html:not([data-reduced-motion="true"]) .hub-activity-list a:hover svg:last-child { transform: translateX(3px); }
+  html .hub-activity-list a:hover svg:last-child { transform: translateX(3px); }
 }

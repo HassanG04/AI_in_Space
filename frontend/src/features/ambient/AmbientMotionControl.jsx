@@ -3,8 +3,7 @@ import { useAccessibility } from '../accessibility/context.js';
 import './ambient.css';
 
 export default function AmbientMotionControl() {
-  const { ambientMotion, setAmbientMotion, reducedMotion, preferences: { high_contrast } } = useAccessibility();
-  if (reducedMotion || high_contrast) return null;
+  const { ambientMotion, setAmbientMotion } = useAccessibility();
   const Icon = ambientMotion ? Pause : Play;
   return (
     <button type="button" className="ambient-motion-control" onClick={() => setAmbientMotion(!ambientMotion)}>

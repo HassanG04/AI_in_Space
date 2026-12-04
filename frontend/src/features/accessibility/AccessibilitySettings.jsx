@@ -4,7 +4,7 @@ import { useAccessibility } from './context.js';
 import { chartPalettes, textScales } from './preferences.js';
 
 export default function AccessibilitySettings() {
-  const { preferences, update, restoreDefaults, reducedMotion, systemMotion, ambientMotion, setAmbientMotion } = useAccessibility();
+  const { preferences, update, restoreDefaults, ambientMotion, setAmbientMotion } = useAccessibility();
   const id = useId();
   const [message, setMessage] = useState('');
   function change(patch) {
@@ -19,20 +19,9 @@ export default function AccessibilitySettings() {
       <div className="accessibility-controls">
         <label className="accessibility-check"><input type="checkbox" checked={preferences.high_contrast}
           onChange={(event) => change({ high_contrast: event.target.checked })} />High contrast</label>
-        <label className="field">Animations
-          <select value={preferences.motion} aria-describedby={id + '-motion'}
-            onChange={(event) => change({ motion: event.target.value })}>
-            <option value="system">Use device setting</option>
-            <option value="full">Play animations</option>
-            <option value="reduced">Reduce motion</option>
-          </select>
-        </label>
-        <p id={id + '-motion'}>{preferences.motion === 'system' && systemMotion ?
-          'Your system requests reduced motion, so it is active.' :
-          reducedMotion ? 'Reduced motion is active.' : 'Animations are enabled.'}</p>
         <label className="accessibility-check"><input type="checkbox" checked={ambientMotion} aria-describedby={id + '-ambient'}
           onChange={(event) => { setMessage(''); setAmbientMotion(event.target.checked); }} />Ambient visual motion</label>
-        <p id={id + '-ambient'}>{reducedMotion || preferences.high_contrast ?
+        <p id={id + '-ambient'}>{preferences.high_contrast ?
           'Reduced motion or high contrast keeps the sky static. Your ambient setting is saved for when these are off.' :
           'Controls decorative stars and light on the landing, account, and Hub pages.'}</p>
         <label className="field">Text size

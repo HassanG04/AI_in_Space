@@ -25,7 +25,6 @@ function SkyCanvas({ scene, enabled }) {
 }
 
 export default function AmbientSky({ scene }) {
-  const { ambientMotion, reducedMotion, preferences: { high_contrast } } = useAccessibility();
-  if (reducedMotion || high_contrast) return null;
+  const { ambientMotion } = useAccessibility();
   return <SkyCanvas scene={scene} enabled={ambientMotion} />;
 }
