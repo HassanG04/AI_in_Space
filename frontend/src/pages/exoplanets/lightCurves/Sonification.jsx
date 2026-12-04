@@ -107,7 +107,7 @@ export default function Sonification({ plan, source, phase, excluded, unavailabl
         </div>
         {!preferences.enabled && <p>Enable NVIP sound in the sidebar or Account and Settings to play this curve.</p>}
         <div className="actions">
-          <Button onClick={() => { void play(); }} disabled={busy || !preferences.enabled || !volume}>
+          <Button data-own-audio="" onClick={() => { void play(); }} disabled={busy || !preferences.enabled || !volume}>
             {playback.label === 'Paused' ? 'Resume' : playback.label === 'Complete' ? 'Replay' : 'Play'}</Button>
           <Button variant="secondary" disabled={playback.label !== 'Playing'} onClick={() => stop('Paused', clock.current?.() ?? playback.position)}>Pause</Button>
           <Button variant="secondary" disabled={!busy && playback.label !== 'Paused'} onClick={() => stop('Stopped')}>Stop</Button>

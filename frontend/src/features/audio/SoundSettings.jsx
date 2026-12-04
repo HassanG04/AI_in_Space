@@ -36,7 +36,7 @@ export default function SoundSettings() {
           <p>Sound preferences belong to this browser. Master sound also controls Light Curve Lab playback. Background music is decorative.</p>
         </div>
       </div>
-      <label className="sound-setting"><input type="checkbox" checked={preferences.enabled}
+      <label className="sound-setting"><input data-own-audio="" type="checkbox" checked={preferences.enabled}
         onChange={(event) => update({ enabled: event.target.checked })} />Master sound</label>
       <div className="sound-settings-grid">
         {channelControls.map(({ key, title, label, volume }) => {
@@ -44,7 +44,7 @@ export default function SoundSettings() {
           const unavailable = key === 'ambient' && !anySoundscape;
           return <fieldset key={key}>
             <legend>{title}</legend>
-            <label className="sound-setting"><input type="checkbox" checked={preferences[key]}
+            <label className="sound-setting"><input data-own-audio="" type="checkbox" checked={preferences[key]}
               onChange={(event) => update({ [key]: event.target.checked })} />{label}</label>
             <label className="sound-volume">
               <span>{volume}<span aria-hidden="true">{preferences[volumeKey]}%</span></span>
@@ -61,13 +61,13 @@ export default function SoundSettings() {
         !preferences.effects ? 'Interface effects are off.' :
         !preferences.effectsVolume ? 'Effects volume is 0%.' : effectsStatus[status]}</p>
       <div className="sound-preview actions">
-        <Button variant="secondary" disabled={!preferences.enabled} onClick={() => { void activate(); }}>Start sound</Button>
+        <Button data-own-audio="" variant="secondary" disabled={!preferences.enabled} onClick={() => { void activate(); }}>Start sound</Button>
         <label className="sound-preview-choice">Preview sound
           <select value={tone} onChange={(event) => setTone(event.target.value)}>
             {availableTones.map(([event, label]) => <option key={event} value={event}>{label}</option>)}
           </select>
         </label>
-        <Button variant="secondary" disabled={!preferences.enabled || !preferences.effects || !preferences.effectsVolume ||
+        <Button data-own-audio="" variant="secondary" disabled={!preferences.enabled || !preferences.effects || !preferences.effectsVolume ||
           status === 'unsupported'} onClick={() => { void preview(tone); }}>Preview tone</Button>
         <Button variant="secondary" onClick={restoreDefaults}>Restore defaults</Button>
       </div>

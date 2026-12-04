@@ -118,11 +118,12 @@ export function createAudioEngine({
     }
   }
 
-  function play(event) {
+  function play(event, fromPress = false) {
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
       !preferences.effectsVolume || !visible || !activated || science || status !== 'ready' || context?.state !== 'running') return false;
     const time = now();
-    if (time - lastTone < cooldown || voice) return false;
+    if (!fromPress && (time - lastTone < cooldown || voice)) return false;
+    if (fromPress) stopVoice();
 
     const [from, to, duration] = tones[event];
     let oscillator, envelope;
@@ -231,6 +232,10 @@ export function createAudioEngine({
       scope = next;
       syncAmbient();
       notify();
+    },
+    async press(cue) {
+      const atPress = revision;
+      if (await unlock(true, !atmosphereRequested) && revision === atPress) play(cue, true);
     },
     activate: () => unlock(true, true),
     startSonification,

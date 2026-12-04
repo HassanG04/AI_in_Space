@@ -12,7 +12,7 @@ export default function SoundToggle() {
     else update({ enabled: !active });
   }
   return (
-    <button className="sound-toggle" type="button" aria-label="NVIP sound" aria-pressed={active} title={title}
+    <button data-own-audio="" className="sound-toggle" type="button" aria-label="NVIP sound" aria-pressed={active} title={title}
       onClick={toggle}>
       <Icon size={19} aria-hidden="true" />
     </button>
