@@ -14,7 +14,7 @@ test('catalog shows submitted filters and keyboard navigation keeps the exact ca
   await expect(chips).toHaveCount(0);
   await form.getByRole('button', { name: 'Search' }).press('Enter');
   await expect(chips).toContainText('Mission Kepler');
-  await expect(page.getByRole('status')).toContainText('1 record returned');
+  await expect(page.getByRole('status').filter({ hasText: '1 record returned' })).toBeAttached();
   await expect(page.getByRole('region', { name: 'Scrollable catalog results' })).toHaveAttribute('tabindex', '0');
   await page.getByRole('link', { name: syntheticCandidate + ', Kepler' }).press('Enter');
   await expect(page).toHaveURL(/mission=Kepler$/);

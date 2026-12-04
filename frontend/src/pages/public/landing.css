@@ -405,29 +405,47 @@
   html[data-text-scale="200"] .transit-axis-time span:nth-child(2) { display: none; }
 }
 
-html[data-theme="light"]:not([data-high-contrast="true"]) .hero--landing {
-  background: linear-gradient(110deg, #eef4fa 10%, #f3f4ef 58%, #f8dfb3);
+/* Both observations travel across one canvas. A separate layer rotates the visible body. */
+.orbit-slide {
+  position: absolute;
+  inset: 0;
+  transition: transform 950ms cubic-bezier(.55,.03,.23,1);
+}
+.orbit-slide--sun[aria-hidden="true"] { transform: translateX(105%); }
+.orbit-slide--jupiter[aria-hidden="true"] { transform: translateX(-108%); }
+.orbit-slide[aria-hidden="true"] img { animation-play-state: paused; }
+.landing .hero--landing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0;
+  background: radial-gradient(ellipse at 88% 18%, #aa6537 0%, #43546b 38%, #24384f 68%, #142436 100%);
+  transition: opacity 950ms ease-in-out;
+}
+[data-theme="light"] .landing .hero--landing::before { opacity: 1; }
+html[data-theme="light"]:not([data-high-contrast="true"]) .landing .hero--landing {
+  --deep-space: #192b40;
+  --starlight: #f5f8ff;
+  --cosmic-dust: #d5e1ed;
+  --accent: #bcdcff;
+  --celestial-blue: #bcdcff;
   color: var(--starlight);
 }
 .landing .hero-content h1 { color: var(--starlight); }
-.landing-hero-media:has(.hero-sun) { isolation: isolate; mix-blend-mode: multiply; }
 .landing-hero-media .hero-sun {
-  width: auto; height: min(93%, 48vw); aspect-ratio: 1; top: 9%; right: -2%;
-  object-fit: contain; border-radius: 50%;
+  width: clamp(37rem, 63vw, 86rem);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  top: clamp(-14rem, -9vw, -4rem);
+  right: -6%;
+  border-radius: 50%;
   mask-image: radial-gradient(closest-side, black 83%, transparent 99%);
+  animation: solar-rotation 240s linear infinite;
 }
-.landing-hero-media:has(.hero-sun)::after { display: none; }
-[data-theme="light"] .landing-hero-credit {
-  background: var(--deep-space); color: var(--starlight);
-  padding: .4rem .75rem; border-radius: var(--radius-card);
-}
-@media(max-width:60rem) {
-  .landing-hero-media .hero-sun { height: min(19rem, 65vw); top: 3.5rem; right: -6%; }
-  .landing-hero-media:has(.hero-sun)::after {
-    display: block;
-    background: linear-gradient(to bottom, transparent 10rem, var(--deep-space) 22rem);
-  }
-}
-
-.landing-hero-media img.hero-sun { animation: solar-rotation 56s linear infinite; }
+.orbit-slide--sun { mix-blend-mode: screen; }
 @keyframes solar-rotation { to { transform: rotate(1turn); } }
+@media (max-width: 58rem) {
+  .landing-hero-media .hero-sun { width: min(88vw, 43rem); top: -5%; right: -16%; }
+}
