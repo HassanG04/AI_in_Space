@@ -6,11 +6,11 @@ import { chartSeries } from '../src/features/accessibility/charts.js';
 test('accessibility fields preserve their account contract and reject invalid values independently', () => {
   assert.deepEqual(validatePreferences(null), defaultPreferences);
   for (const text_scale of [100, 125, 150, 200]) {
-    const values = { high_contrast: true, text_scale, reduced_motion: true, chart_palette: 'colorblind' };
+    const values = { high_contrast: true, text_scale, motion: 'full', chart_palette: 'colorblind' };
     assert.deepEqual(validatePreferences({ ...values, email: 'unrelated' }), values);
   }
   assert.deepEqual(validatePreferences({ high_contrast: 'true', text_scale: '200', reduced_motion: true,
-    chart_palette: 'other' }), { ...defaultPreferences, reduced_motion: true });
+    chart_palette: 'other' }), { ...defaultPreferences, motion: 'reduced' });
 });
 
 test('accessibility storage restores valid fields and recovers from malformed or unavailable storage', () => {

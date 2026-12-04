@@ -19,10 +19,17 @@ export default function AccessibilitySettings() {
       <div className="accessibility-controls">
         <label className="accessibility-check"><input type="checkbox" checked={preferences.high_contrast}
           onChange={(event) => change({ high_contrast: event.target.checked })} />High contrast</label>
-        <label className="accessibility-check"><input type="checkbox" checked={preferences.reduced_motion}
-          aria-describedby={id + '-motion'} onChange={(event) => change({ reduced_motion: event.target.checked })} />Reduce motion</label>
-        <p id={id + '-motion'}>{systemMotion ? 'Your system requests reduced motion, so it is active.' :
-          reducedMotion ? 'Reduced motion is active.' : 'Use this setting to reduce decorative motion.'}</p>
+        <label className="field">Animations
+          <select value={preferences.motion} aria-describedby={id + '-motion'}
+            onChange={(event) => change({ motion: event.target.value })}>
+            <option value="system">Use device setting</option>
+            <option value="full">Play animations</option>
+            <option value="reduced">Reduce motion</option>
+          </select>
+        </label>
+        <p id={id + '-motion'}>{preferences.motion === 'system' && systemMotion ?
+          'Your system requests reduced motion, so it is active.' :
+          reducedMotion ? 'Reduced motion is active.' : 'Animations are enabled.'}</p>
         <label className="accessibility-check"><input type="checkbox" checked={ambientMotion} aria-describedby={id + '-ambient'}
           onChange={(event) => { setMessage(''); setAmbientMotion(event.target.checked); }} />Ambient visual motion</label>
         <p id={id + '-ambient'}>{reducedMotion || preferences.high_contrast ?

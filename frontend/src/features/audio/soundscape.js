@@ -33,7 +33,7 @@ const crossfadeSeconds = 1.4;
 const adjustmentSeconds = .12;
 const gainCeiling = .24;
 
-export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis)) {
+export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis), reportFailure = () => {}) {
   const cache = new Map();
   const failed = new Set();
   let pending;
@@ -130,7 +130,7 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis))
       // Give cached or local files time to arrive for a crossfade without
       // leaving the prior workspace audible indefinitely on a slow request.
       handoff: setTimeout(() => fadeOut(context), 1000),
-      timeout: setTimeout(() => controller.abort(), 8000),
+      timeout: setTimeout(() => controller.abort(), 30000),
     };
     pending = request;
     try {
@@ -142,9 +142,11 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis))
       if (pending !== request || controller.signal.aborted || context.state !== 'running') return;
       remember(url, buffer);
       start(context, url, buffer);
+      reportFailure(undefined);
     } catch {
       if (pending === request) {
         failed.add(url);
+        reportFailure(url);
         fadeOut(context);
       }
     } finally {
