@@ -340,3 +340,11 @@ input:is([type=radio],[type=checkbox]):focus-visible { outline:2px solid var(--a
   .workspace-links.is-open { display: grid; padding-block: .5rem; }
   .workspace-links .workspace-context { align-items: start; flex-direction: column; }
 }
+
+.workspace-links .workspace-destinations, .workspace-links .workspace-subnav {
+  display: flex; flex-wrap: wrap; gap: .15rem .55rem; width: 100%;
+}
+.workspace-links .workspace-subnav { border-top: 1px solid var(--orbital-border); }
+@media(max-width:60rem) {
+  .workspace-links.is-open .workspace-destinations, .workspace-links.is-open .workspace-subnav { display: grid; }
+}

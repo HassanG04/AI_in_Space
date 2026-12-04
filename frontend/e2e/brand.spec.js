@@ -5,7 +5,7 @@ import { preferenceKey } from '../src/features/accessibility/preferences.js';
 test('the orbital mark is shared across lockups and the favicon serves at small sizes', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true })), preferenceKey);
   await page.goto('/');
-  const compact = page.getByRole('banner').getByRole('link', { name: 'NVIP', exact: true });
+  const compact = page.getByRole('banner').getByRole('link', { name: 'NVIP home', exact: true });
   const mark = compact.locator('.brand-mark');
   await expect(compact).toBeVisible();
   await expect(mark).toHaveAttribute('aria-hidden', 'true');

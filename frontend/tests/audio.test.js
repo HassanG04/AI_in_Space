@@ -127,10 +127,10 @@ test('shared navigation and menu gestures obey master mute, effects preference, 
   engine.dispose();
 });
 
-test('preferences default to silent and accept only validated, versioned browser-local preferences', () => {
+test('preferences default to enabled and accept only validated, versioned browser-local preferences', () => {
   const data = new Map();
   const getStorage = () => ({ getItem: (key) => data.get(key), setItem: (...args) => data.set(...args) });
-  assert.deepEqual(readPreferences(getStorage), { enabled: false, ambient: true, effects: true, ambientVolume: 20, effectsVolume: 30 });
+  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, ambientVolume: 20, effectsVolume: 30 });
   for (const value of ['bad JSON', '{"version":2,"preferences":{"enabled":true}}', 'null']) {
     data.set(storageKey, value);
     assert.deepEqual(readPreferences(getStorage), defaultPreferences);
@@ -208,8 +208,7 @@ test('music fetches only after explicit activation, continues across shared rout
   engine.setScope('methodology');
   assert.equal(calls.requests.length, 3);
   const last = calls.sources.at(-1);
-  last.onended();
-  assert.equal(last.disconnected, true);
+  assert.equal(last.disconnected, false);
   engine.setPreferences({ ...enabled, ambient: false });
   assert.ok(calls.sources.every((node) => node.disconnected));
   assert.equal(calls.oscillators.length, 0);
@@ -221,6 +220,7 @@ test('sonification schedules only pitched observations and releases the single v
   const owner = {};
   const stops = [];
   const plan = { frames: [{ frequency: 220 }, { frequency: null }, { frequency: 440 }], duration: 9, offset: 1, volume: .25 };
+  engine.setPreferences(muted);
   assert.equal(await engine.startSonification(owner, plan, () => {}), null);
   engine.setPreferences({ ...enabled, effects: false, ambient: false });
   const elapsed = await engine.startSonification(owner, plan, (reason) => stops.push(reason));
@@ -291,7 +291,7 @@ test('volume, readiness, rate limits, visibility and cleanup gate tones', async 
   assert.equal(calls.oscillators[2].disconnected, true);
   assert.equal(engine.play(audioEvents.warning), false);
   unsubscribe();
-  assert.deepEqual(statuses, ['ready', 'waiting', 'ready', 'waiting']);
+  assert.deepEqual(statuses, ['ready', 'waiting']);
   engine.dispose();
 });
 

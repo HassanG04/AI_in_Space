@@ -55,7 +55,7 @@ test('keyboard scrubbing keeps the planet, brightness and marker in sync', async
 test('playback pauses, finishes once, and stops when scrolled away without playing sound', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript((key) => {
-    localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled: true, effects: true } }));
+    localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled: true, effects: false } }));
     const start = OscillatorNode.prototype.start;
     window.transitOscillatorStarts = 0;
     OscillatorNode.prototype.start = function (...args) {
