@@ -9,13 +9,13 @@ const tools = [
   {
     key: 'assistant', title: 'Ask NVIP', Icon: MessageSquareText,
     status: 'Curated corpus question answering',
-    copy: 'Ask an independent question about the public reference collection. The research service returns a cited answer or explains that it found insufficient evidence.',
+    copy: 'Ask a question or follow up on a topic. The assistant cites the public reference collection and identifies questions with insufficient evidence.',
     action: 'Open Ask NVIP',
   },
   {
     key: 'literature', title: 'Scientific Literature', Icon: BookOpen,
-    status: 'Reference corpus prepared · Search pending',
-    copy: 'The prepared collection brings together curated scientific references, technical documents, and educational sources. Broader paper discovery depends on connecting a compatible publication provider.',
+    status: 'Reference passages and paper search',
+    copy: 'Search the project’s scientific reference passages or discover journal articles through Crossref and open their publication records.',
     action: 'Open Scientific Literature',
   },
 ];

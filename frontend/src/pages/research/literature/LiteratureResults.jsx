@@ -24,9 +24,9 @@ export default function LiteratureResults({
       {status === 'limited' && <p className="literature-status" role="status">{message || 'The service returned an access limit.'}</p>}
       {status === 'success' && <>
         {records.map((record) => <LiteratureSource key={record.id} record={record} researcher={researcher} />)}
-        {onPage && (page?.previous || page?.next) && <nav className="actions" aria-label="Search results pages">
-          {page.previous && <Button variant="secondary" onClick={() => onPage(page.previous)}>Previous page</Button>}
-          {page.next && <Button variant="secondary" onClick={() => onPage(page.next)}>Next page</Button>}
+        {onPage && (page?.previous != null || page?.next != null) && <nav className="actions" aria-label="Search results pages">
+          {page.previous != null && <Button variant="secondary" onClick={() => onPage(page.previous)}>Previous page</Button>}
+          {page.next != null && <Button variant="secondary" onClick={() => onPage(page.next)}>Next page</Button>}
         </nav>}
       </>}
     </section>
