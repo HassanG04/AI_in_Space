@@ -70,7 +70,7 @@
   inset: auto var(--space-4) var(--space-3) auto;
   max-inline-size: min(52ch, calc(100% - 2 * var(--space-4)));
   padding: var(--space-2) var(--space-3);
-  border-inline-end: 1px solid var(--control-border);
+
   justify-items: end;
   text-align: right;
   font-size: var(--type-caption);
@@ -179,7 +179,7 @@
   padding: clamp(1.25rem, 4vw, 3rem);
   background: var(--midnight);
   border: var(--border) solid var(--orbital-border);
-  border-left: 2px solid var(--accent);
+
   border-radius: var(--radius-card);
 }
 .hub-methods-stages {

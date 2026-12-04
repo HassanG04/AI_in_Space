@@ -63,7 +63,8 @@ test('public transit demo at 320px with high contrast, reduced motion and 200% t
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({
     high_contrast: true, reduced_motion: true, text_scale: 200,
   })), preferenceKey);
-  await page.goto('/#science');
+  await preview(page);
+  await page.goto('/exoplanets');
   const slider = page.getByRole('slider', { name: 'Position along the transit path' });
   await slider.press('End');
   await expect(slider).toHaveValue('150');
@@ -75,7 +76,7 @@ test('ambient sky and pause control on the public landing', async ({ page }, inf
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const pause = page.getByRole('button', { name: 'Pause visual motion' });
-  await expect(pause).toBeVisible();
+  await expect(pause).toHaveCount(0);
   await expect(page.locator('.ambient-sky')).toHaveAttribute('data-motion', 'running');
   const active = await audit(page, info);
   expect(active.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
@@ -95,7 +96,7 @@ test('Hub ambient motion and pause control at 390px', async ({ page }, info) => 
   await page.setViewportSize({ width: 390, height: 850 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await preview(page, 'Researcher');
-  await expect(page.getByRole('button', { name: 'Pause visual motion' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause visual motion' })).toHaveCount(0);
   await expect(page.locator('.ambient-sky--hub')).toHaveAttribute('data-motion', 'running');
   const findings = await audit(page, info);
   expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
@@ -216,8 +217,8 @@ test('AI Analysis Lab with services unavailable', async ({ page }, info) => {
 test('Change Detection Lab shell', async ({ page }, info) => {
   await preview(page);
   await enterDestination(page, 'Earth Observation');
-  await workspaceLink(page, 'Change Detection Lab');
-  await expect(page.getByRole('heading', { name: 'Change Detection Lab' })).toBeVisible();
+  await workspaceLink(page, 'Compare images');
+  await expect(page.getByRole('heading', { name: 'Compare images' })).toBeVisible();
   await audit(page, info, 'Local controls; the suite did not invoke live satellite analysis');
 });
 

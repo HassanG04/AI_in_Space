@@ -18,8 +18,11 @@ export function mountAmbientSky(canvas, {
   let lastFrame = null;
   let frame = null;
   let visible = false;
-  let enabled = false;
 
+  function nextComet(start) {
+    return { start, x:Math.random()*.65, y:Math.random()*.55, slope:(Math.random()-.35)*.7, duration:.8+Math.random() };
+  }
+  let comet = nextComet(2 + Math.random()*5);
   function draw() {
     context.clearRect(0, 0, width, height);
     if (light) {
@@ -38,23 +41,23 @@ export function mountAmbientSky(canvas, {
       context.arc(x, y, star.radius, 0, 2 * Math.PI);
       context.fill();
     }
-    if (shootingStar && elapsed >= 8) {
-      const progress = ((elapsed - 8) % 23) / 1.35;
+    if (shootingStar && elapsed >= comet.start) {
+      const progress = (elapsed-comet.start)/comet.duration;
       if (progress < 1) {
-        const x = width * (.16 + .54 * progress);
-        const y = height * (.06 + .16 * progress);
+        const x = width * (comet.x + .4 * progress);
+        const y = height * comet.y + width * .4 * progress * comet.slope;
         const tail = Math.min(60, width * .24);
-        const gradient = context.createLinearGradient(x - tail, y - tail * .32, x, y);
+        const gradient = context.createLinearGradient(x - tail, y - tail * comet.slope, x, y);
         gradient.addColorStop(0, 'transparent');
         gradient.addColorStop(1, '#bdd8f8');
         context.globalAlpha = .64 * Math.sin(progress * Math.PI);
         context.strokeStyle = gradient;
         context.lineWidth = 1.4;
         context.beginPath();
-        context.moveTo(x - tail, y - tail * .32);
+        context.moveTo(x - tail, y - tail * comet.slope);
         context.lineTo(x, y);
         context.stroke();
-      }
+      } else comet = nextComet(elapsed + 5 + Math.random()*16);
     }
     context.globalAlpha = 1;
   }
@@ -106,7 +109,7 @@ export function mountAmbientSky(canvas, {
   }
 
   function sync() {
-    const state = !enabled ? 'paused' : document.hidden ? 'hidden' : visible ? 'running' : 'offscreen';
+    const state = document.hidden ? 'hidden' : visible ? 'running' : 'offscreen';
     canvas.dataset.motion = state;
     if (state === 'running') {
       if (frame === null) frame = requestAnimationFrame(animate);
@@ -121,9 +124,9 @@ export function mountAmbientSky(canvas, {
   resize();
   size?.observe(canvas);
   intersection?.observe(canvas);
+  if (!intersection) { visible = true; sync(); }
   document.addEventListener('visibilitychange', sync);
   return {
-    setEnabled(next) { enabled = next; sync(); },
     dispose() {
       stop();
       size?.disconnect();

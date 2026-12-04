@@ -2,8 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, matchPath, NavLink, useLocation } from 'react-router-dom';
 import { Home, Menu, UserRound, X } from 'lucide-react';
 import Logo from '../branding/Logo.jsx';
-import { destinations, methodology } from '../../destinations.js';
-import SoundToggle from '../../features/audio/SoundToggle.jsx';
+import { destinations } from '../../destinations.js';
 import { useAudio } from '../../features/audio/context.js';
 
 const contextualDestinations = new Set(['exoplanets', 'earth', 'research', 'analytics']);
@@ -16,7 +15,6 @@ export default function WorkspaceSidebar() {
   const links = [
     { path: '/hub', name: 'Exploration Hub', Icon: Home },
     ...destinations,
-    methodology,
     { path: '/account', name: 'Account and Settings', Icon: UserRound },
   ];
   const close = () => setOpen(false);
@@ -38,7 +36,6 @@ export default function WorkspaceSidebar() {
       <div className="sidebar-header">
         <Link to="/hub" onClick={followLink}><Logo /></Link>
         <div className="sound-nav-actions">
-          <SoundToggle />
           <button ref={toggle} className="menu-toggle" type="button" onClick={() => { setOpen(!open); void select(); }}
             aria-expanded={open} aria-controls="workspace-navigation"
             aria-label={open ? 'Close workspace menu' : 'Open workspace menu'}>

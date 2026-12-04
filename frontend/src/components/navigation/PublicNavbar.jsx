@@ -1,3 +1,4 @@
+import ThemeToggle from '../../features/accessibility/ThemeToggle.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, UserRound, X } from 'lucide-react';
@@ -38,19 +39,21 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
       onKeyDown={closeOnEscape}>
       <div className="frame navbar">
         <Link to={exploration ? '/hub' : '/'} onClick={followLink}><Logo /></Link>
+        <NavLink className="science-shortcut" to="/methodology" onClick={followLink}>Behind the Science</NavLink>
         <div className="sound-nav-actions">
-          <SoundToggle />
+          <ThemeToggle /><SoundToggle />
           <button ref={toggle} className="menu-toggle" type="button" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="site-navigation" aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
         <nav id="site-navigation" aria-label="Main navigation" className={open ? 'is-open' : ''}>
+          <NavLink to="/earth/change-detection" onClick={followLink}>Compare images</NavLink>
           {!exploration && <NavLink to="/accessibility" onClick={followLink}>Accessibility</NavLink>}
           {exploration ? (
             <>
               <NavLink to="/hub" end onClick={followLink}>Exploration Hub</NavLink>
-              <NavLink to="/methodology" data-destination="methodology" onClick={followLink}>Behind the Science</NavLink>
+
               {roleLabel && <span className="hub-nav-role">{roleLabel}</span>}
               <NavLink to="/account" className={hub ? 'hub-account-link' : undefined} onClick={followLink}>
                 {hub && <UserRound size={18} aria-hidden="true" />}
@@ -61,7 +64,7 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
             <>
               {landing && <Link to="/#overview" onClick={followLink}>About NVIP</Link>}
               <Link to="/#destinations" onClick={followLink}>Destinations</Link>
-              <NavLink to="/methodology" data-destination="methodology" onClick={followLink}>Behind the Science</NavLink>
+
               {landing ? (
                 <div className="navbar-actions">
                   <Button to="/login" variant="secondary" onClick={followLink}>Sign in</Button>

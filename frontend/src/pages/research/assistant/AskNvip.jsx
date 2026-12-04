@@ -182,8 +182,8 @@ function AssistantWorkspace({ initial, researcher }) {
 
 export default function AskNvip() {
   const [params] = useSearchParams();
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   const context = { ...readAssistantContext(params), source: readSourceContext(params) };
   return <AssistantWorkspace key={JSON.stringify(context)} initial={context} researcher={researcher} />;
 }

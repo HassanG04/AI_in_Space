@@ -36,6 +36,7 @@
     --space-12: 3rem;
     --space-16: 4rem;
     --space-24: 6rem;
+    --radius-button: 999px;
     --radius-input: 6px;
     --radius-card: 10px;
     --radius-image: 12px;
@@ -64,4 +65,13 @@
   [data-destination="research"] { --accent: var(--research); }
   [data-destination="analytics"] { --accent: var(--analytics); }
   [data-destination="methodology"] { --accent: var(--methodology); }
+}
+
+@layer tokens {
+:root[data-theme="light"] {
+ color-scheme:light; --deep-space:#f6f8fc; --midnight:#fff; --observatory:#e6edf6;
+ --orbital-border:#b6c4d5; --control-border:#64758a; --starlight:#152338; --cosmic-dust:#415269;
+ --celestial-blue:#17589e; --earth:#166657; --research:#66419b; --analytics:#805710;
+ --methodology:#3e5c78; --success:#136446; --warning:#805200; --error:#a22d38;
+}
 }

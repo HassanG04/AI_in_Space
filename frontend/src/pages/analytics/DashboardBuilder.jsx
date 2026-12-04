@@ -22,8 +22,8 @@ import './builder/dashboard.css';
 const idle = { phase: 'idle' };
 
 export default function DashboardBuilder() {
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   const { play } = useAudio();
   const [state, setState] = useState(idle);
   const [dataset, setDataset] = useState(null);

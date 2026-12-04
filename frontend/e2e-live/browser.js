@@ -1,16 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 
-export async function openWorkspace(page, path) {
+export async function openWorkspace(page, path, role = 'Researcher') {
+  // Only account identity is supplied by the harness. Scientific requests use the live backend.
+  await page.route('**/api/web/auth/me', route => route.fulfill({json:{user:{role:role.toLowerCase(), name:'Integration test'}}}));
   await page.goto(path);
-  const preview = page.getByRole('button', { name: 'Preview as Researcher' });
-  const banner = page.getByRole('complementary', { name: 'Preview mode' });
-  await expect(preview.or(banner)).toBeVisible();
-  if (await preview.isVisible()) {
-    await expect(page).toHaveURL(/\/login$/);
-    await preview.click();
-  }
-  await expect(banner).toContainText('Researcher');
+  await expect(page.locator('main')).toBeVisible();
 }
 
 export async function downloadBytes(page, button) {

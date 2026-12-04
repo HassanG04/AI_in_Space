@@ -1,3 +1,4 @@
+import LandingTransit from '../public/LandingTransit.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { useResearcherPresentation } from './useResearcherPresentation.js';
 import { imagery } from '../public/imagery.js';
@@ -53,6 +54,7 @@ export default function ExoplanetDiscovery() {
         </div>
         <TransitSchematic />
       </section>
+      <LandingTransit />
     </div>
   );
 }

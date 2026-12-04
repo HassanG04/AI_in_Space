@@ -1,7 +1,7 @@
+import ThemeToggle from '../features/accessibility/ThemeToggle.jsx';
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Logo from '../components/branding/Logo.jsx';
-import AmbientMotionControl from '../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../features/ambient/AmbientSky.jsx';
 import SoundToggle from '../features/audio/SoundToggle.jsx';
 import { useAudio } from '../features/audio/context.js';
@@ -18,7 +18,7 @@ export default function AuthLayout() {
         <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo variant="primary" size={46} /></Link>
         <div className="sound-nav-actions">
           <Link to="/" className="auth-back" onClick={onNavigationClick}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
-          <SoundToggle />
+          <ThemeToggle /><SoundToggle />
           <Link to="/accessibility" className="auth-back" onClick={onNavigationClick}>Accessibility</Link>
         </div>
       </header>
@@ -34,7 +34,6 @@ export default function AuthLayout() {
           <p className="auth-editorial-title">The universe is waiting.</p>
           <p>A world of discovery begins with curiosity.</p>
         </div>
-        <AmbientMotionControl />
         <figcaption id="auth-image-credit">
           <span>{saturn.title} · {saturn.kind}</span>
           <a href={saturn.source}>{saturn.credit}</a>

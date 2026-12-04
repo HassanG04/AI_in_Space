@@ -33,13 +33,10 @@ test('public navigation and the protected development preview guard', async ({ p
   await navigation.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in.' })).toBeVisible();
   await page.getByRole('link', { name: 'Create an account' }).click();
-  await expect(page.getByLabel('Email address')).toBeDisabled();
+  await expect(page.getByLabel('Email address')).toBeEnabled();
   await page.goto('/analytics/builder');
   await expect(page).toHaveURL(/\/login$/);
-  await button(page, 'Preview as Explorer').click();
-  await expect(page.getByRole('heading', { name: 'Intelligent Dashboard Builder' })).toBeVisible();
-  await page.reload();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button',{name:/Preview as/})).toHaveCount(0);
 });
 
 test('scientific destination smoke with a synthetic catalog response', async ({ page }) => {
@@ -108,10 +105,7 @@ test('desktop keyboard access reaches navigation, upload, filters and chart sett
   await tabTo(page, skip);
   await verifyFocusIndicator(skip);
   await page.keyboard.press('Enter');
-  const role = button(page, 'Preview as Explorer');
-  await tabTo(page, role);
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/hub$/);
+  await preview(page);
   const analytics = page.locator('main').getByRole('link', { name: 'Analytics & Insights', exact: true });
   await tabTo(page, analytics);
   await page.keyboard.press('Enter');

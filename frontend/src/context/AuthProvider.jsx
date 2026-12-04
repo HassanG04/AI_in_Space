@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AuthContext, previewEnabled, roles } from './auth.js';
+import { AuthContext } from './auth.js';
 import { apiFetch } from '../services/api.js';
 import { submitWorkspace } from '../services/workspace.js';
 
 export default function AuthProvider({ children }) {
-  const [previewRole, setPreviewRole] = useState(null);
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const restore = useRef(null);
@@ -21,7 +20,6 @@ export default function AuthProvider({ children }) {
     const { user } = await submitWorkspace('/web/auth/' + action, fields);
     restore.current?.abort();
     setChecking(false);
-    setPreviewRole(null);
     setSession(user);
     return user;
   }
@@ -30,16 +28,9 @@ export default function AuthProvider({ children }) {
     restore.current?.abort();
     setChecking(false);
     setSession(null);
-    setPreviewRole(null);
   }
-  const preview = !session && previewEnabled && previewRole ? { role: previewRole } : null;
-  const startPreview = previewEnabled
-    ? (role) => { if (Object.hasOwn(roles, role)) setPreviewRole(role); }
-    : undefined;
-  const endPreview = previewEnabled ? () => setPreviewRole(null) : undefined;
-
   return (
-    <AuthContext.Provider value={{ session, preview, checking, authenticate, signOut, startPreview, endPreview }}>
+    <AuthContext.Provider value={{ session, checking, authenticate, signOut }}>
       {children}
     </AuthContext.Provider>
   );

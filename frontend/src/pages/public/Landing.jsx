@@ -1,16 +1,16 @@
+import { scrollSection } from '../../hooks/scrollSection.js';
+import { magneticCard } from '../../components/common/magneticCard.js';
+import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkles, Telescope } from 'lucide-react';
 import HeroSection from '../../components/common/HeroSection.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
-import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
-import { useAccessibility } from '../../features/accessibility/context.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
 import { imagery } from './imagery.js';
-import LandingTransit from './LandingTransit.jsx';
 import './landing.css';
 
 const destinationCopy = {
@@ -68,7 +68,7 @@ function DestinationPortal({ destination }) {
 function AccountPath({ path }) {
   const { role, accent, image, identity, features, action, Icon } = path;
   return (
-    <article className="landing-account" data-destination={accent}>
+    <article onPointerMove={magneticCard} className="landing-account" data-destination={accent}>
       <figure className="landing-account-media">
         <div className="landing-account-image">
           <img src={image.src} alt="" width={image.width} height={image.height} loading="lazy" decoding="async" />
@@ -80,7 +80,8 @@ function AccountPath({ path }) {
         <h3>{roles[role].label}</h3>
         <p className="landing-account-identity">{identity}</p>
         <ul>{features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <Button to={`/register?role=${role}`}>{action}</Button>
+        <RoleDetails role={role} description={identity}><ul>{features.map(feature => <li key={feature}>{feature}</li>)}</ul>
+          <Button to={`/register?role=${role}`}>{action}</Button></RoleDetails>
       </div>
     </article>
   );
@@ -88,18 +89,14 @@ function AccountPath({ path }) {
 
 export default function Landing() {
   const { hash, key } = useLocation();
-  const { reducedMotion } = useAccessibility();
   const page = useRef(null);
   useSectionReveal(page);
   useEffect(() => {
     if (!hash) return;
     const heading = document.getElementById(`${hash.slice(1)}-title`);
     if (!heading) return;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({
-      behavior: reducedMotion ? 'instant' : 'smooth',
-    });
-  }, [hash, key, reducedMotion]);
+    scrollSection(heading);
+  }, [hash, key]);
 
   return (
     <div className="landing" ref={page}>
@@ -121,7 +118,6 @@ export default function Landing() {
               <Link to="/#overview" className="landing-scroll">
                 <ArrowDown size={17} aria-hidden="true" /> Scroll to explore
               </Link>
-              <AmbientMotionControl />
             </div>
             <div className="landing-hero-credit">
               <p>Crescent Jupiter · JunoCam</p>
@@ -149,6 +145,7 @@ export default function Landing() {
         </ol>
       </section>
 
+      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section id="destinations" className="frame landing-section landing-destinations" aria-labelledby="destinations-title" data-reveal>
         <p className="landing-label">Scientific destinations</p>
         <SectionHeading id="destinations-title" title="Four destinations. Infinite curiosity." tabIndex={-1} />
@@ -157,7 +154,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <LandingTransit />
 
       <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>
         <SectionHeading id="accounts-title" title="Find your place in the universe."

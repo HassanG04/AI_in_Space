@@ -4,6 +4,7 @@ import { revealClip, sameSize } from './uploads.js';
 
 export function ObservationImage({ image, label, className }) {
   const [failed, setFailed] = useState(null);
+  if (image?.serverPreview) return <div className="earth-no-image">{image.name} · Preview available under Service previews after analysis.</div>;
   if (!image || failed === image.src) return <div className="earth-no-image">{image ? 'Image unavailable' : 'No image selected'}</div>;
   return <img className={className} src={image.src} alt={label} onError={() => setFailed(image.src)} />;
 }

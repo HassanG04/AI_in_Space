@@ -152,22 +152,18 @@ class Handler(BaseHTTPRequestHandler):
             return serve_discovery(self, url, RESEARCH_SLOT)
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
-        static={"/":("index.html","text/html; charset=utf-8"),
-                "/style.css":("style.css","text/css"),
-                "/app.js":("app.js","application/javascript"),
-                "/satellite-change":("satellite.html","text/html; charset=utf-8"),
-                "/satellite.css":("satellite.css","text/css"),
-                "/satellite.js":("satellite.js","application/javascript"),
-                "/examples/satellite-2018.jpg":("examples/satellite-2018.jpg","image/jpeg"),
-                "/examples/satellite-2019.jpg":("examples/satellite-2019.jpg","image/jpeg"),
-                "/examples/planet.png":("examples/planet.png","image/png"),
-                "/examples/not_planet.png":("examples/not_planet.png","image/png"),
-                "/examples/negative_correct.png":("examples/negative_correct.png","image/png")}
         frontend_index = FRONTEND / "index.html"
         has_frontend = frontend_index.is_file()
-        if url.path in static and (url.path != "/" or not has_frontend):
-            rel,mime=static[url.path]
-            return self.respond(200,(STATIC/rel).read_bytes(),mime)
+        if url.path == "/satellite-change":
+            self.send_response(301)
+            self.send_header("Location", "/earth/change-detection")
+            self.end_headers()
+            return
+        if url.path in {"/examples/" + name for name in (
+            "satellite-2018.jpg", "satellite-2019.jpg", "planet.png", "not_planet.png", "negative_correct.png"
+        )}:
+            mime = "image/png" if url.path.endswith(".png") else "image/jpeg"
+            return self.respond(200, (STATIC / url.path[1:]).read_bytes(), mime)
         if url.path=="/api/health":
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
                                      "deployment_commit":DEPLOYMENT_COMMIT,

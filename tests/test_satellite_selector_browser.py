@@ -9,7 +9,7 @@ import time
 import unittest
 from urllib.request import urlopen
 
-from AI.app import DemoServer, FRONTEND, load_satellite_model
+from AI.app import DemoServer, FRONTEND, Handler, load_satellite_model
 from test_headless_e2e import EDGE_PATH, SimpleCDPClient
 
 
@@ -29,6 +29,13 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
     def test_three_choices_use_distinct_models_without_losing_the_input_pair(self):
         catalog = load_satellite_model()
         with DemoServer(("127.0.0.1", 0), catalog) as server, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+            class TestSessionHandler(Handler):
+                def do_GET(self):
+                    if self.path == "/api/web/auth/me":
+                        return self.respond(200, {"user": {"name": "Integration test", "role": "researcher"}})
+                    return super().do_GET()
+
+            server.RequestHandlerClass = TestSessionHandler
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
@@ -46,8 +53,6 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
                         return None
                 client = SimpleCDPClient(wait_for(tab)["webSocketDebuggerUrl"])
                 try:
-                    wait_for(lambda: client.eval_js("!![...document.querySelectorAll('button')].find(b => b.textContent.includes('Preview as Researcher'))"))
-                    client.eval_js("[...document.querySelectorAll('button')].find(b => b.textContent.includes('Preview as Researcher')).click()")
                     selector = "document.querySelector('form.earth-panel select')"
                     wait_for(lambda: client.eval_js(f"{selector}?.options.length === 3"))
                     ids = client.eval_js(f"Array.from({selector}.options, o => o.value)")

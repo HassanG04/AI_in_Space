@@ -1,12 +1,13 @@
 import { expect } from '@playwright/test';
 import { storageKey } from '../src/features/audio/preferences.js';
 import { preferenceKey } from '../src/features/accessibility/preferences.js';
-import { test } from './helpers/navigation.js';
+import { preview, test } from './helpers/navigation.js';
 
 const demoRegion = (page) => page.getByRole('region', { name: 'Some discoveries begin with a shadow.' });
 
 test('keyboard scrubbing keeps the planet, brightness and marker in sync', async ({ page }) => {
-  await page.goto('/#science');
+  await preview(page);
+  await page.goto('/exoplanets');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider', { name: 'Position along the transit path' });
   const brightness = demo.locator('data');
@@ -14,8 +15,6 @@ test('keyboard scrubbing keeps the planet, brightness and marker in sync', async
   const marker = demo.locator('.transit-marker');
   await expect(demo.getByText('Illustrative simulation')).toBeVisible();
   await expect(page.getByText('From raw data to discovery.')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Behind the Science' }))
-    .toHaveAttribute('href', '/methodology');
   await expect(demo.getByRole('link', { name: 'Visit the Light Curve Lab' })).toHaveAttribute('href', '/exoplanets/light-curves');
 
   await position.press('Home');
@@ -49,8 +48,6 @@ test('keyboard scrubbing keeps the planet, brightness and marker in sync', async
   await expect(position).toHaveValue('-150');
 
   await demo.getByRole('link', { name: 'Visit the Light Curve Lab' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole('button', { name: 'Preview as Explorer' }).click();
   await expect(page).toHaveURL(/\/exoplanets\/light-curves$/);
   await expect(page.getByRole('heading', { name: 'Light Curve Lab' })).toBeVisible();
 });
@@ -66,8 +63,9 @@ test('playback pauses, finishes once, and stops when scrolled away without playi
       return start.apply(this, args);
     };
   }, storageKey);
+  await preview(page);
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/exoplanets');
   await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider');
@@ -109,7 +107,7 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   });
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Begin your journey' })).toBeVisible();
-  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', 'landing-image-in');
+  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', 'jupiter-drift');
   const overview = page.locator('#overview');
   await overview.scrollIntoViewIfNeeded();
   await expect(overview).toHaveAttribute('data-revealed', '');
@@ -121,21 +119,15 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   await expect(page.locator('#accounts-title')).toBeFocused();
 });
 
-test('system motion changes halt playback and do not resume it automatically', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
+test('the transit keeps moving when the system requests reduced motion', async ({ page }) => {
+  await preview(page);
+  await page.goto('/exoplanets');
   const demo = demoRegion(page);
-  const play = demo.getByRole('button', { name: 'Play transit' });
-  const slider = demo.getByRole('slider');
-  await play.click();
-  await expect(slider).not.toHaveValue('-150');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(play).toBeDisabled();
-  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', 'none');
-  const stopped = await slider.inputValue();
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(play).toBeEnabled();
-  await expect(slider).toHaveValue(stopped);
+  await demo.getByRole('button', {name:'Play transit'}).click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const position = demo.getByRole('slider');
+  const first = await position.inputValue();
+  await expect(position).not.toHaveValue(first);
 });
 
 test('local reduced motion allows manual use at 200% text and high contrast', async ({ page }) => {
@@ -144,13 +136,12 @@ test('local reduced motion allows manual use at 200% text and high contrast', as
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({
     reduced_motion: true, high_contrast: true, text_scale: 200,
   })), preferenceKey);
-  await page.goto('/#science');
+  await preview(page);
+  await page.goto('/exoplanets');
   const demo = demoRegion(page);
   const play = demo.getByRole('button', { name: 'Play transit' });
   const slider = demo.getByRole('slider');
-  await expect(play).toBeDisabled();
-  await expect(demo.getByText('Reduced motion is on.', { exact: false })).toBeVisible();
-  await expect(page.locator('[data-revealed]')).toHaveCount(0);
+  await expect(play).toBeEnabled();
   await slider.press('End');
   await expect(slider).toHaveValue('150');
   await demo.getByRole('button', { name: 'Reset', exact: true }).press('Enter');
@@ -164,6 +155,6 @@ test('the landing sections remain available without IntersectionObserver', async
   await page.goto('/#destinations');
   await expect(page.locator('#destinations-title')).toBeFocused();
   await expect(page.locator('#destinations')).toHaveCSS('opacity', '1');
-  await expect(demoRegion(page).getByRole('slider')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Begin investigating' })).toBeVisible();
+  await expect(demoRegion(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Explore Researcher' })).toBeVisible();
 });

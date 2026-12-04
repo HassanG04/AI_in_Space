@@ -117,11 +117,11 @@ test('satellite browser upload, alignment, failure recovery and comparison contr
   const selector = page.getByRole('combobox', { name: 'Change detection model' });
   await expect(selector).toHaveValue(releases[0]);
   await selector.selectOption(releases[2]);
-  await page.getByLabel(/choose or drop earlier observation/i).setInputFiles({
+  await page.getByLabel(/choose, drop or paste earlier observation/i).setInputFiles({
     name: 'invalid.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('invalid raster'),
   });
   await expect(page.getByText('Choose a supported JPEG, PNG or WebP file.')).toBeVisible();
-  await page.getByLabel(/choose or drop earlier observation/i).setInputFiles(await upload('before.jpg', 'image/jpeg', sample(2018)));
+  await page.getByLabel(/choose, drop or paste earlier observation/i).setInputFiles(await upload('before.jpg', 'image/jpeg', sample(2018)));
   const webp = await page.evaluate(async () => {
     const image = new Image();
     image.src = '/imagery/dynamic-earthnet-2019.jpg';
@@ -132,12 +132,12 @@ test('satellite browser upload, alignment, failure recovery and comparison contr
     canvas.getContext('2d').drawImage(image, 0, 0);
     return canvas.toDataURL('image/webp').split(',')[1];
   });
-  await page.getByLabel(/choose or drop later observation/i).setInputFiles({
+  await page.getByLabel(/choose, drop or paste later observation/i).setInputFiles({
     name: 'after.webp', mimeType: 'image/webp', buffer: Buffer.from(webp, 'base64'),
   });
   await page.getByText('Optional joint quality mask', { exact: true }).click();
-  await page.getByLabel(/choose or drop joint quality mask/i).setInputFiles(await upload('coverage.png', 'image/png', mask));
-  const analyze = page.getByRole('button', { name: 'Analyze comparison' });
+  await page.getByLabel(/choose, drop or paste joint quality mask/i).setInputFiles(await upload('coverage.png', 'image/png', mask));
+  const analyze = page.getByRole('button', { name: 'Run comparison' });
   await expect(analyze).toBeEnabled();
   await analyze.click();
   await expect(page.getByRole('alert')).toContainText(/confirm.*alignment/i);

@@ -2,7 +2,6 @@ import { createServer } from 'vite';
 
 export default async function startServer(config, cacheDir = 'playwright/.cache/vite') {
   const { hostname, port } = new URL(config.projects[0].use.baseURL);
-  process.env.VITE_ENABLE_PUBLIC_DEMO = '0';
   process.env.VITE_API_BASE_URL = '/api';
   // Keeping Vite in the runner lets teardown close its listener directly on Windows.
   const vite = await createServer({

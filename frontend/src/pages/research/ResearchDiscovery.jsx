@@ -63,8 +63,8 @@ const questions = {
 };
 
 export default function ResearchDiscovery() {
-  const { session, preview } = useAuth();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const { session } = useAuth();
+  const researcher = (session?.role) === 'researcher';
   const image = imagery.research;
 
   return (
@@ -85,6 +85,7 @@ export default function ResearchDiscovery() {
         <p className="research-credit">{image.title} · {image.kind}<br /><a href={image.source}>{image.credit}</a></p>
       </section>
 
+      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section aria-labelledby="research-tools-title">
         <SectionHeading id="research-tools-title" title="Research tools" />
         <div className="research-tools">

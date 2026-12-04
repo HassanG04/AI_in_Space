@@ -1,8 +1,10 @@
+import { magneticCard } from '../../components/common/magneticCard.js';
+import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Compass, Telescope } from 'lucide-react';
 import { Button, FormField } from '../../components/common/primitives.jsx';
-import { previewEnabled, roles } from '../../context/auth.js';
+import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
 
 const rolePresentation = {
@@ -26,15 +28,17 @@ function RoleChoice({ selectedRole, onChange }) {
         {Object.entries(roles).map(([key, { label }]) => {
           const { accent, description, Icon } = rolePresentation[key];
           return (
-            <label className="auth-role" key={key} data-destination={accent}>
+            <div key={key} className="role-choice" data-destination={accent} onPointerMove={magneticCard}><label className="auth-role" data-destination={accent}>
               <input type="radio" name="role" value={key} checked={selectedRole === key}
                 aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
-                onChange={() => onChange(key)} />
+                onClick={event => event.currentTarget.closest(".role-choice").querySelector(".role-details-trigger").click()} onChange={() => onChange(key)} />
               <span className="auth-role-label" id={`role-${key}-label`}>
                 <Icon size={18} aria-hidden="true" /> {label}
               </span>
               <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
-            </label>
+            </label><RoleDetails role={key} description={description}><button type="button" className="button" onClick={event => {
+              onChange(key); event.currentTarget.closest('dialog').close();
+            }}>Choose {label}</button></RoleDetails></div>
           );
         })}
       </div>
@@ -42,36 +46,11 @@ function RoleChoice({ selectedRole, onChange }) {
   );
 }
 
-function PreviewOptions({ selectedRole }) {
-  const { startPreview } = useAuth();
-  const navigate = useNavigate();
-  const { state } = useLocation();
-
-  function openPreview(role) {
-    startPreview(role);
-    navigate(state?.from || '/hub', { replace: true });
-  }
-
-  return (
-    <aside className="auth-dev" aria-labelledby="auth-dev-title">
-      <h2 id="auth-dev-title">{import.meta.env.DEV ? 'Development preview' : 'Public demo'}</h2>
-      <p>Explore the workspaces without an account. Preview access resets on refresh.</p>
-      <div className="actions">
-        {Object.entries(roles).map(([key, { label }]) => (
-          <Button key={key} variant="secondary" data-destination={rolePresentation[key].accent}
-            className={selectedRole === key ? 'auth-dev-selected' : ''}
-            onClick={() => openPreview(key)}>Preview as {label}</Button>
-        ))}
-      </div>
-    </aside>
-  );
-}
-
 export default function AuthPage({ register = false }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { authenticate, session } = useAuth();
+  const { authenticate } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const roleKey = params.get('role');
@@ -132,7 +111,6 @@ export default function AuthPage({ register = false }) {
           {register ? 'Sign in' : 'Create an account'}
         </Link>
       </p>
-      {previewEnabled && !session && <PreviewOptions selectedRole={register ? selectedRole : undefined} />}
     </section>
   );
 }

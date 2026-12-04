@@ -7,7 +7,6 @@ import { destinations } from '../../destinations.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { useAudio } from '../../features/audio/context.js';
-import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
@@ -60,8 +59,8 @@ function HubDestination({ destination }) {
 }
 
 export default function Hub() {
-  const { session, preview } = useAuth();
-  const role = session?.role ?? preview?.role;
+  const { session } = useAuth();
+  const role = session?.role;
   const validRole = Object.hasOwn(hubContent, role) ? role : 'explorer';
   const content = hubContent[validRole];
   const page = useRef(null);
@@ -80,7 +79,6 @@ export default function Hub() {
           <p>{content.description}</p>
           <div className="actions">
             <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
-            <AmbientMotionControl />
           </div>
         </div>
         <div className="hub-hero-credit">
@@ -89,6 +87,7 @@ export default function Hub() {
         </div>
       </section>
 
+      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
           description="Open a workspace to explore its observations, models, and analytical tools." />

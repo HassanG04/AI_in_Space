@@ -36,8 +36,5 @@ main:focus { outline: none; }
   transform: translateY(-160%);
 }
 .skip-link:focus { transform: translateY(0); }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) *,
-  html:not([data-reduced-motion="false"]) *::before,
-  html:not([data-reduced-motion="false"]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
+
+[id] { scroll-margin-top:5.5rem; }

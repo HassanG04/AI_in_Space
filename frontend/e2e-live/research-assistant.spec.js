@@ -2,11 +2,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { preferenceKey } from '../src/features/accessibility/preferences.js';
 
-async function openResearch(page, role) {
-  await page.goto('/research');
-  await page.getByRole('button', { name: `Preview as ${role}` }).click();
-  await expect(page.getByRole('complementary', { name: 'Preview mode' })).toContainText(role);
-}
+import { openWorkspace } from './browser.js';
+
+const openResearch = (page, role) => openWorkspace(page, '/research', role);
 
 async function send(page, question) {
   const input = page.getByRole('textbox', { name: 'Scientific question' });

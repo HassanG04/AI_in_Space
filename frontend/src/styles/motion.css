@@ -19,15 +19,32 @@
   animation: nvip-enter var(--page-motion) var(--ease-enter) both;
 }
 
-html[data-reduced-motion="false"] .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
-html[data-reduced-motion="false"] :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
+html .button:not([disabled], [aria-disabled="true"]):active { transform: translateY(1px); }
+html :is(.landing-portal, .landing-account, .hub-destination):has(a:focus-visible) { transform: translateY(-2px); }
 
 @media (hover: hover) {
-  html:not([data-reduced-motion="true"]) :is(.landing-portal, .landing-account, .hub-destination):hover { transform: translateY(-2px); }
-  html:not([data-reduced-motion="true"]) :is(.landing-portal-link, .hub-destination-link):hover img,
-  html:not([data-reduced-motion="true"]) .landing-account:hover .landing-account-image img { transform: scale(1.025); }
-  html:not([data-reduced-motion="true"]) :is(.landing-portal-link, .hub-destination-link):hover :is(.landing-portal-arrow, .hub-destination-action) svg {
+  html :is(.landing-portal, .landing-account, .hub-destination):hover { transform: translateY(-2px); }
+  html :is(.landing-portal-link, .hub-destination-link):hover img,
+  html .landing-account:hover .landing-account-image img { transform: scale(1.025); }
+  html :is(.landing-portal-link, .hub-destination-link):hover :is(.landing-portal-arrow, .hub-destination-action) svg {
     transform: translate(2px, -2px);
   }
-  html:not([data-reduced-motion="true"]) .hub-activity-list a:hover svg:last-child { transform: translateX(3px); }
+  html .hub-activity-list a:hover svg:last-child { transform: translateX(3px); }
 }
+
+body :is(button,a.button) { transition: transform var(--button-motion), box-shadow var(--interaction), background-color var(--interaction); }
+@media (hover:hover) { body :is(button:enabled,a.button):hover { box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent),0 0 16px color-mix(in srgb,var(--accent) 20%,transparent); } }
+body :is(button:enabled,a.button):active { transform:scale(.97); }
+body :is(button,a.button):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+::view-transition-new(root) { animation:theme-reveal .55s ease-out both; }
+::view-transition-old(root) { animation:none; }
+@keyframes theme-reveal { from { clip-path:circle(0 at var(--theme-x) var(--theme-y)); } to { clip-path:circle(150vmax at var(--theme-x) var(--theme-y)); } }
+.theme-sky { display: grid; position: relative; overflow: hidden; width: 30px; height: 24px; }
+.theme-sky > span { grid-area: 1/1; display: grid; place-items: center; position: relative; transition: opacity .4s, transform .48s ease-in-out; }
+.theme-night i, .theme-day i { position: absolute; left: 2px; top: 3px; width: 3px; height: 3px; background: currentColor; }
+.theme-night i { transform: rotate(45deg); }
+.theme-day i { border-radius: 50%; }
+.theme-sky i:last-child { left: auto; right: 2px; top: 16px; }
+[data-theme="light"] .theme-night { opacity: 0; transform: translate(-22px,-9px) rotate(-35deg); }
+[data-theme="dark"] .theme-day { opacity: 0; transform: translate(22px,9px) rotate(35deg); }

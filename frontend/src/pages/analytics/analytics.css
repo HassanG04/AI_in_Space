@@ -35,7 +35,7 @@
 .analytics-source { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; }
 .analytics-source code, .analytics-field code, .analytics-provenance code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .analytics-metrics { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin-block: var(--space-2); }
-.analytics-metrics > div { display: flex; flex: 1 1 8rem; flex-direction: column; border-left: var(--border) solid var(--orbital-border); padding-left: var(--space-3); }
+.analytics-metrics > div { display: flex; flex: 1 1 8rem; flex-direction: column;  padding-left: var(--space-3); }
 .analytics-metrics dt { color: var(--cosmic-dust); font-size: .8125rem; }
 .analytics-metrics dd { order: -1; color: var(--accent); font: clamp(1.3rem, 2.7vw, 2.25rem)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
 .analytics-chart-group, .analytics-split, .analytics-completeness { display: grid; gap: var(--space-3); min-width: 0; }

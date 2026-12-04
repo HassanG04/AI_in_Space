@@ -1,3 +1,4 @@
+import { scrollSection } from '../../hooks/scrollSection.js';
 import { ArrowUpRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -19,20 +20,19 @@ const sections = [
 ];
 
 export default function Methodology() {
-  const { session, preview } = useAuth();
+  const { session } = useAuth();
   const { hash, search, state } = useLocation();
   const { onNavigationClick } = useAudio();
-  const researcher = (session?.role ?? preview?.role) === 'researcher';
+  const researcher = (session?.role) === 'researcher';
   const image = imagery.analytics;
   useEffect(() => {
     const id = hash.slice(1);
     if (!sections.some(([section]) => section === id)) return;
     const target = document.getElementById(id);
-    target?.scrollIntoView();
-    target?.focus({ preventScroll: true });
+    scrollSection(target);
   }, [hash]);
   return (
-    <div className={session || preview ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
+    <div className={session ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
       <header className="methods-hero">
         <div>
           <h1>Behind the Science</h1>

@@ -12,13 +12,15 @@ export const test = base.extend({
 });
 
 export async function preview(page, role = 'Explorer') {
-  await page.goto('/login');
-  await page.getByRole('button', { name: 'Preview as ' + role }).click();
+  await page.route('**/api/web/auth/me', route => route.fulfill({ json: { user: {
+    name: 'Test account', user_id: 'test-account', role: role.toLowerCase(),
+  } } }));
+  await page.goto('/hub');
   await expect(page).toHaveURL(/\/hub$/);
-  await expect(page.getByRole('complementary', { name: 'Preview mode' })).toContainText(role);
 }
 
 export async function workspaceLink(page, name) {
+  if (name === 'Behind the Science') return page.locator('.science-shortcut').click();
   const menu = page.getByRole('button', { name: 'Open workspace menu' });
   const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(menu.or(sidebar).first()).toBeVisible();
