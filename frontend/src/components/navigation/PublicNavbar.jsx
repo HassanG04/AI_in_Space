@@ -1,3 +1,4 @@
+import ThemeToggle from '../../features/accessibility/ThemeToggle.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, UserRound, X } from 'lucide-react';
@@ -40,7 +41,7 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
         <Link to={exploration ? '/hub' : '/'} onClick={followLink}><Logo /></Link>
         <NavLink className="science-shortcut" to="/methodology" onClick={followLink}>Behind the Science</NavLink>
         <div className="sound-nav-actions">
-          <SoundToggle />
+          <ThemeToggle /><SoundToggle />
           <button ref={toggle} className="menu-toggle" type="button" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="site-navigation" aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}

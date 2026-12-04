@@ -62,6 +62,7 @@ test('contextual navigation keeps a distinct active state and credit links stay 
 });
 
 test('both landing role paths use their own primary accent and open the correct registration choice', async ({ page }) => {
+  await page.emulateMedia({colorScheme:'dark'});
   await page.goto('/#accounts');
   const section = page.getByRole('region', { name: 'Find your place in the universe.' });
   const centers = await section.locator('.section-heading h2, .section-heading p, .landing-account-note')
@@ -83,6 +84,7 @@ test('both landing role paths use their own primary accent and open the correct 
     await expect(button).toHaveCSS('background-color', color);
     await button.click();
     await expect(page.getByRole('radio', { name: role, exact: true })).toBeChecked();
-    await page.goto('/#accounts');
+    await page.emulateMedia({colorScheme:'dark'});
+  await page.goto('/#accounts');
   }
 });
