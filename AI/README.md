@@ -62,6 +62,13 @@ statuses for auth and preferences are in
 [the API contracts](../docs/api-contracts-auth.md). The auth endpoint tests use
 mocked database calls and can be run from the repository root with
 `python -m unittest discover -s tests -p "test_auth_api.py" -v`.
+An opt-in SQL integration test exercises registration, duplicate accounts,
+login, session revocation and expiry, and preference queries against the
+configured local database. Set `NVIP_SQL_CONNECTION_STRING` privately, then
+set `NVIP_RUN_SQL_INTEGRATION=1` and run
+`python -m unittest discover -s tests -p "test_auth_sql_integration.py" -v`.
+It creates one unique temporary account and removes that account and its
+sessions/preferences after the test.
 
 The [deployment workflow](../.github/workflows/deploy-exoplanet-demo.yml) runs when a change to the packaged app, satellite model, or deployment workflow reaches `main`. It can also be run manually from `main`. It uses the documented Azure connection, an existing App Service and the `AZURE_EXOPLANET_APP` GitHub Actions variable. The workflow verifies the deployed Git commit through `/api/health` and tests both model families on the live site.
 
