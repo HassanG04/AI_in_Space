@@ -7,7 +7,6 @@ import { destinations } from '../../destinations.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { useAudio } from '../../features/audio/context.js';
-import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
@@ -80,7 +79,6 @@ export default function Hub() {
           <p>{content.description}</p>
           <div className="actions">
             <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
-            <AmbientMotionControl />
           </div>
         </div>
         <div className="hub-hero-credit">

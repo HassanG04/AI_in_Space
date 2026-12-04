@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useAccessibility } from '../accessibility/context.js';
 import { mountAmbientSky } from './ambientSky.js';
 import './ambient.css';
 
@@ -25,6 +24,5 @@ function SkyCanvas({ scene, enabled }) {
 }
 
 export default function AmbientSky({ scene }) {
-  const { ambientMotion } = useAccessibility();
-  return <SkyCanvas scene={scene} enabled={ambientMotion} />;
+  return <SkyCanvas scene={scene} enabled />;
 }

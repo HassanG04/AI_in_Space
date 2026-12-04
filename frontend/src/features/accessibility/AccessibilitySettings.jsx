@@ -4,7 +4,7 @@ import { useAccessibility } from './context.js';
 import { chartPalettes, textScales } from './preferences.js';
 
 export default function AccessibilitySettings() {
-  const { preferences, update, restoreDefaults, ambientMotion, setAmbientMotion } = useAccessibility();
+  const { preferences, update, restoreDefaults } = useAccessibility();
   const id = useId();
   const [message, setMessage] = useState('');
   function change(patch) {
@@ -19,11 +19,6 @@ export default function AccessibilitySettings() {
       <div className="accessibility-controls">
         <label className="accessibility-check"><input type="checkbox" checked={preferences.high_contrast}
           onChange={(event) => change({ high_contrast: event.target.checked })} />High contrast</label>
-        <label className="accessibility-check"><input type="checkbox" checked={ambientMotion} aria-describedby={id + '-ambient'}
-          onChange={(event) => { setMessage(''); setAmbientMotion(event.target.checked); }} />Ambient visual motion</label>
-        <p id={id + '-ambient'}>{preferences.high_contrast ?
-          'Reduced motion or high contrast keeps the sky static. Your ambient setting is saved for when these are off.' :
-          'Controls decorative stars and light on the landing, account, and Hub pages.'}</p>
         <label className="field">Text size
           <select value={preferences.text_scale} onChange={(event) => change({ text_scale: Number(event.target.value) })}>
             {textScales.map((size) => <option key={size} value={size}>{size}%</option>)}

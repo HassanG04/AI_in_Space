@@ -1,10 +1,9 @@
 import { useLayoutEffect, useState } from 'react';
 import { AccessibilityContext } from './context.js';
-import { ambientMotionKey, defaultPreferences, preferenceKey, readAmbientMotion, readPreferences, validatePreferences } from './preferences.js';
+import { defaultPreferences, preferenceKey, readPreferences, validatePreferences } from './preferences.js';
 
 export default function AccessibilityProvider({ children }) {
   const [preferences, setPreferences] = useState(() => readPreferences(() => window.localStorage));
-  const [ambientMotion, setAmbientMotion] = useState(() => readAmbientMotion(() => window.localStorage));
   const { high_contrast, text_scale, chart_palette } = preferences;
 
   useLayoutEffect(() => {
@@ -22,19 +21,12 @@ export default function AccessibilityProvider({ children }) {
     }
   }, [preferences]);
 
-  useLayoutEffect(() => {
-    try {
-      window.localStorage.setItem(ambientMotionKey, ambientMotion ? 'enabled' : 'paused');
-    } catch {
-      // Local storage is optional for the control to work in this session.
-    }
-  }, [ambientMotion]);
 
   return (
     <AccessibilityContext.Provider value={{
-      preferences, ambientMotion, setAmbientMotion,
+      preferences,
       update: (patch) => setPreferences((current) => validatePreferences({ ...current, ...patch })),
-      restoreDefaults: () => { setPreferences(defaultPreferences); setAmbientMotion(true); },
+      restoreDefaults: () => { setPreferences(defaultPreferences); },
     }}>
       {children}
     </AccessibilityContext.Provider>

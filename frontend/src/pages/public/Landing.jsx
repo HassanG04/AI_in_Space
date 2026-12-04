@@ -4,7 +4,6 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ScanLine, Waves, Sparkle
 import HeroSection from '../../components/common/HeroSection.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
-import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
@@ -118,7 +117,6 @@ export default function Landing() {
               <Link to="/#overview" className="landing-scroll">
                 <ArrowDown size={17} aria-hidden="true" /> Scroll to explore
               </Link>
-              <AmbientMotionControl />
             </div>
             <div className="landing-hero-credit">
               <p>Crescent Jupiter · JunoCam</p>
