@@ -8,9 +8,9 @@ export default function LiteratureResults({
   return (
     <section className="literature-panel literature-results" aria-labelledby="literature-results-title">
       <div className="literature-heading"><BookOpen size={21} aria-hidden="true" /><h2 id="literature-results-title">Search results</h2></div>
-      {status === 'unavailable' && <div className="literature-status">
+      {status === 'unavailable' && <div className="literature-status research-service-state">
         <h3>Retrieval unavailable</h3>
-        <p role="status">{notice} You can prepare a search draft for this visit.</p>
+        <p id="literature-service-state" role="status">{notice} You can prepare a search draft for this visit.</p>
       </div>}
       {status === 'initial' && <div className="literature-status">
         <Search size={21} aria-hidden="true" /><p>Enter a topic or publication detail to search.</p>

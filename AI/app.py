@@ -9,14 +9,20 @@ import json
 from mimetypes import guess_type
 import os
 from pathlib import Path
+from socket import SHUT_WR
 from threading import BoundedSemaphore
+from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
+from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
+from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
-from src.nvip_imagery.change_upload import ChangeUploadError, ROUTE, prepare_comparison, read_upload
+from src.nvip_imagery.change_upload import (
+    ChangeUploadError, MAX_BYTES, ROUTE, check_upload_type, prepare_comparison, read_upload, upload_length,
+)
 
 STATIC = Path(__file__).resolve().parent / "static"
 FRONTEND = STATIC.parents[1] / "frontend" / "dist"
@@ -32,6 +38,9 @@ if hashlib.sha256(catalog_bytes).hexdigest()!=MANIFEST["priority_catalog"]["sha2
 CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
 CHANGE_SLOT = BoundedSemaphore(1)
+RESEARCH_SLOT = BoundedSemaphore(1)
+REJECTED_UPLOAD_TIMEOUT = 5
+REJECTED_FRAMING_LINGER = 1
 
 
 def load_satellite_model():
@@ -89,14 +98,25 @@ class Handler(BaseHTTPRequestHandler):
             search=q.get("q",[""])[0].strip().casefold()[:100]
             mission=q.get("mission",[""])[0]
             priority=q.get("priority",[""])[0]
+            server = os.environ.get("NVIP_SQL_SERVER")
+            if server:
+                try:
+                    results = search_sql_catalog(
+                        server, MANIFEST["priority_catalog"]["sha256"], search, mission, priority
+                    )
+                except CatalogUnavailable as error:
+                    self.log_error("SQL catalog unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The catalog database is unavailable."})
+                return self.respond(200, {"results": results, "source": "azure-sql"})
             rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
                   (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
             return self.respond(200,{"results":list(islice(rows,40))})
-        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/"))):
+        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/", "/audio/music/"))):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
             if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
-                media_type = guess_type(asset.name)[0] or "application/octet-stream"
+                media_type = "audio/ogg" if asset.suffix.lower() == ".ogg" else guess_type(asset.name)[0]
+                media_type = media_type or "application/octet-stream"
                 return self.respond(200, asset.read_bytes(), media_type)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
@@ -106,15 +126,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path == ROUTE:
-            query = parse_qs(url.query, keep_blank_values=True)
-            requested = query.get("model", [self.server.satellite_default_model])
-            if len(requested) != 1:
-                return self.respond(400, {"error": "Choose one satellite model."})
-            return self.predict_satellite_change(requested[0], previews=query.get("previews") == ["1"])
-        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority"):
+            return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
+        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
+            if self.path == RESEARCH_ROUTE and size > 32_768:
+                return self.respond(413, {"error":"Research request exceeds 32 KiB."})
             if not 0<size<=1_500_000:
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
             if self.headers.get_content_type()!="application/json":
@@ -122,6 +140,18 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(self.rfile.read(size))
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
+            if self.path == RESEARCH_ROUTE:
+                question = validate_question(payload)
+                if not RESEARCH_SLOT.acquire(blocking=False):
+                    return self.respond(429, {"error":"Another research question is running. Please retry."})
+                try:
+                    result = get_assistant().answer(question)
+                except Exception as error:
+                    self.log_error("Research model unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error":"The research assistant is unavailable."})
+                finally:
+                    RESEARCH_SLOT.release()
+                return self.respond(200, result)
             if self.path=="/api/classify/tabular":
                 vector=numeric_features(payload["mission"],payload["period_days"],payload["duration_hr"],payload["depth_ppm"])
                 result=MODELS["tabular"].predict(vector)
@@ -139,14 +169,68 @@ class Handler(BaseHTTPRequestHandler):
                 OSError, Image.DecompressionBombError) as error:
             self.respond(400,{"error":"Invalid input: "+str(error)[:220]})
 
-    def predict_satellite_change(self, model_id, previews=False):
+    def discard_satellite_body(self, length, timeout):
+        deadline = monotonic() + timeout
+        prior_timeout = self.connection.gettimeout()
+        try:
+            while length:
+                remaining_time = deadline - monotonic()
+                if remaining_time <= 0:
+                    raise TimeoutError
+                self.connection.settimeout(remaining_time)
+                chunk = self.rfile.read1(min(length, 64 * 1024))
+                if not chunk:
+                    raise ChangeUploadError(400, "Incomplete upload")
+                length -= len(chunk)
+        finally:
+            self.connection.settimeout(prior_timeout)
+
+    def reject_satellite_upload(self, length, status, message):
+        # A proxy can still be writing the request when a small JSON error is ready.
+        try:
+            self.discard_satellite_body(length, REJECTED_UPLOAD_TIMEOUT)
+        except ChangeUploadError as error:
+            return self.respond(error.status, {"error": str(error)})
+        except TimeoutError:
+            return self.respond(408, {"error": "The upload timed out. Try a smaller image pair."})
+        except ConnectionError:
+            return
+        return self.respond(status, {"error": message})
+
+    def reject_satellite_framing(self, error):
+        # Reply before reading an oversized or untrusted length. Send a FIN first
+        # and give in-flight bytes a brief, capped discard window to avoid a reset.
+        self.close_connection = True
+        try:
+            self.respond(error.status, {"error": str(error)})
+            self.connection.shutdown(SHUT_WR)
+            self.discard_satellite_body(MAX_BYTES, REJECTED_FRAMING_LINGER)
+        except (OSError, ChangeUploadError):
+            pass
+
+    def handle_satellite_upload(self, query):
+        try:
+            length = upload_length(self.headers)
+        except ChangeUploadError as error:
+            return self.reject_satellite_framing(error)
+        requested = query.get("model", [self.server.satellite_default_model])
+        if len(requested) != 1:
+            return self.reject_satellite_upload(length, 400, "Choose one satellite model.")
+        model_id = requested[0]
         predictor = self.server.change_predictor
         if predictor is None:
-            return self.respond(503, {"error": "Satellite comparison is unavailable."})
+            return self.reject_satellite_upload(length, 503, "Satellite comparison is unavailable.")
         if model_id not in self.server.satellite_ids:
-            return self.respond(400, {"error": "Unknown satellite model."})
+            return self.reject_satellite_upload(length, 400, "Unknown satellite model.")
+        try:
+            check_upload_type(self.headers)
+        except ChangeUploadError as error:
+            return self.reject_satellite_upload(length, error.status, str(error))
         if not CHANGE_SLOT.acquire(blocking=False):
-            return self.respond(429, {"error": "One comparison is already running. Try again shortly."})
+            return self.reject_satellite_upload(length, 429, "One comparison is already running. Try again shortly.")
+        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"])
+
+    def predict_satellite_change(self, predictor, model_id, previews=False):
         prior_timeout = self.connection.gettimeout()
         try:
             self.connection.settimeout(30)

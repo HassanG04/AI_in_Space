@@ -4,6 +4,8 @@ import Footer from '../components/navigation/Footer.jsx';
 import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
 import WorkspaceSidebar from '../components/navigation/WorkspaceSidebar.jsx';
 import { roles } from '../context/auth.js';
+import { useAudio } from '../features/audio/context.js';
+import WorkspaceAccessibility from '../features/accessibility/WorkspaceAccessibility.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function SkipLink() {
@@ -23,12 +25,16 @@ function PreviewBanner() {
 }
 
 export function PublicLayout() {
+  return <PublicFrame><Outlet /></PublicFrame>;
+}
+
+function PublicFrame({ children }) {
   const landing = useLocation().pathname === '/';
   return (
     <div className={landing ? 'site-layout landing-layout' : 'site-layout'}>
       <SkipLink />
       <PublicNavbar landing={landing} />
-      <main id="main-content" tabIndex={-1}><Outlet /></main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
       <Footer landing={landing} />
     </div>
   );
@@ -49,14 +55,29 @@ export function ExplorationLayout() {
 }
 
 export function WorkspaceLayout() {
+  return <WorkspaceFrame><Outlet /></WorkspaceFrame>;
+}
+
+export function MethodologyLayout() {
+  const { session, preview } = useAuth();
+  const Frame = session || preview ? WorkspaceFrame : PublicFrame;
+  return <Frame><Outlet /></Frame>;
+}
+
+function WorkspaceFrame({ children }) {
+  const { onNavigationClick } = useAudio();
+  const { pathname } = useLocation();
   return (
     <div className="workspace-layout">
       <SkipLink />
       <WorkspaceSidebar />
       <div className="workspace-content">
-        <div className="workspace-bar"><Link to="/hub">Exploration Hub</Link></div>
+        <div className="workspace-bar">
+          <Link to="/hub" onClick={onNavigationClick}>Exploration Hub</Link>
+          {pathname !== '/account' && <WorkspaceAccessibility key={pathname} />}
+        </div>
         <PreviewBanner />
-        <main id="main-content" tabIndex={-1} className="workspace-main"><Outlet /></main>
+        <main id="main-content" tabIndex={-1} className="workspace-main">{children}</main>
       </div>
     </div>
   );

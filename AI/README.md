@@ -9,6 +9,8 @@ python -m AI.app
 
 Open http://localhost:8000. The same application serves the frontend and API. The Azure workflow packages only this directory and its runtime requirements; the NASA input datasets stay in the repository. Artifacts in [models/](models) contain the serialized numerical parameters, research-priority policy, searchable catalog and measured evaluation results.
 
+The [research assistant model and frontend integration guide](models/research-rag-v1/README.md) covers Shahd's NASA and W3C corpus, the fitted retrieval model, local setup, evaluation and the question endpoint.
+
 ## Scientific target
 
 The binary labels come from Zeina's Bronze catalog. Positive means Kepler CONFIRMED or TESS CP/KP. Negative means Kepler FALSE POSITIVE or TESS FP/FA. Candidate labels (CANDIDATE, PC, APC) are withheld from supervised training. The negative class includes stellar eclipses, variability and instrumental artifacts. The models estimate planet-like transit signatures, not the physical identity of an arbitrary astronomical object. [Kepler disposition definitions](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html) and [TESS TOI columns](https://exoplanetarchive.ipac.caltech.edu/docs/API_TOI_columns.html).

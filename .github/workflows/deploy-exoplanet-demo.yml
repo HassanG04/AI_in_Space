@@ -21,7 +21,7 @@ jobs:
   deploy:
     if: github.repository == 'HassanG04/AI_in_Space' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     permissions:
       contents: read
       id-token: write
@@ -67,6 +67,8 @@ jobs:
             --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
           (
             cd "$package_dir"
+            python -B -m AI.rag.assets
+            PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B -c 'from AI.rag.assistant import get_assistant; r=get_assistant().answer("What is a transit?"); assert r["status"] == "answered" and r["citations"]'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
               python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B - <<'PY'
@@ -121,12 +123,16 @@ jobs:
           set -euo pipefail
           host=$(az webapp show --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --query defaultHostName --output tsv)
           test -n "$host"
-          for attempt in {1..18}; do
-            if curl --fail --silent --show-error --max-time 12 "https://$host/api/health" \
-              | python -c 'import json,sys; health=json.load(sys.stdin); sys.exit(not (health.get("satellite_change") and health.get("deployment_commit") == sys.argv[1]))' "$GITHUB_SHA"; then
+          deadline=$((SECONDS + 720))
+          while true; do
+            if curl --fail --silent --show-error --max-time 15 "https://$host/api/health" -o "$RUNNER_TEMP/health.json" \
+              && jq -e --arg sha "$GITHUB_SHA" '.satellite_change and .deployment_commit == $sha' "$RUNNER_TEMP/health.json" > /dev/null; then
               break
             fi
-            if [[ "$attempt" -eq 18 ]]; then exit 1; fi
+            if (( SECONDS >= deadline )); then
+              echo "::error::Azure did not serve the expected release within 12 minutes"
+              exit 1
+            fi
             sleep 10
           done
           curl --fail --silent --show-error --max-time 20 "https://$host/" -o "$RUNNER_TEMP/landing.html"
@@ -134,8 +140,13 @@ jobs:
           cmp "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html"
           asset=$(python -c 'import re,sys; print(re.search(r"src=\"(/assets/[^\"]+\.js)\"",open(sys.argv[1]).read()).group(1))' "$RUNNER_TEMP/landing.html")
           curl --fail --silent --show-error --max-time 20 "https://$host$asset" -o /dev/null
-          curl --fail --silent --show-error --max-time 20 "https://$host/api/catalog?mission=TESS" \
-            | python -c 'import json,sys; rows=json.load(sys.stdin)["results"]; assert rows and all(r["mission"] == "TESS" for r in rows)'
+          sql_server=$(az webapp config appsettings list --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" \
+            --query "[?name=='NVIP_SQL_SERVER'].value | [0]" --output tsv)
+          curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \
+            "https://$host/api/catalog?mission=TESS" -o "$RUNNER_TEMP/catalog.json"
+          jq -e --arg server "$sql_server" \
+            '(.results | type == "array" and length > 0 and all(.[]; .mission == "TESS")) and ($server == "" or .source == "azure-sql")' \
+            "$RUNNER_TEMP/catalog.json" > /dev/null
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
           curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/satellite-change" -o /dev/null
           for model in $(jq -r '.models[].id' models/rgb-change-v2/catalog.json); do

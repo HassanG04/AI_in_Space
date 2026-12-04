@@ -1,9 +1,14 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Database, Layers3, ScanLine } from 'lucide-react';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { destinations } from '../../destinations.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSectionReveal } from '../../hooks/useSectionReveal.js';
+import { useAudio } from '../../features/audio/context.js';
+import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
+import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
 import './hub.css';
@@ -32,21 +37,23 @@ function AnalyticsIllustration() {
 }
 
 function HubDestination({ destination }) {
-  const { key, path, name, Icon } = destination;
+  const { onNavigationClick } = useAudio();
+  const { key, path, name } = destination;
   const image = key === 'analytics' ? null : imagery[key];
   return (
     <article className="hub-destination" data-destination={key}>
-      <Link className="hub-destination-link" to={path} aria-labelledby={`hub-${key}-title`}>
+      <div className="hub-destination-link">
         {image ? <img src={image.src} alt={image.alt} width={image.width} height={image.height}
           loading="lazy" decoding="async" /> : <AnalyticsIllustration />}
         <div className="hub-destination-copy">
-          <Icon size={22} aria-hidden="true" />
           <p className="hub-label">{image?.kind ?? 'Illustrative visualization'}</p>
-          <h3 id={`hub-${key}-title`}>{name}</h3>
-          <p>{hubDestinationCopy[key]}</p>
+          <h3><Link className="card-target" to={path} onClick={onNavigationClick} aria-describedby={`hub-${key}-description`}>
+            {name}
+          </Link></h3>
+          <p id={`hub-${key}-description`}>{hubDestinationCopy[key]}</p>
         </div>
         <span className="hub-destination-action"><ArrowUpRight size={21} aria-hidden="true" /></span>
-      </Link>
+      </div>
       {image && <p className="hub-image-credit"><a href={image.source}>{image.title} · {image.credit}</a></p>}
     </article>
   );
@@ -57,38 +64,44 @@ export default function Hub() {
   const role = session?.role ?? preview?.role;
   const validRole = Object.hasOwn(hubContent, role) ? role : 'explorer';
   const content = hubContent[validRole];
+  const page = useRef(null);
+  useSectionReveal(page);
 
   return (
-    <div className="hub frame">
+    <div className="hub frame" ref={page}>
       <section className="hub-hero" aria-labelledby="hub-title">
         <img className="hub-horizon" src={`${import.meta.env.BASE_URL}imagery/iss-earth-horizon.webp`}
           width={1600} height={900} fetchPriority="high"
           alt="The Large Magellanic Cloud above Earth’s blue limb and bands of atmospheric airglow, photographed from the International Space Station." />
-        <div className="hub-welcome">
+        <AmbientSky scene="hub" />
+        <div className="hub-welcome motion-enter">
           <p className="hub-label">{content.label}</p>
           <h1 id="hub-title">{content.title}</h1>
           <p>{content.description}</p>
-          <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+          <div className="actions">
+            <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+            <AmbientMotionControl />
+          </div>
         </div>
-        <p className="hub-hero-credit">
+        <div className="hub-hero-credit">
           <span>Earth’s limb and the Large Magellanic Cloud · ISS073-E-1198989</span>
           <a href={horizonSource}>Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center</a>
-        </p>
+        </div>
       </section>
 
-      <section className="hub-section" aria-labelledby="hub-destinations">
+      <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
-          description="Choose a destination to see the workspaces and tools in development." />
+          description="Open a workspace to explore its observations, models, and analytical tools." />
         <div className="hub-destination-grid">
           {destinations.map((destination) => <HubDestination key={destination.key} destination={destination} />)}
         </div>
       </section>
 
-      <section className="hub-section hub-activities" aria-labelledby="hub-recommendations">
+      <section className="hub-section hub-activities" aria-labelledby="hub-recommendations" data-reveal>
         <div>
           <p className="hub-label">{roles[validRole].label} recommendations</p>
           <SectionHeading id="hub-recommendations" title={content.activityTitle}
-            description="These suggestions open previews of workspaces still in development." />
+            description="Pick an activity to go directly to a workspace tool." />
         </div>
         <ul className="hub-activity-list">
           {content.activities.map(([key, path, label]) => {

@@ -1,0 +1,26 @@
+.ambient-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.ambient-motion-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input);
+  background: var(--deep-space);
+  color: var(--starlight);
+  font: var(--type-caption)/1.4 var(--font-body);
+  text-align: start;
+  transition: background-color var(--button-motion) var(--ease-interaction), border-color var(--button-motion) var(--ease-interaction);
+}
+.ambient-motion-control svg { flex: none; color: var(--accent); }
+.ambient-motion-control:hover { background: var(--observatory); border-color: var(--accent); }

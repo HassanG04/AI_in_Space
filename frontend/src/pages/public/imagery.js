@@ -11,6 +11,16 @@ export const imagery = {
     credit: 'NASA/JPL-Caltech/SwRI/MSSS. Image processing by Kevin M. Gill © CC BY.',
     source: 'https://science.nasa.gov/photojournal/a-view-of-crescent-jupiter-from-juno/',
   },
+  saturn: {
+    src: asset('cassini-saturn-pia17172'),
+    width: 1440,
+    height: 856,
+    title: 'The Day the Earth Smiled',
+    kind: 'Cassini mosaic · PIA17172',
+    alt: 'Saturn in shadow with its main rings and faint outer rings backlit by the Sun, photographed by Cassini.',
+    credit: 'NASA/JPL-Caltech/SSI',
+    source: 'https://science.nasa.gov/resource/the-day-the-earth-smiled/',
+  },
   exoplanets: {
     src: asset('wasp-39b'),
     width: 1440,
