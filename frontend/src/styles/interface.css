@@ -285,3 +285,5 @@ input[type="file"]::file-selector-button {
 
 
 .compare-entry { margin:var(--space-4) var(--gutter); }
+
+button:not([role="tab"]), a.button, input:is([type=submit],[type=button]), button[role="tab"] { border-radius:var(--radius-button) !important; }
