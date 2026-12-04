@@ -108,11 +108,11 @@ export default function Landing() {
         description="NVIP connects astronomical observations, Earth imagery, scientific research, and artificial intelligence in one place to explore."
         media={
           <>
+            <AmbientSky scene="landing" />
             <div className="landing-hero-media">
               <img className={dark ? "hero-jupiter" : "hero-sun"} src={scene.src} alt={scene.alt}
                 width={scene.width} height={scene.height} fetchPriority="high" />
             </div>
-            <AmbientSky scene="landing" />
           </>
         }
         footer={
