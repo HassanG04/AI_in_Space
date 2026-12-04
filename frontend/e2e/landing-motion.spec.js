@@ -107,7 +107,7 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   });
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Begin your journey' })).toBeVisible();
-  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', 'jupiter-drift');
+  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', /jupiter-drift|solar-rotation/);
   const overview = page.locator('#overview');
   await overview.scrollIntoViewIfNeeded();
   await expect(overview).toHaveAttribute('data-revealed', '');

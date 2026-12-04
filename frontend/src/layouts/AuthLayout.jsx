@@ -5,12 +5,27 @@ import Logo from '../components/branding/Logo.jsx';
 import AmbientSky from '../features/ambient/AmbientSky.jsx';
 import SoundToggle from '../features/audio/SoundToggle.jsx';
 import { useAudio } from '../features/audio/context.js';
-import { imagery } from '../pages/public/imagery.js';
+import { useEffect, useRef } from 'react';
 import '../pages/account/auth.css';
 
 export default function AuthLayout() {
   const { onNavigationClick } = useAudio();
-  const { saturn } = imagery;
+  const disk = useRef(null);
+  useEffect(() => {
+    const video = disk.current;
+    let visible = false;
+    function sync() {
+      if (visible && !document.hidden) void video.play().catch(() => {});
+      else video.pause();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(video);
+    document.addEventListener('visibilitychange', sync);
+    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync); video.pause(); };
+  }, []);
   return (
     <div className="auth-layout">
       <a className="skip-link" href="#main-content">Skip to account form</a>
@@ -28,15 +43,16 @@ export default function AuthLayout() {
       <figure className="auth-image" aria-labelledby="auth-image-credit">
         <AmbientSky scene="saturn" />
         <div className="auth-orbits" aria-hidden="true" />
-        <img className="auth-saturn" src={saturn.src} width={saturn.width} height={saturn.height}
-          alt={saturn.alt} decoding="async" />
+        <video className="auth-disk" ref={disk} muted loop playsInline preload="metadata"
+          poster="/imagery/accretion-disk.webp" src="/imagery/accretion-disk.webm"
+          aria-label="Glowing gas orbiting a black hole in a NASA simulation" />
         <div className="auth-editorial motion-enter">
           <p className="auth-editorial-title">The universe is waiting.</p>
           <p>A world of discovery begins with curiosity.</p>
         </div>
         <figcaption id="auth-image-credit">
-          <span>{saturn.title} · {saturn.kind}</span>
-          <a href={saturn.source}>{saturn.credit}</a>
+          <span>Black hole accretion disk · Simulation</span>
+          <a href="https://svs.gsfc.nasa.gov/13326/">NASA Goddard / Jeremy Schnittman</a>
         </figcaption>
       </figure>
     </div>

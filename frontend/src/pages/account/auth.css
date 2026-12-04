@@ -184,7 +184,7 @@
 }
 .auth-orbits::after { inset: -88% -26% 0% 24%; border-color: rgb(140 185 245 / 12%); }
 
-.auth-saturn {
+.auth-disk {
   display: block;
   width: calc(100% + 2 * var(--auth-image-inset));
   height: auto;
@@ -237,6 +237,5 @@
 
 .auth-orbits { animation: orbit-turn 110s linear infinite; }
 .auth-orbits::before { box-shadow: 0 -4px 6px -4px var(--research); }
-.auth-saturn { animation:saturn-drift 38s ease-in-out infinite alternate; }
 @keyframes orbit-turn { to { transform:rotate(1turn); } }
-@keyframes saturn-drift { to { transform:scale(1.04) rotate(4deg); } }
+.auth-disk { aspect-ratio: 16 / 9; object-fit: contain; }

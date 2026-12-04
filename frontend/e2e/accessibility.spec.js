@@ -87,7 +87,7 @@ test('Saturn registration at 320px with high contrast and 200% text', async ({ p
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true, text_scale: 200 })), preferenceKey);
   await page.goto('/register?role=researcher');
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
-  await expect(page.getByRole('img', { name: /Saturn in shadow/ })).toBeVisible();
+  await expect(page.getByLabel(/Glowing gas orbiting/)).toBeVisible();
   const findings = await audit(page, info);
   expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
 });
