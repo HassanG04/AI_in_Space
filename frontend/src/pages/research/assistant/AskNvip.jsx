@@ -76,7 +76,8 @@ function AssistantWorkspace({ initial, researcher }) {
     if (retryId) updateTurn(id, { state: 'pending', error: '' });
     else setTurns((current) => [...current, { id, question, state: 'pending' }]);
     try {
-      const reply = await askResearchQuestion(question, controller.signal);
+      const history = turns.filter((turn) => turn.id < id && turn.state === 'complete').map((turn) => turn.question);
+      const reply = await askResearchQuestion(question, controller.signal, history);
       if (active.current !== request || controller.signal.aborted) return;
       updateTurn(id, { state: 'complete', reply });
       setDraft((current) => current.trim() === question ? '' : current);
@@ -150,7 +151,7 @@ function AssistantWorkspace({ initial, researcher }) {
                 <span className="ask-count" id="ask-count">{length.toLocaleString('en-US')} / {questionLimit.toLocaleString('en-US')} characters</span>
               </div>
               {length > questionLimit && <p id="ask-length-error">Shorten your question to 2,000 characters or fewer.</p>}
-              <p id="ask-privacy" className="ask-note">Question history stays in this page and is discarded when you leave or refresh. The model treats each submission independently. Avoid including private information.</p>
+              <p id="ask-privacy" className="ask-note">Follow-up requests include up to four earlier questions from this page. Leaving or refreshing clears the conversation. Avoid including private information.</p>
             </form>
           </section>
 
