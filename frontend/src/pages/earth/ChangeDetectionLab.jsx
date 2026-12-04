@@ -53,7 +53,7 @@ async function loadReference(signal) {
   return Object.fromEntries(entries);
 }
 
-function Lab({ example, unknownPair }) {
+export function ComparisonWorkbench({ example, unknownPair = false, gallery = false }) {
   const [uploads, setUploads] = useState({});
   const [checking, setChecking] = useState({});
   const [aligned, setAligned] = useState(false);
@@ -163,7 +163,7 @@ function Lab({ example, unknownPair }) {
 
   return (
     <div className="earth-page" data-destination="earth">
-      <header className="earth-heading"><nav aria-label="Breadcrumb"><Link to="/earth">Earth Observation</Link></nav>
+      {!gallery && <><header className="earth-heading"><nav aria-label="Breadcrumb"><Link to="/earth">Earth Observation</Link></nav>
         <p className="earth-label">Paired raster analysis</p><h1>Compare images</h1>
         <p>{researcher ? 'Compare aligned RGB rasters and inspect directional model outputs, joint support and release provenance.'
           : 'Compare two views of the same place to see where the model estimates gains or losses in vegetation and surface water.'}</p>
@@ -172,7 +172,7 @@ function Lab({ example, unknownPair }) {
         <Button to={`?pair=${referencePair.id}`} variant={example ? 'primary' : 'secondary'}>Verified example</Button>
         <Button to="/earth/change-detection" variant={example ? 'secondary' : 'primary'}>Upload a pair</Button>
         <Link to="/earth/gallery">Satellite Gallery</Link>
-      </div>
+      </div></>}
       {unknownPair && <ScientificNotice>The requested gallery pair is unavailable. Choose the verified example or upload your own aligned pair.</ScientificNotice>}
       {disabled && <ScientificNotice>Satellite comparison is disabled or the model is unavailable on this service. You can still inspect the imagery.</ScientificNotice>}
       {health.error && <div className="actions"><p>Service availability could not be confirmed.</p><Button onClick={health.retry} variant="secondary">Check service again</Button></div>}
@@ -213,7 +213,7 @@ function Lab({ example, unknownPair }) {
           </label>}
           <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
           <div className="actions">
-            <Button type="submit" disabled={state.pending || disabled || validating}>Run comparison</Button>
+            <Button type="submit" disabled={state.pending || disabled || validating}>{gallery ? 'Run model on this pair' : 'Run comparison'}</Button>
             {state.pending && <Button variant="secondary" onClick={reset}>Cancel request</Button>}
           </div>
           {state.pending && <LoadingState message="The scientific service is processing the pair…" />}
@@ -233,5 +233,5 @@ export default function ChangeDetectionLab() {
   const [params] = useSearchParams();
   const pairs = params.getAll('pair');
   const example = pairs.length === 1 && pairs[0] === referencePair.id;
-  return <Lab key={params.toString()} example={example} unknownPair={pairs.length > 0 && !example} />;
+  return <ComparisonWorkbench key={params.toString()} example={example} unknownPair={pairs.length > 0 && !example} />;
 }
