@@ -4,7 +4,8 @@ import hmac
 import secrets
 import uuid
 
-from .database import get_connection, is_integrity_error
+from .database import get_connection, is_integrity_error, uses_app_identity, app_cursor
+from .web_accounts import authenticate, api_profile
 
 
 class DuplicateEmailError(Exception):
@@ -68,6 +69,16 @@ def register_user(full_name, email, password):
     if len(password) < 12 or len(password) > 128:
         raise ValueError("Password must be between 12 and 128 characters.")
 
+    if uses_app_identity():
+        try:
+            with app_cursor() as cursor:
+                _, payload, _ = authenticate(cursor, {"name": full_name, "email": email, "password": password, "role": "explorer"}, True, browser=False)
+                return payload["user"]
+        except Exception as exc:
+            if is_integrity_error(exc) and any(f"({code})" in str(exc) for code in (2601, 2627)):
+                raise DuplicateEmailError from exc
+            raise
+
     user_id = str(uuid.uuid4())
     password_hash = hash_password(password)
     connection = get_connection()
@@ -109,6 +120,11 @@ def login_user(email, password):
     email = email.strip().casefold()
     if not email or not password or len(password) > 128:
         return None
+
+    if uses_app_identity():
+        with app_cursor() as cursor:
+            status, result, _ = authenticate(cursor, {"email": email, "password": password}, False, browser=False)
+            return result if status == 200 else None
 
     connection = get_connection()
     try:
@@ -175,6 +191,10 @@ def get_user_for_token(session_token):
         return None
 
     token_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
+    if uses_app_identity():
+        with app_cursor() as cursor:
+            row = cursor.execute("EXEC auth.WebSession ?", token_hash).fetchone()
+            return api_profile(row) if row else None
     connection = get_connection()
     try:
         cursor = connection.cursor()
@@ -209,6 +229,9 @@ def logout_user(session_token):
         return False
 
     token_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
+    if uses_app_identity():
+        with app_cursor() as cursor:
+            return bool(cursor.execute("EXEC auth.CloseWebSession ?", token_hash).fetchval())
     connection = get_connection()
     try:
         cursor = connection.cursor()
@@ -256,6 +279,9 @@ def _preferences_dict(row):
 
 
 def get_user_preferences(user_id):
+    if uses_app_identity():
+        with app_cursor() as cursor:
+            return _preferences_dict(cursor.execute("EXEC auth.WebPreferences ?", user_id).fetchone())
     connection = get_connection()
     try:
         cursor = connection.cursor()
@@ -311,6 +337,10 @@ def update_user_preferences(user_id, updates):
         ):
             raise ValueError("text_scale must be between 0.50 and 3.00.")
 
+    if uses_app_identity():
+        with app_cursor() as cursor:
+            values = [updates.get(key) for key in DEFAULT_PREFERENCES]
+            return _preferences_dict(cursor.execute("EXEC auth.WebPreferences ?,1,?,?,?,?,?,?", user_id, *values).fetchone())
     connection = get_connection()
     try:
         cursor = connection.cursor()

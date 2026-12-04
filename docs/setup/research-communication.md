@@ -1,16 +1,25 @@
 # Research workspace communication
 
-The Azure web app uses its managed identity to run two procedures in `NASA_DB`. A workspace membership links an existing `auth.Users` record to a workspace. The procedures check the session expiry, revocation, active account and membership on every request. The app only needs execution rights on these procedures. An operator currently provisions workspaces and members.
+Signed-in researchers can create a private workspace, issue a single-use invitation and share messages or HTTPS links. Open **Research Center → Research workspaces**. A colleague registers as a researcher, chooses **Join workspace** and pastes the code. Share the code privately; anyone holding it can redeem it once within 24 hours. Display names are chosen by account holders. The conversation refreshes while its tab is visible.
 
 ## Database setup
 
-Apply [the SQL migration](../../AI/sql/research_communication.sql) to `NASA_DB` as an administrator. Execute the `GO`-separated batches on one connection inside a transaction and commit after all succeed. The migration is rerunnable. The database must already contain `auth.Users`, `auth.UserSessions` and the `ai-in-space` app identity.
+Apply [the messaging schema](../../AI/sql/research_communication.sql) followed by [the web account migration](../../AI/sql/workspace_accounts.sql) to `NASA_DB` as an administrator. Execute each migration's `GO`-separated batches on one connection inside a transaction and commit after all succeed. Both migrations are rerunnable. The database must already contain `auth.Users`, `auth.UserSessions` and the `ai-in-space` app identity.
 
 The public exoplanet catalog uses a separate table, `dbo.NVIPCatalogItems`. After a database replacement, restore it from the model release with [the catalog loader](../../AI/load_sql_catalog.py) and grant the app SELECT on that table. Verify that the website returns `source: azure-sql` for both missions.
 
 ## Backend contract
 
-Both actions use `/api/workspaces/{workspace_uuid}/messages`. The backend requires an opaque bearer session token, hashes it with SHA-256, and compares the hex digest with `auth.UserSessions.token_hash`. Author identity comes from the database. Tokens belong in the Authorization header. The frontend preview has no session token.
+Browser sign-in uses a Secure, HttpOnly, SameSite=Lax host-only cookie. Sessions expire after 12 hours, and logout revokes the server record. Browser writes send JSON and `X-NVIP-Request: 1`. Existing bearer-token clients can continue using the message endpoints. The server hashes tokens before SQL lookup. New accounts use salted PBKDF2-HMAC-SHA256 with 600,000 iterations. Older imported rows without a registered salt require a separately verified credential enrollment. Guest previews have no messaging privileges.
+
+| Endpoint | Purpose |
+| --- | --- |
+| POST `/api/web/auth/register`, `/api/web/auth/login`, `/api/web/auth/logout` | Register, sign in, or revoke a browser session |
+| GET `/api/web/auth/me` | Current account or null |
+| GET or POST `/api/workspaces` | List the current researcher's rooms or create a room |
+| POST `/api/workspaces/invites`, `/api/workspaces/join` | Owner creates an invitation or researcher redeems the code |
+
+The following actions use `/api/workspaces/{workspace_uuid}/messages`.
 
 | Action | Request | Success |
 | --- | --- | --- |
@@ -19,4 +28,4 @@ Both actions use `/api/workspaces/{workspace_uuid}/messages`. The backend requir
 
 Message IDs are decimal strings. Times are UTC. Render message bodies as text. HTTP 401 means credentials are missing or malformed. HTTP 403 means the session does not grant access. HTTP 409 means a client ID was reused for different text. HTTP 503 means the database is unavailable.
 
-The remaining frontend work is to integrate account sign-in and workspace selection, then display the message list and composer. File sharing needs a separate upload and access contract.
+Messages support plain text and HTTPS links to research work. Linked documents keep their existing access permissions.

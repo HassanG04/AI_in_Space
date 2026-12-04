@@ -5,6 +5,8 @@ bodies use JSON unless stated otherwise. Authentication uses a bearer token in
 the `Authorization` header. Sessions expire after 12 hours. Registration always
 creates an `Explorer`; clients cannot select a role.
 
+These routes serve bearer-token clients. The website uses the [browser account and workspace routes](setup/research-communication.md). In the managed-identity deployment, both use the same accounts and session store in `NASA_DB`.
+
 ## `POST /api/auth/register`
 
 Authentication: none.

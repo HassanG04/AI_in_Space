@@ -24,6 +24,7 @@ export const destinations = [
     description: 'Investigate scientific questions and trace the literature behind them.',
     tools: [
       { path: 'assistant', name: 'Ask NVIP', description: 'Source-grounded scientific questions are planned. Question answering is unavailable in this release.' },
+        { path: 'workspaces', name: 'Research workspaces', description: 'Discuss findings and share links in private workspaces.' },
       { path: 'literature', name: 'Scientific Literature', description: 'A curated reference corpus has been prepared. Search and document retrieval are unavailable in this release.' },
     ],
   },

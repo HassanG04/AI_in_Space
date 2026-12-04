@@ -32,7 +32,7 @@ test('the orbital mark is shared across lockups and the favicon serves at small 
   const primary = page.getByRole('banner').getByRole('link', { name: 'NVIP NASA Visual Intelligence Platform' });
   await expect(primary).toBeVisible();
   await expect(primary.locator('.brand-orbit-back')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
 });
 
 test('contextual navigation keeps a distinct active state and credit links stay underlined', async ({ page }) => {

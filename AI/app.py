@@ -30,6 +30,7 @@ from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
+from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -103,7 +104,7 @@ def satellite_preview(image):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def respond(self, code, body, kind="application/json"):
+    def respond(self, code, body, kind="application/json", *, cookie=None):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
         self.send_response(code)
@@ -111,11 +112,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(body)))
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Cache-Control","no-store")
+        if cookie:
+            self.send_header("Set-Cookie",cookie)
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if url.path == "/api/auth/me":
             scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
             if not separator or scheme.lower() != "bearer" or not token.strip():
@@ -247,6 +252,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
         if url.path == ROUTE:
@@ -270,6 +277,8 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/auth/register":
                 try:
                     user = register_user(payload.get("full_name"), payload.get("email"), payload.get("password"))
+                except RequestError as error:
+                    return self.respond(error.status, {"error": str(error)})
                 except DuplicateEmailError:
                     return self.respond(409, {"error": "Email already registered."})
                 except ValueError as error:
@@ -284,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(429, {"error": "Too many login attempts. Try again later."})
                 try:
                     result = login_user(payload.get("email"), payload.get("password"))
+                except RequestError as error:
+                    return self.respond(error.status, {"error": str(error)})
                 except Exception as error:
                     self.log_error("Login failed: %s", type(error).__name__)
                     return self.respond(503, {"error": "Login is temporarily unavailable."})

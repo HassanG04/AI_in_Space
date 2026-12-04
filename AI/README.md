@@ -74,6 +74,8 @@ The [deployment workflow](../.github/workflows/deploy-exoplanet-demo.yml) runs w
 
 ## Satellite change demo
 
+For the production sign-in and workspace configuration, see the [Azure SQL communication setup](../docs/setup/research-communication.md). The bearer-token API and the website share the same registered accounts on Azure.
+
 The same site serves `/satellite-change` and `POST /api/v1/images/predict-change`.
 The page accepts aligned raster imagery by drag and drop or the file chooser,
 including JPEG, PNG, TIFF, WebP, GIF, BMP, AVIF and HEIC. The earlier image is

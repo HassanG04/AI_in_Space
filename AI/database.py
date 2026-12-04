@@ -1,4 +1,18 @@
+from contextlib import closing, contextmanager
 import os
+
+from .sql_catalog import connect
+
+
+def uses_app_identity():
+    return bool(os.environ.get("NVIP_SQL_SERVER") and not os.environ.get("NVIP_SQL_CONNECTION_STRING"))
+
+
+@contextmanager
+def app_cursor():
+    with closing(connect(os.environ["NVIP_SQL_SERVER"])) as db, db, closing(db.cursor()) as cursor:
+        db.timeout = 12
+        yield cursor
 
 
 def get_connection():
