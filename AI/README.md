@@ -50,6 +50,25 @@ Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1
 | POST /api/classify/image | image as base64 PNG (96 × 64 dark-on-white plot) | class and decision margin |
 | POST /api/priority | mission, planet_radius (Earth radii), insolation (Earth flux), depth_ppm, magnitude | score, priority, evidence coverage, components |
 | GET /api/catalog | optional q, mission, priority | up to 40 matched entries |
+| POST /api/auth/register | full_name, email, password | Explorer account |
+| POST /api/auth/login | email, password | user, bearer session token, expiry |
+| POST /api/auth/logout | bearer session token | revokes the current session |
+| GET /api/auth/me | bearer session token | authenticated user |
+| GET /api/user/preferences | bearer session token | saved preferences or defaults |
+| PATCH /api/user/preferences | bearer session token; one or more preference fields | updated preferences |
+
+Request and response examples, validation rules, authentication, and error
+statuses for auth and preferences are in
+[the API contracts](../docs/api-contracts-auth.md). The auth endpoint tests use
+mocked database calls and can be run from the repository root with
+`python -m unittest discover -s tests -p "test_auth_api.py" -v`.
+An opt-in SQL integration test exercises registration, duplicate accounts,
+login, session revocation and expiry, and preference queries against the
+configured local database. Set `NVIP_SQL_CONNECTION_STRING` privately, then
+set `NVIP_RUN_SQL_INTEGRATION=1` and run
+`python -m unittest discover -s tests -p "test_auth_sql_integration.py" -v`.
+It creates one unique temporary account and removes that account and its
+sessions/preferences after the test.
 
 The [deployment workflow](../.github/workflows/deploy-exoplanet-demo.yml) runs when a change to the packaged app, satellite model, or deployment workflow reaches `main`. It can also be run manually from `main`. It uses the documented Azure connection, an existing App Service and the `AZURE_EXOPLANET_APP` GitHub Actions variable. The workflow verifies the deployed Git commit through `/api/health` and tests both model families on the live site.
 
