@@ -21,6 +21,7 @@ export default function AudioProvider({ children }) {
     return instance;
   });
   const status = useSyncExternalStore(engine.subscribe, engine.getStatus);
+  const playbackState = useSyncExternalStore(engine.subscribePlayback, engine.getPlaybackState);
   const onNavigationClick = useMemo(() => createNavigationHandler(engine.navigate), [engine]);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export default function AudioProvider({ children }) {
   const value = useMemo(() => ({
     preferences,
     status,
+    playbackState,
     update,
     restoreDefaults: () => update(defaultPreferences),
     preview: engine.preview,
@@ -55,7 +57,7 @@ export default function AudioProvider({ children }) {
     activate: engine.activate,
     startSonification: engine.startSonification,
     stopSonification: engine.stopSonification,
-  }), [engine, onNavigationClick, preferences, status, update]);
+  }), [engine, onNavigationClick, playbackState, preferences, status, update]);
 
   return <AudioState.Provider value={value}><AudioRoute engine={engine} />{children}</AudioState.Provider>;
 }

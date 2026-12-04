@@ -18,7 +18,7 @@ const availableTones = [
 const anySoundscape = Object.values(soundscapes).some(Boolean);
 
 export default function SoundSettings() {
-  const { preferences, status, update, restoreDefaults, preview, activate } = useAudio();
+  const { preferences, status, playbackState, update, restoreDefaults, preview, activate } = useAudio();
   const [tone, setTone] = useState(audioEvents.navigation);
   const effectsStatus = {
     waiting: 'Use Start sound to activate your saved audio preferences.',
@@ -57,6 +57,7 @@ export default function SoundSettings() {
         })}
       </div>
       <p className="sound-status" role="status">{!preferences.enabled ? 'Master sound is off.' :
+        playbackState === 'retry' ? 'The background track could not play. Select Start sound to retry.' :
         !preferences.effects ? 'Interface effects are off.' :
         !preferences.effectsVolume ? 'Effects volume is 0%.' : effectsStatus[status]}</p>
       <div className="sound-preview actions">
