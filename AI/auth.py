@@ -4,9 +4,7 @@ import hmac
 import secrets
 import uuid
 
-import pyodbc
-
-from .database import get_connection
+from .database import get_connection, is_integrity_error
 
 
 class DuplicateEmailError(Exception):
@@ -95,11 +93,10 @@ def register_user(full_name, email, password):
             "email": email,
             "role": "Explorer",
         }
-    except pyodbc.IntegrityError as exc:
+    except Exception as exc:
         connection.rollback()
-        raise DuplicateEmailError from exc
-    except Exception:
-        connection.rollback()
+        if is_integrity_error(exc):
+            raise DuplicateEmailError from exc
         raise
     finally:
         connection.close()
