@@ -10,6 +10,7 @@ import { roles } from '../../context/auth.js';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
+import { useDarkTheme } from '../../features/accessibility/useDarkTheme.js';
 import { imagery } from './imagery.js';
 import './landing.css';
 
@@ -88,6 +89,8 @@ function AccountPath({ path }) {
 }
 
 export default function Landing() {
+  const dark = useDarkTheme();
+  const scene = dark ? imagery.jupiter : imagery.sun;
   const { hash, key } = useLocation();
   const page = useRef(null);
   useSectionReveal(page);
@@ -106,8 +109,8 @@ export default function Landing() {
         media={
           <>
             <div className="landing-hero-media">
-              <img src={imagery.jupiter.src} alt={imagery.jupiter.alt}
-                width={imagery.jupiter.width} height={imagery.jupiter.height} fetchPriority="high" />
+              <img className={dark ? "hero-jupiter" : "hero-sun"} src={scene.src} alt={scene.alt}
+                width={scene.width} height={scene.height} fetchPriority="high" />
             </div>
             <AmbientSky scene="landing" />
           </>
@@ -120,8 +123,8 @@ export default function Landing() {
               </Link>
             </div>
             <div className="landing-hero-credit">
-              <p>Crescent Jupiter · JunoCam</p>
-              <ImageCredit image={imagery.jupiter} />
+              <p>{scene.title} · {scene.kind}</p>
+              <ImageCredit image={scene} />
             </div>
           </div>
         }>

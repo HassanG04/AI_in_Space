@@ -88,14 +88,13 @@ test('the canvas stops while offscreen or the document reports it is hidden', as
   await expect(sky).toHaveAttribute('data-motion', 'running');
 });
 
-test('Cassini imagery accompanies both account routes, with role carryover and the workspace still static', async ({ page }) => {
+test('The NASA accretion disk accompanies both account routes, with role carryover and the workspace still static', async ({ page }) => {
   await page.goto('/login');
-  const saturn = page.getByRole('img', { name: /Saturn in shadow/ });
-  const credit = page.getByRole('link', { name: 'NASA/JPL-Caltech/SSI' });
+  const video = page.getByLabel('Glowing gas orbiting a black hole in a NASA simulation');
   const assertImage = async () => {
-    await expect(saturn).toHaveAttribute('src', /cassini-saturn-pia17172\.webp$/);
-    await expect.poll(() => saturn.evaluate((image) => image.naturalWidth)).toBe(1440);
-    await expect(credit).toHaveAttribute('href', 'https://science.nasa.gov/resource/the-day-the-earth-smiled/');
+    await expect(video).toHaveAttribute('poster', '/imagery/accretion-disk.webp');
+    await expect(video).toHaveAttribute('src', '/imagery/accretion-disk.webm');
+    await expect(page.getByRole('link',{ name: 'NASA Goddard / Jeremy Schnittman' })).toHaveAttribute('href','https://svs.gsfc.nasa.gov/13326/');
   };
   await assertImage();
   const back = page.getByRole('link', { name: 'Back to NVIP' });
@@ -127,6 +126,6 @@ test('Saturn and account controls reflow at 320px and 200% text', async ({ page 
   await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Create Researcher account' })).toBeEnabled();
-  await expect(page.getByRole('img', { name: /Saturn in shadow/ })).toBeVisible();
+  await expect(page.getByLabel(/Glowing gas orbiting/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

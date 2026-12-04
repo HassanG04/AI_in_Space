@@ -16,7 +16,7 @@ test('Light Curve Lab sonification controls stay accessible at 320px with 200% t
   await page.getByRole('button', { name: 'Transit Simulator', exact: true }).click();
   const player = page.getByRole('region', { name: 'Light curve sonification' });
   await player.getByLabel('Reference pitch').selectOption('440');
-  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const results = await audit(page, info);
   expect(results.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
@@ -87,7 +87,7 @@ test('Saturn registration at 320px with high contrast and 200% text', async ({ p
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ high_contrast: true, text_scale: 200 })), preferenceKey);
   await page.goto('/register?role=researcher');
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
-  await expect(page.getByRole('img', { name: /Saturn in shadow/ })).toBeVisible();
+  await expect(page.getByLabel(/Glowing gas orbiting/)).toBeVisible();
   const findings = await audit(page, info);
   expect(findings.violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
 });

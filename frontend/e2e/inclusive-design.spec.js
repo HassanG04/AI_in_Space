@@ -58,7 +58,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(panel.getByRole('status')).toHaveText('Accessibility defaults restored.');
   await expect(contrastToggle).not.toBeChecked();
   await expect(size).toHaveValue('100');
-  await expect(page.getByRole('checkbox', { name: 'Master sound' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Master sound' })).toBeChecked();
 });
 
 test('landing and Hub links expose their visible names and credit targets', async ({ page }) => {

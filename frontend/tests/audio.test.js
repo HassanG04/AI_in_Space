@@ -7,6 +7,7 @@ import { soundscapeScope, soundscapes } from '../src/features/audio/soundscape.j
 import { audioEvents } from '../src/features/audio/tones.js';
 
 const enabled = { ...defaultPreferences, enabled: true };
+const muted = { ...enabled, enabled: false };
 const asset = '/test-soundscape.ogg';
 const flushAudio = () => new Promise(setImmediate);
 
@@ -110,7 +111,7 @@ test('shared navigation and menu gestures obey master mute, effects preference, 
   const { engine, calls } = mockAudio();
   const attempts = [];
   const handle = createNavigationHandler(() => attempts.push(engine.navigate()));
-  for (const preferences of [defaultPreferences, { ...enabled, effects: false }, { ...enabled, effectsVolume: 0 }]) {
+  for (const preferences of [muted, { ...enabled, effects: false }, { ...enabled, effectsVolume: 0 }]) {
     engine.setPreferences(preferences);
     handle(navigationClick('/hub'));
     assert.equal(await attempts.at(-1), false);
@@ -126,10 +127,10 @@ test('shared navigation and menu gestures obey master mute, effects preference, 
   engine.dispose();
 });
 
-test('preferences default to silent and accept only validated, versioned browser-local preferences', () => {
+test('preferences default to enabled and accept only validated, versioned browser-local preferences', () => {
   const data = new Map();
   const getStorage = () => ({ getItem: (key) => data.get(key), setItem: (...args) => data.set(...args) });
-  assert.deepEqual(readPreferences(getStorage), { enabled: false, ambient: true, effects: true, ambientVolume: 20, effectsVolume: 30 });
+  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, ambientVolume: 20, effectsVolume: 30 });
   for (const value of ['bad JSON', '{"version":2,"preferences":{"enabled":true}}', 'null']) {
     data.set(storageKey, value);
     assert.deepEqual(readPreferences(getStorage), defaultPreferences);
@@ -149,7 +150,7 @@ test('initialization requires activation and empty soundscapes never allocate me
   const { engine, calls } = mockAudio({ registry: {} });
   engine.setScope(soundscapeScope('/research/assistant'));
   assert.equal(engine.getStatus(), 'waiting');
-  assert.equal(await engine.navigate(), false);
+  assert.equal(calls.contexts.length, 0);
   engine.setPreferences(enabled);
   assert.equal(engine.play(audioEvents.success), false);
   engine.setScope(soundscapeScope('/'));
@@ -163,7 +164,7 @@ test('initialization requires activation and empty soundscapes never allocate me
   assert.equal(await engine.navigate(), true);
   assert.equal(calls.oscillators.length, 1);
   assert.equal(calls.requests.length, 0);
-  assert.equal(soundscapeScope('/account'), null);
+  assert.equal(soundscapeScope('/account'), 'account');
   engine.dispose();
   assert.equal(calls.contexts[0].state, 'closed');
   assert.equal(calls.contexts[0].listeners.size, 0);
@@ -207,8 +208,7 @@ test('music fetches only after explicit activation, continues across shared rout
   engine.setScope('methodology');
   assert.equal(calls.requests.length, 3);
   const last = calls.sources.at(-1);
-  last.onended();
-  assert.equal(last.disconnected, true);
+  assert.ok(last.started && !last.disconnected);
   engine.setPreferences({ ...enabled, ambient: false });
   assert.ok(calls.sources.every((node) => node.disconnected));
   assert.equal(calls.oscillators.length, 0);
@@ -220,6 +220,7 @@ test('sonification schedules only pitched observations and releases the single v
   const owner = {};
   const stops = [];
   const plan = { frames: [{ frequency: 220 }, { frequency: null }, { frequency: 440 }], duration: 9, offset: 1, volume: .25 };
+  engine.setPreferences(muted);
   assert.equal(await engine.startSonification(owner, plan, () => {}), null);
   engine.setPreferences({ ...enabled, effects: false, ambient: false });
   const elapsed = await engine.startSonification(owner, plan, (reason) => stops.push(reason));
@@ -228,7 +229,7 @@ test('sonification schedules only pitched observations and releases the single v
   assert.deepEqual(voice.frequencies, [[220, 2], [440, 7]]);
   assert.deepEqual(voice.stops, [10]);
   assert.equal(engine.play(audioEvents.navigation), false);
-  engine.setPreferences(defaultPreferences);
+  engine.setPreferences(muted);
   assert.equal(voice.disconnected, true);
   assert.deepEqual(stops, ['interrupted']);
   engine.setPreferences(enabled);
@@ -284,21 +285,20 @@ test('volume, readiness, rate limits, visibility and cleanup gate tones', async 
   assert.equal(calls.oscillators[1].disconnected, true);
   assert.equal(await engine.preview(audioEvents.warning), false);
   engine.setVisible(true);
-  assert.equal(engine.play(audioEvents.navigation), false);
   assert.equal(await engine.navigate(), true);
   assert.equal(calls.contexts.length, 1);
-  engine.setPreferences(defaultPreferences);
+  engine.setPreferences(muted);
   assert.equal(calls.oscillators[2].disconnected, true);
   assert.equal(engine.play(audioEvents.warning), false);
   unsubscribe();
-  assert.deepEqual(statuses, ['ready', 'waiting', 'ready', 'waiting']);
+  assert.deepEqual(statuses, ['ready', 'waiting']);
   engine.dispose();
 });
 
 test('ambient and effects are independent and master mute stops both immediately', async () => {
   const { engine, calls } = mockAudio({ registry: { hub: asset } });
   engine.setScope('hub');
-  engine.setPreferences({ ...defaultPreferences, ambientVolume: 64, effects: false });
+  engine.setPreferences({ ...muted, ambientVolume: 64, effects: false });
   assert.equal(await engine.activate(), false);
   assert.equal(calls.requests.length, 0);
   engine.setPreferences({ ...enabled, ambientVolume: 64, effects: false });
@@ -321,7 +321,7 @@ test('ambient and effects are independent and master mute stops both immediately
   engine.setPreferences(enabled);
   await flushAudio();
   const second = calls.sources[1];
-  engine.setPreferences(defaultPreferences);
+  engine.setPreferences(muted);
   assert.equal(second.disconnected, true);
   assert.equal(calls.oscillators[0].disconnected, true);
   engine.dispose();
@@ -351,7 +351,7 @@ test('unavailable APIs and blocked playback fail quietly and only explicit retry
 });
 
 test('a pending activation cannot play after mute, visibility loss, or disposal', async () => {
-  for (const interrupt of [(engine) => engine.setPreferences(defaultPreferences), (engine) => engine.setVisible(false),
+  for (const interrupt of [(engine) => engine.setPreferences(muted), (engine) => engine.setVisible(false),
     (engine) => engine.dispose()]) {
     let complete;
     const { engine, calls } = mockAudio({ resume: (context) => new Promise((resolve) => {
@@ -406,10 +406,10 @@ test('loading aborts on navigation or hide and late decodes cannot start backgro
   await flushAudio();
   assert.equal(calls.sources.length, 0);
   engine.setVisible(false);
-  assert.equal(calls.requests[1].signal.aborted, true);
+  assert.equal(calls.requests[1].signal.aborted, false);
   complete();
   await flushAudio();
-  assert.equal(calls.sources.length, 0);
+  assert.equal(calls.sources.length, 1);
   engine.setVisible(true);
   engine.setScope('earth');
   assert.equal(calls.requests.length, 2);

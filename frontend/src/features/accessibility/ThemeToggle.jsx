@@ -1,24 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useDarkTheme } from './useDarkTheme.js';
 import { Moon, Sun } from 'lucide-react';
 
-const system = window.matchMedia('(prefers-color-scheme: dark)');
-const root = document.documentElement;
-function saved() {
-  try { return localStorage.getItem('nvip.theme'); } catch { return null; }
-}
-function followSystem() {
-  const value = saved();
-  root.dataset.theme = ['light','dark'].includes(value) ? value : system.matches ? 'dark' : 'light';
-}
-system.addEventListener('change', followSystem);
-window.addEventListener('storage', followSystem);
-function subscribe(callback) {
-  const observer = new MutationObserver(callback);
-  observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  return () => observer.disconnect();
-}
 export default function ThemeToggle() {
-  const dark = useSyncExternalStore(subscribe, () => root.dataset.theme === 'dark');
+  const dark = useDarkTheme();
+  const root = document.documentElement;
   function switchTheme(event) {
     const next = dark ? 'light' : 'dark';
     const bounds = event.currentTarget.getBoundingClientRect();

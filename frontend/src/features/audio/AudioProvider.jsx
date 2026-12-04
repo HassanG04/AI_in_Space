@@ -26,9 +26,18 @@ export default function AudioProvider({ children }) {
 
   useEffect(() => {
     const updateVisibility = () => engine.setVisible(!document.hidden);
+    function soundForPress(event) {
+      if (!event.isTrusted || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const control = event.target.closest?.('button, a[href], summary, [role="button"], input[type="radio"], input[type="checkbox"], input[type="submit"]');
+      if (!control || control.matches(':disabled, [aria-disabled="true"]') || control.closest('[data-own-audio]')) return;
+      const cue = control.matches('a[href]') ? 'navigation' : 'selection';
+      void engine.press(cue);
+    }
     updateVisibility();
+    document.addEventListener('click', soundForPress, true);
     document.addEventListener('visibilitychange', updateVisibility);
     return () => {
+      document.removeEventListener('click', soundForPress, true);
       document.removeEventListener('visibilitychange', updateVisibility);
       engine.dispose();
     };

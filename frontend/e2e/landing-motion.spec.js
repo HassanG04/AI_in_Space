@@ -55,7 +55,7 @@ test('keyboard scrubbing keeps the planet, brightness and marker in sync', async
 test('playback pauses, finishes once, and stops when scrolled away without playing sound', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript((key) => {
-    localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled: true, effects: true } }));
+    localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled: true, effects: false } }));
     const start = OscillatorNode.prototype.start;
     window.transitOscillatorStarts = 0;
     OscillatorNode.prototype.start = function (...args) {
@@ -66,7 +66,7 @@ test('playback pauses, finishes once, and stops when scrolled away without playi
   await preview(page);
   await page.clock.install();
   await page.goto('/exoplanets');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider');
   const play = demo.getByRole('button', { name: 'Play transit' });
@@ -107,7 +107,7 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   });
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Begin your journey' })).toBeVisible();
-  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', 'jupiter-drift');
+  await expect(page.locator('.landing-hero-media img')).toHaveCSS('animation-name', /jupiter-drift|solar-rotation/);
   const overview = page.locator('#overview');
   await overview.scrollIntoViewIfNeeded();
   await expect(overview).toHaveAttribute('data-revealed', '');

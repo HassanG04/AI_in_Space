@@ -2,17 +2,17 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useAudio } from './context.js';
 
 export default function SoundToggle() {
-  const { preferences, playbackState, activate, update } = useAudio();
-  const active = playbackState === 'active';
-  const Icon = active ? Volume2 : VolumeX;
-  const title = active ? 'Mute NVIP sound' : playbackState === 'retry' ? 'Retry NVIP sound' : 'Start NVIP sound';
+  const { preferences, playbackState, status, activate, update } = useAudio();
+  const retry = preferences.enabled && (playbackState === 'retry' || status === 'blocked');
+  const Icon = preferences.enabled ? Volume2 : VolumeX;
+  const title = retry ? 'Retry NVIP sound' : preferences.enabled ? 'Mute NVIP sound' : 'Start NVIP sound';
 
   function toggle() {
-    if (preferences.enabled && !active) void activate();
-    else update({ enabled: !active });
+    if (retry) void activate();
+    else update({ enabled: !preferences.enabled });
   }
   return (
-    <button className="sound-toggle" type="button" aria-label="NVIP sound" aria-pressed={active} title={title}
+    <button data-own-audio="" className="sound-toggle" type="button" aria-label="NVIP sound" aria-pressed={preferences.enabled} title={title}
       onClick={toggle}>
       <Icon size={19} aria-hidden="true" />
     </button>

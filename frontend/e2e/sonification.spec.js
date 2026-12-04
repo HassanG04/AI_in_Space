@@ -40,13 +40,12 @@ test('saved music stays silent until activation and keeps playing across public 
   const loads = musicRequests(page);
   await monitorAudio(page, true);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
-  await page.getByText('Music credits', { exact: true }).press('Enter');
-  await expect(page.getByRole('link', { name: 'Almost New' })).toHaveAttribute('href', /USUAN1800008$/);
+  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => window.nvipVoices.length)).toBe(0);
   expect(loads).toEqual([]);
+  await page.getByText('Music credits', { exact: true }).press('Enter');
+  await expect(page.getByRole('link', { name: 'Almost New' })).toHaveAttribute('href', /USUAN1800008$/);
   const sound = page.getByRole('button', { name: 'NVIP sound' });
-  await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(1);
   expect(loads).toEqual(['almost-new.ogg']);
   expect(await page.evaluate(() => {
@@ -71,14 +70,13 @@ test('saved music stays silent until activation and keeps playing across public 
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
+  expect(await page.evaluate(() => window.nvipLoops[0].ended)).toBe(false);
   await page.evaluate(() => {
     delete document.hidden;
     document.dispatchEvent(new Event('visibilitychange'));
   });
   expect(await page.evaluate(() => window.nvipLoops.length)).toBe(1);
-  await sound.click();
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(2);
+  expect(await page.evaluate(() => window.nvipLoops[0].ended)).toBe(false);
   await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipVoices.every((v) => v.ended))).toBe(true);
   await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
@@ -88,7 +86,7 @@ test('workspace music loads on demand, crossfades across tracks and continues ac
   const loads = musicRequests(page);
   await monitorAudio(page);
   await preview(page, 'Researcher');
-  await page.getByRole('button', { name: 'NVIP sound' }).click();
+  await page.getByRole('button', { name: 'Dark theme' }).click();
   const loopCount = () => page.evaluate(() => window.nvipLoops.length);
   await expect.poll(loopCount).toBe(1);
   await enterDestination(page, 'Exoplanet Explorer');
@@ -104,7 +102,7 @@ test('workspace music loads on demand, crossfades across tracks and continues ac
   expect(await loopCount()).toBe(4);
   await workspaceLink(page, 'Behind the Science');
   await expect(page).toHaveURL(/\/methodology$/);
-  await expect.poll(() => page.evaluate(() => window.nvipLoops.every((v) => v.ended))).toBe(true);
+  expect(await page.evaluate(() => window.nvipLoops.at(-1).ended)).toBe(false);
 });
 
 test('a failed music asset is silent and an explicit retry can recover', async ({ page }) => {
@@ -118,7 +116,7 @@ test('a failed music asset is silent and an explicit retry can recover', async (
   await page.goto('/');
   const sound = page.getByRole('button', { name: 'NVIP sound' });
   const failed = page.waitForResponse((response) => response.url().endsWith('/almost-new.ogg') && response.status() === 404);
-  await sound.click();
+  await page.getByRole('button', { name: 'Dark theme' }).click();
   await failed;
   expect(await page.evaluate(() => window.nvipLoops.length)).toBe(0);
   await expect(sound).toHaveAttribute('title', 'Retry NVIP sound');
@@ -142,8 +140,7 @@ test('uploaded flux synchronizes with the chart and playback stops on changes or
   const play = player.getByRole('button', { name: 'Play', exact: true });
   const status = player.getByRole('status');
   await expect(player.getByText(/1 silent gap.*1 rejected CSV row/)).toBeVisible();
-  await expect(play).toBeDisabled();
-  await page.getByRole('button', { name: 'NVIP sound' }).click();
+  await expect(play).toBeEnabled();
   await player.getByLabel('Playback duration').selectOption('8');
   await play.press('Enter');
   await expect(status).toHaveText('Playing');

@@ -170,3 +170,25 @@ test('satellite browser upload, alignment, failure recovery and comparison contr
   expect(exported.quality_mask_applied).toBe(true);
   expect(exported.input_formats).toMatchObject({ before: { format: 'JPEG' }, after: { format: 'WEBP' } });
 });
+
+test('gallery runs each trained model in place on both archived observations', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openWorkspace(page, '/earth/gallery');
+  const galleryTitle = page.getByRole('heading', {name:'Satellite Gallery', level:1});
+  await expect(galleryTitle).toBeVisible();
+  const selector = page.getByLabel('Change detection model');
+  for (const model of releases) {
+    await selector.selectOption(model);
+    const inference = page.waitForResponse(response =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === route);
+    await page.getByRole('button', {name:'Run model on this pair'}).click();
+    const response = await inference;
+    expect(response.status()).toBe(200);
+    const output = await response.json();
+    expect(output.model_id).toBe(model);
+    expect(output.valid_pixels).toBe(65536);
+    await expect(page.locator('.earth-results .earth-toolbar .earth-code')).toHaveText(model);
+    await expect(page.locator('.earth-overlay-stage img').last()).toHaveAttribute('src', output.overlay_png);
+    await expect(page).toHaveURL(/\/earth\/gallery$/);
+  }
+});

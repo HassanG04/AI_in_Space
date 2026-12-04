@@ -19,14 +19,16 @@ export const soundscapes = Object.freeze({
   earth: musicTracks.earth.file,
   research: musicTracks.study.file,
   analytics: musicTracks.study.file,
-  methodology: null,
+  methodology: musicTracks.study.file,
+  account: musicTracks.celestial.file,
+  accessibility: musicTracks.celestial.file,
 });
 
 export function soundscapeScope(pathname) {
   if (pathname === '/') return 'landing';
   const section = pathname.split('/')[1];
   if (section === 'login' || section === 'register') return 'accountEntry';
-  return Object.hasOwn(soundscapes, section) ? section : null;
+  return Object.hasOwn(soundscapes, section) ? section : 'landing';
 }
 
 const crossfadeSeconds = 1.4;
