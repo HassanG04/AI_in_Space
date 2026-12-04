@@ -1,3 +1,5 @@
+import WorkspaceNavigation from './WorkspaceNavigation.jsx';
+import { useAuth } from '../../hooks/useAuth.js';
 import ThemeToggle from '../../features/accessibility/ThemeToggle.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
@@ -8,6 +10,8 @@ import Logo from '../branding/Logo.jsx';
 import { Button } from '../common/primitives.jsx';
 
 export default function PublicNavbar({ exploration = false, landing = false, hub = false, roleLabel }) {
+  const { session } = useAuth();
+  const workspace = exploration || Boolean(session);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const toggle = useRef(null);
@@ -38,26 +42,26 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
     <header className={`site-header${hub ? ' hub-header' : ''}${landing ? ' landing-header' : ''}${scrolled ? ' is-scrolled' : ''}`}
       onKeyDown={closeOnEscape}>
       <div className="frame navbar">
-        <Link to={exploration ? '/hub' : '/'} onClick={followLink}><Logo /></Link>
+        <Link to="/" aria-label="NVIP home" onClick={followLink}><Logo /></Link>
         <NavLink className="science-shortcut" to="/methodology" onClick={followLink}>Behind the Science</NavLink>
         <div className="sound-nav-actions">
           <ThemeToggle /><SoundToggle />
           <button ref={toggle} className="menu-toggle" type="button" onClick={() => setOpen(!open)}
-            aria-expanded={open} aria-controls="site-navigation" aria-label={open ? 'Close menu' : 'Open menu'}>
+            aria-expanded={open} aria-controls={workspace ? 'site-navigation workspace-navigation' : 'site-navigation'} aria-label={workspace ? (open ? 'Close workspace menu' : 'Open workspace menu') : (open ? 'Close menu' : 'Open menu')}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
         <nav id="site-navigation" aria-label="Main navigation" className={open ? 'is-open' : ''}>
           <NavLink to="/earth/change-detection" onClick={followLink}>Compare images</NavLink>
-          {!exploration && <NavLink to="/accessibility" onClick={followLink}>Accessibility</NavLink>}
-          {exploration ? (
+          {!workspace && <NavLink to="/accessibility" onClick={followLink}>Accessibility</NavLink>}
+          {workspace ? (
             <>
               <NavLink to="/hub" end onClick={followLink}>Exploration Hub</NavLink>
 
               {roleLabel && <span className="hub-nav-role">{roleLabel}</span>}
               <NavLink to="/account" className={hub ? 'hub-account-link' : undefined} onClick={followLink}>
                 {hub && <UserRound size={18} aria-hidden="true" />}
-                {hub ? 'Account and Settings' : 'Account'}
+                Account and Settings
               </NavLink>
             </>
           ) : (
@@ -75,6 +79,7 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
           )}
         </nav>
       </div>
+      {workspace && <WorkspaceNavigation open={open} followLink={followLink} />}
     </header>
   );
 }

@@ -25,7 +25,9 @@ export async function workspaceLink(page, name) {
   const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(menu.or(sidebar).first()).toBeVisible();
   if (await menu.isVisible()) await menu.click();
-  await sidebar.getByRole('link', { name, exact: true }).click();
+  const navigation = ['Account and Settings','Exploration Hub'].includes(name)
+    ? page.getByRole('navigation', {name:'Main navigation'}) : sidebar;
+  await navigation.getByRole('link', { name, exact: true }).click();
 }
 
 export async function openBuilder(page, role) {
