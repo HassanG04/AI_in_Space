@@ -27,7 +27,7 @@
 .ask-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .ask-actions .button { gap: var(--space-2); }
 .ask-count { color: var(--cosmic-dust); font: .75rem/1.5 var(--font-mono); }
-.ask-availability { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-left: 2px solid var(--accent); background: var(--observatory); }
+.ask-availability { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3);  background: var(--observatory); }
 .ask-availability svg { margin-top: .2rem; }
 .ask-note, .ask-context { color: var(--cosmic-dust); font-size: .875rem; }
 .ask-suggestions ul, .ask-evidence-list { list-style: none; padding: 0; margin: 0; }

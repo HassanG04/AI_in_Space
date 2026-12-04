@@ -59,7 +59,7 @@
   gap: var(--space-3);
   padding: var(--work-panel, var(--space-4));
   border: 1px solid var(--orbital-border);
-  border-inline-start: 2px solid var(--accent);
+
   border-radius: var(--radius-card);
   background: var(--midnight);
 }

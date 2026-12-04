@@ -22,7 +22,7 @@
 .dataset-status [role="alert"] { color: var(--error); }
 .dataset-file, .dataset-column code { font-family: var(--font-mono); font-size: .8125rem; }
 .dataset-metrics, .dataset-column-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); gap: var(--space-3); }
-.dataset-metrics > div, .dataset-column-counts > div { padding-left: var(--space-3); border-left: var(--border) solid var(--orbital-border); }
+.dataset-metrics > div, .dataset-column-counts > div { padding-left: var(--space-3);  }
 .dataset-metrics dt, .dataset-column-counts dt { color: var(--cosmic-dust); font-size: .8125rem; }
 .dataset-metrics dd { color: var(--accent); font: clamp(1.125rem, 2.2vw, 1.75rem)/1.4 var(--font-display); }
 .dataset-policy { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); }

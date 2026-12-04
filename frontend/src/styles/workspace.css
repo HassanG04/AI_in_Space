@@ -78,7 +78,7 @@
 .workspace-main .exo-catalog .exo-table-scroll { max-block-size: min(70vh, 48rem); }
 .workspace-main .exo-catalog .exo-table thead { position: sticky; top: 0; z-index: 1; }
 .workspace-main .exo-catalog .exo-table th { scroll-margin-block-start: 5em; }
-.workspace-main .exo-identity { border-inline-start: 3px solid var(--accent); }
+.workspace-main .exo-identity {  }
 .workspace-main .exo-measurement-grid .exo-measurements > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-2); }
 .workspace-main .exo-discovery-hero .actions { margin-block-start: var(--space-4); }
 .workspace-main .exo-discovery-hero .actions .button { margin: 0; }
@@ -96,8 +96,8 @@
 .workspace-main .analysis-workbench { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
 .workspace-main .analysis-workbench > .sr-only { position: absolute; }
 .workspace-main .analysis-workbench .analysis-result { --entrance-offset: 0px; }
-.workspace-main .analysis-workbench .analysis-outcome { padding: var(--space-2) var(--space-3); background: var(--observatory); border-inline-start: 2px solid var(--accent); }
-.workspace-main .analysis-workbench > .analysis-error { padding: var(--space-3); border-inline-start: 2px solid var(--error); background: var(--midnight); }
+.workspace-main .analysis-workbench .analysis-outcome { padding: var(--space-2) var(--space-3); background: var(--observatory);  }
+.workspace-main .analysis-workbench > .analysis-error { padding: var(--space-3);  background: var(--midnight); }
 
 .workspace-main .earth-comparison { padding: var(--work-panel); background: var(--deep-space); border: 1px solid var(--orbital-border); border-radius: var(--radius-card); }
 .workspace-main .earth-comparison .earth-reveal { width: min(100%, 50rem); margin-inline: auto; }
@@ -107,13 +107,13 @@
 .workspace-main .earth-results { --entrance-offset: 0px; }
 .workspace-main .earth-results .earth-net strong { font-variant-numeric: tabular-nums; }
 
-.workspace-main .research-service-state { border-inline-start: 2px solid var(--accent); padding: var(--space-2) var(--space-3); background: var(--observatory); }
-.workspace-main .literature-source { border-inline-start: 2px solid var(--accent); }
+.workspace-main .research-service-state {  padding: var(--space-2) var(--space-3); background: var(--observatory); }
+.workspace-main .literature-source {  }
 .workspace-main .literature-source-authors { color: var(--starlight); }
-.workspace-main .ask-turn { border-inline-start: 2px solid var(--control-border); padding-inline-start: var(--space-3); }
-.workspace-main .ask-turn--assistant { border-inline-start-color: var(--accent); }
+.workspace-main .ask-turn {  padding-inline-start: var(--space-3); }
+.workspace-main .ask-turn--assistant {  }
 .workspace-main .research-tools article { align-content: start; }
-.workspace-main .analytics-active-cohort { padding: var(--space-2) var(--space-3); background: var(--observatory); border-inline-start: 3px solid var(--accent); color: var(--starlight); }
+.workspace-main .analytics-active-cohort { padding: var(--space-2) var(--space-3); background: var(--observatory);  color: var(--starlight); }
 .workspace-main #population-cohorts .analytics-table :is(th, td):nth-child(2) { white-space: nowrap; text-align: end; }
 .workspace-main :is(.analytics-cohort-controls, .dataset-drop) { padding: var(--work-panel); border: 1px solid var(--control-border); border-radius: var(--radius-card); background: var(--midnight); }
 .workspace-main :is(.analytics-metrics, .dataset-metrics) dd { color: var(--starlight); font-variant-numeric: tabular-nums; }

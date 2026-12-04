@@ -106,7 +106,7 @@
   gap: var(--space-2);
   padding: var(--space-3);
   border: var(--border) solid var(--orbital-border);
-  border-inline-start: 3px solid var(--accent);
+
   border-radius: var(--radius-input);
   background: var(--midnight);
   font-size: .875rem;
@@ -208,7 +208,7 @@
   align-self: start;
   max-inline-size: 100%;
   padding: var(--space-2) var(--space-3);
-  border-inline-start: 1px solid var(--control-border);
+
   font: var(--type-caption)/1.5 var(--font-mono);
 }
 .auth-image figcaption a { width: fit-content; color: var(--cosmic-dust); }
