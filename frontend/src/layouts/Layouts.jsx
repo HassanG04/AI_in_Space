@@ -54,8 +54,7 @@ function WorkspaceFrame({ children }) {
   const { onNavigationClick } = useAudio();
   const { pathname } = useLocation();
   return (
-    <div className="workspace-layout">
-      <SkipLink />
+    <><SkipLink /><PublicNavbar exploration /><div className="workspace-layout">
       <WorkspaceSidebar />
       <div className="workspace-content">
         <div className="workspace-bar">
@@ -64,6 +63,6 @@ function WorkspaceFrame({ children }) {
         </div>
           <main id="main-content" tabIndex={-1} className="workspace-main">{children}</main>
       </div>
-    </div>
+    </div></>
   );
 }

@@ -276,3 +276,10 @@ input[type="file"]::file-selector-button {
   .destination-grid, .two-column { grid-template-columns: minmax(0, 1fr); }
   .footer-inner { align-items: flex-start; flex-direction: column; }
 }
+
+.site-header { position:sticky; top:0; z-index:20; }
+.science-shortcut { font-size:.9rem; line-height:1.25; }
+.science-shortcut.active { color:var(--accent); text-decoration:underline; text-underline-offset:.35em; }
+.workspace-layout .workspace-sidebar { top:4.75rem; }
+@media(max-width:650px) { .navbar { flex-wrap:wrap; gap:.4rem; } .navbar .science-shortcut { margin-inline-start:auto; } }
+
