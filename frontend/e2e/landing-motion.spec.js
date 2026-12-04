@@ -66,7 +66,7 @@ test('playback pauses, finishes once, and stops when scrolled away without playi
   await preview(page);
   await page.clock.install();
   await page.goto('/exoplanets');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider');
   const play = demo.getByRole('button', { name: 'Play transit' });

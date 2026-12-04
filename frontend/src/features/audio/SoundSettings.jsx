@@ -21,7 +21,7 @@ export default function SoundSettings() {
   const { preferences, status, playbackState, update, restoreDefaults, preview, activate } = useAudio();
   const [tone, setTone] = useState(audioEvents.navigation);
   const effectsStatus = {
-    waiting: 'Use Start sound to activate your saved audio preferences.',
+    waiting: 'Sound starts with your first action. You can also use Start sound.',
     ready: 'Interface effects are ready.',
     blocked: 'The browser could not start interface effects. Select Preview tone to retry.',
     unsupported: 'This browser does not support synthesized interface effects.',

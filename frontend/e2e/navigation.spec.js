@@ -76,7 +76,8 @@ test('settings activate native audio and suppress playback while muted', async (
   const toggle = button(page, 'NVIP sound');
   const tone = button(page, 'Preview tone');
   const started = () => page.evaluate(() => window.oscillatorsStarted);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await master.uncheck();
   await expect(tone).toBeDisabled();
   await master.check();
   await tone.click();
