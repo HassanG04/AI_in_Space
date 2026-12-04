@@ -110,8 +110,13 @@ export default function Landing() {
           <>
             <AmbientSky scene="landing" />
             <div className="landing-hero-media">
-              <img className={dark ? "hero-jupiter" : "hero-sun"} src={scene.src} alt={scene.alt}
-                width={scene.width} height={scene.height} fetchPriority="high" />
+              {['jupiter', 'sun'].map(body => {
+                const image = imagery[body];
+                return <div key={body} className={`orbit-slide orbit-slide--${body}`} aria-hidden={image !== scene}>
+                  <img className={`hero-${body}`} src={image.src} alt={image.alt}
+                    width={image.width} height={image.height} fetchPriority={image === scene ? 'high' : 'low'} />
+                </div>;
+              })}
             </div>
           </>
         }
