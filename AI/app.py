@@ -17,7 +17,9 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image, ImageOps, UnidentifiedImageError
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
+from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
+from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.transit import numeric_features, visual_features
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
@@ -69,6 +71,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path.startswith("/api/science/"):
+            return serve_science(self, url)
+        if url.path in (KNOWLEDGE, PAPERS):
+            return serve_discovery(self, url, RESEARCH_SLOT)
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
         static={"/":("index.html","text/html; charset=utf-8"),
@@ -101,19 +107,31 @@ class Handler(BaseHTTPRequestHandler):
             search=q.get("q",[""])[0].strip().casefold()[:100]
             mission=q.get("mission",[""])[0]
             priority=q.get("priority",[""])[0]
+            paged = any(k in parse_qs(url.query, keep_blank_values=True) for k in ("limit", "offset"))
+            try:
+                limit, offset = pagination(parameters(url.query, {"q","mission","priority","limit","offset"})) if paged else (40, 0)
+            except ValueError:
+                return self.respond(400, {"error": "Invalid catalog pagination."})
             server = os.environ.get("NVIP_SQL_SERVER")
             if server:
                 try:
                     results = search_sql_catalog(
-                        server, MANIFEST["priority_catalog"]["sha256"], search, mission, priority
+                        server, MANIFEST["priority_catalog"]["sha256"], search, mission, priority,
+                        **({"limit": limit+1, "offset": offset} if paged else {})
                     )
                 except CatalogUnavailable as error:
                     self.log_error("SQL catalog unavailable: %s", str(error))
                     return self.respond(503, {"error": "The catalog database is unavailable."})
-                return self.respond(200, {"results": results, "source": "azure-sql"})
-            rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
-                  (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
-            return self.respond(200,{"results":list(islice(rows,40))})
+            else:
+                rows=(r for r in CATALOG if (not search or search in r["id"].casefold()) and
+                      (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
+                results = list(islice(rows, offset, offset+limit+int(paged)))
+            response = {"results": results[:limit]}
+            if server:
+                response["source"] = "azure-sql"
+            if paged:
+                response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
+            return self.respond(200,response)
         if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/", "/audio/music/"))):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
@@ -132,12 +150,14 @@ class Handler(BaseHTTPRequestHandler):
             return handle_messages(self, match[1], url.query)
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
-        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE):
+        if self.path not in ("/api/classify/tabular","/api/classify/image","/api/priority",RESEARCH_ROUTE, CONVERSATION):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
             if self.path == RESEARCH_ROUTE and size > 32_768:
                 return self.respond(413, {"error":"Research request exceeds 32 KiB."})
+            if self.path == CONVERSATION and size > 65_536:
+                return self.respond(413, {"error":"Conversation request exceeds 64 KiB."})
             if not 0<size<=1_500_000:
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
             if self.headers.get_content_type()!="application/json":
@@ -145,8 +165,8 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(self.rfile.read(size))
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
-            if self.path == RESEARCH_ROUTE:
-                question = validate_question(payload)
+            if self.path in (RESEARCH_ROUTE, CONVERSATION):
+                question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):
                     return self.respond(429, {"error":"Another research question is running. Please retry."})
                 try:
