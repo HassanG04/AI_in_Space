@@ -187,7 +187,7 @@ test('gallery runs each trained model in place on both archived observations', a
     const output = await response.json();
     expect(output.model_id).toBe(model);
     expect(output.valid_pixels).toBe(65536);
-    await expect(page.locator('.earth-results .earth-code')).toHaveText(model);
+    await expect(page.locator('.earth-results .earth-toolbar .earth-code')).toHaveText(model);
     await expect(page.locator('.earth-overlay-stage img').last()).toHaveAttribute('src', output.overlay_png);
     await expect(page).toHaveURL(/\/earth\/gallery$/);
   }

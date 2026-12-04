@@ -208,7 +208,7 @@ test('music fetches only after explicit activation, continues across shared rout
   engine.setScope('methodology');
   assert.equal(calls.requests.length, 3);
   const last = calls.sources.at(-1);
-  assert.equal(last.disconnected, false);
+  assert.ok(last.started && !last.disconnected);
   engine.setPreferences({ ...enabled, ambient: false });
   assert.ok(calls.sources.every((node) => node.disconnected));
   assert.equal(calls.oscillators.length, 0);
