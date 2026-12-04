@@ -40,13 +40,12 @@ test('saved music stays silent until activation and keeps playing across public 
   const loads = musicRequests(page);
   await monitorAudio(page, true);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'false');
   await page.getByText('Music credits', { exact: true }).press('Enter');
   await expect(page.getByRole('link', { name: 'Almost New' })).toHaveAttribute('href', /USUAN1800008$/);
   expect(await page.evaluate(() => window.nvipVoices.length)).toBe(0);
   expect(loads).toEqual([]);
   const sound = page.getByRole('button', { name: 'NVIP sound' });
-  await sound.click();
   await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(1);
   expect(loads).toEqual(['almost-new.ogg']);
@@ -73,7 +72,6 @@ test('saved music stays silent until activation and keeps playing across public 
     document.dispatchEvent(new Event('visibilitychange'));
   });
   expect(await page.evaluate(() => window.nvipLoops.length)).toBe(1);
-  await sound.click();
   await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(2);
   await sound.click();
@@ -118,7 +116,7 @@ test('a failed music asset is silent and an explicit retry can recover', async (
   await sound.click();
   await failed;
   expect(await page.evaluate(() => window.nvipLoops.length)).toBe(0);
-  await sound.click();
+  await expect(sound).toHaveAttribute('title', 'Retry NVIP sound');
   await sound.click();
   await expect.poll(() => page.evaluate(() => window.nvipLoops.some((v) => v.source.loop))).toBe(true);
   expect(attempts).toBe(2);

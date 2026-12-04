@@ -39,7 +39,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   const size = panel.getByRole('combobox', { name: 'Text size' });
   await expect(contrastToggle).not.toBeChecked();
   await expect(size).toHaveValue('100');
-  await expect(panel.getByRole('checkbox', { name: 'Reduce motion' })).not.toBeChecked();
+  await expect(panel.getByRole('combobox', { name: 'Animations' })).toHaveValue('system');
   await expect(panel.getByRole('radio', { name: 'NVIP default' })).toBeChecked();
   await contrastToggle.press('Space');
   for (const [value, pixels] of [['125', '20px'], ['150', '24px'], ['200', '32px'], ['100', '16px']]) {
@@ -47,7 +47,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
     await expect.poll(() => fontSize(page)).toBe(pixels);
   }
   await size.selectOption('150');
-  await panel.getByRole('checkbox', { name: 'Reduce motion' }).press('Space');
+  await panel.getByRole('combobox', { name: 'Animations' }).selectOption('reduced');
   await panel.getByRole('radio', { name: 'Monochrome' }).check();
   expect(await contrast(panel.getByRole('heading'), panel)).toBeGreaterThan(4.5);
   await page.getByRole('link', { name: 'Sign in', exact: true }).first().click();
@@ -65,14 +65,17 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(page.getByRole('checkbox', { name: 'Master sound' })).not.toBeChecked();
 });
 
-test('corrupted storage falls back safely and system motion preference takes precedence', async ({ page }) => {
+test('system motion is the default and explicit playback overrides it', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, '{invalid'), preferenceKey);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/accessibility');
   const panel = settings(page);
   await expect(panel.getByRole('combobox', { name: 'Text size' })).toHaveValue('100');
-  await expect(panel.getByRole('checkbox', { name: 'Reduce motion' })).not.toBeChecked();
+  const mode = panel.getByRole('combobox', { name: 'Animations' });
+  await expect(mode).toHaveValue('system');
   await expect(panel.getByText('Your system requests reduced motion, so it is active.')).toBeVisible();
+  await mode.selectOption('full');
+  await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'false');
   await panel.getByRole('button', { name: 'Restore accessibility defaults' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'true');
   await page.emulateMedia({ reducedMotion: 'no-preference' });

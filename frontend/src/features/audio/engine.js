@@ -12,9 +12,11 @@ export function createAudioEngine({
   registry = soundscapes,
   now = () => performance.now(),
 } = {}) {
-  const atmosphere = createAtmosphere(fetchAudio);
+  let failedTrack;
+  const atmosphere = createAtmosphere(fetchAudio, (url) => { failedTrack = url; notify(); });
   const hasAtmospheres = Object.values(registry).some(Boolean);
   const listeners = new Set();
+  const playbackListeners = new Set();
   let preferences = defaultPreferences;
   let context = null;
   let pending = null;
@@ -28,10 +30,23 @@ export function createAudioEngine({
   let lastTone = -Infinity;
   let status = 'waiting';
 
+  function notify() {
+    playbackListeners.forEach((listener) => listener());
+  }
+
   function setStatus(next) {
-    if (status === next) return;
-    status = next;
-    listeners.forEach((listener) => listener());
+    if (status !== next) {
+      status = next;
+      listeners.forEach((listener) => listener());
+    }
+    notify();
+  }
+
+  function getPlaybackState() {
+    if (!preferences.enabled || status !== 'ready') return 'idle';
+    if (science) return 'active';
+    if (preferences.ambient && failedTrack && failedTrack === registry[scope]) return 'retry';
+    return atmosphereRequested ? 'active' : 'idle';
   }
 
   function stopVoice(stop = true) {
@@ -146,6 +161,7 @@ export function createAudioEngine({
     pending = null;
     activated = false;
     atmosphereRequested = false;
+    failedTrack = undefined;
     lastTone = -Infinity;
     stopVoice();
     atmosphere.stop();
@@ -158,13 +174,14 @@ export function createAudioEngine({
     return await unlock(force, force) && revision === request && play(event);
   }
 
-  function endScience(reason, notify, restore = true) {
+  function endScience(reason, notifyOwner, restore = true) {
     const old = science;
     if (!old) return;
     science = null;
+    notify();
     old.voice?.stop();
     if (restore) syncAmbient();
-    if (notify) old.onEnd(reason);
+    if (notifyOwner) old.onEnd(reason);
   }
 
   async function startSonification(owner, options, onEnd) {
@@ -189,9 +206,14 @@ export function createAudioEngine({
 
   return {
     getStatus: () => status,
+    getPlaybackState,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    subscribePlayback(listener) {
+      playbackListeners.add(listener);
+      return () => playbackListeners.delete(listener);
     },
     setPreferences(next) {
       const prior = preferences;
@@ -199,6 +221,7 @@ export function createAudioEngine({
       if (prior.enabled && !next.enabled) deactivate();
       if (!next.effects || !next.effectsVolume) stopVoice();
       syncAmbient();
+      notify();
     },
     setVisible(next) {
       if (visible && !next) deactivate();
@@ -207,6 +230,7 @@ export function createAudioEngine({
     setScope(next) {
       scope = next;
       syncAmbient();
+      notify();
     },
     activate: () => unlock(true, true),
     startSonification,

@@ -151,12 +151,12 @@ test('system and NVIP reduced motion and high contrast suppress the sky without 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(sky).toHaveAttribute('data-motion', 'running');
   await page.goto('/accessibility');
-  await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+  await page.getByRole('combobox', { name: 'Animations' }).selectOption('reduced');
   await expect(page.getByRole('checkbox', { name: 'Ambient visual motion' })).toBeChecked();
   await page.goto('/');
   await expect(sky).toHaveCount(0);
   await page.goto('/accessibility');
-  await page.getByRole('checkbox', { name: 'Reduce motion' }).uncheck();
+  await page.getByRole('combobox', { name: 'Animations' }).selectOption('system');
   await page.getByRole('checkbox', { name: 'High contrast' }).check();
   await page.goto('/login');
   await expect(sky).toHaveCount(0);
