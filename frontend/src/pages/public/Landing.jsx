@@ -144,6 +144,7 @@ export default function Landing() {
         </ol>
       </section>
 
+      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section id="destinations" className="frame landing-section landing-destinations" aria-labelledby="destinations-title" data-reveal>
         <p className="landing-label">Scientific destinations</p>
         <SectionHeading id="destinations-title" title="Four destinations. Infinite curiosity." tabIndex={-1} />

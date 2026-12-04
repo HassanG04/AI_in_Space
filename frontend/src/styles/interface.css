@@ -283,3 +283,5 @@ input[type="file"]::file-selector-button {
 .workspace-layout .workspace-sidebar { top:4.75rem; }
 @media(max-width:650px) { .navbar { flex-wrap:wrap; gap:.4rem; } .navbar .science-shortcut { margin-inline-start:auto; } }
 
+
+.compare-entry { margin:var(--space-4) var(--gutter); }

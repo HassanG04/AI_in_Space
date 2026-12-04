@@ -16,7 +16,7 @@ export const destinations = [
     description: 'View Earth from orbit and investigate how landscapes change over time.',
     tools: [
       { path: 'gallery', name: 'Satellite Gallery', description: 'Browse satellite scenes by area of interest.' },
-      { path: 'change-detection', name: 'Change Detection Lab', description: 'Compare imagery across observation dates.' },
+      { path: 'change-detection', name: 'Compare images', description: 'Compare imagery across observation dates.' },
     ],
   },
   {

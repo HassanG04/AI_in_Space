@@ -15,14 +15,17 @@ function UploadSlot({ role, input, status, choose, remove, changeDate }) {
   const mask = role === 'valid_mask';
   return (
     <div className={`earth-upload ${mask ? 'earth-upload-mask' : ''}`} onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => { event.preventDefault(); choose(role, event.dataTransfer.files[0]); }}>
+      onPaste={(event) => {
+        const file = Array.from(event.clipboardData.files).find(item => item.type.startsWith('image/'));
+        if (file) { event.preventDefault(); choose(role, file); }
+      }} onDrop={(event) => { event.preventDefault(); choose(role, event.dataTransfer.files[0]); }}>
       <div className="earth-toolbar">
         <h3>{roles[role]}</h3>
         {input && <Button variant="secondary" onClick={() => remove(role)}>Clear {mask ? 'mask' : 'image'}</Button>}
       </div>
       {!mask && <div className="earth-image-stage"><ObservationImage image={input} label={roles[role]} /></div>}
-      <label className="field">{input ? 'Replace' : 'Choose or drop'} {roles[role].toLowerCase()}
-        <input type="file" accept={mask ? '.png,image/png' : '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp'}
+      <label className="field">{input ? 'Replace' : 'Choose, drop or paste'} {roles[role].toLowerCase()}
+        <input type="file" accept={mask ? '.png,image/png' : 'image/*,.heic,.heif,.jp2,.j2k,.tga,.pcx,.ppm,.pgm,.pbm,.tif,.tiff'}
           onChange={(event) => {
             const file = event.target.files[0];
             event.target.value = '';
@@ -31,7 +34,7 @@ function UploadSlot({ role, input, status, choose, remove, changeDate }) {
       </label>
       {status?.loading && <p role="status">Decoding image…</p>}
       {status?.error && <p role="alert" className="earth-error">{status.error}</p>}
-      {input && <p className="earth-note">{input.name} · {input.width} × {input.height} px · {input.size.toLocaleString('en-US')} bytes</p>}
+      {input && <p className="earth-note">{input.name} · {input.serverPreview ? 'Dimensions checked by the service' : [input.width,input.height].join(' × ') + ' px'} · {input.size.toLocaleString('en-US')} bytes</p>}
       {!mask && <label className="field">Observation date (optional)
         <input type="date" disabled={!input} value={input?.date ?? ''} onChange={(event) => changeDate(role, event.target.value)} />
       </label>}
@@ -147,6 +150,9 @@ function Lab({ example, unknownPair }) {
       }]] : []));
       const origin = example ? { kind: 'reference', pair_id: referencePair.id, source: referencePair.source,
         source_url: referencePair.sourceUrl, license: referencePair.license } : { kind: 'user-supplied', alignment_acknowledged: true };
+      for (const role of ['before','after']) {
+        [inputs[role].width, inputs[role].height] = result.input_geometry[role + '_dimensions'];
+      }
       setState({ completed: { result, inputs, origin, shown, timestamp: new Date().toISOString() } });
     } catch (error) {
       if (current.current === controller) setState({ error: error.message === 'Reference imagery unavailable.' ? error.message : comparisonError(error) });
@@ -158,7 +164,7 @@ function Lab({ example, unknownPair }) {
   return (
     <div className="earth-page" data-destination="earth">
       <header className="earth-heading"><nav aria-label="Breadcrumb"><Link to="/earth">Earth Observation</Link></nav>
-        <p className="earth-label">Paired raster analysis</p><h1>Change Detection Lab</h1>
+        <p className="earth-label">Paired raster analysis</p><h1>Compare images</h1>
         <p>{researcher ? 'Compare aligned RGB rasters and inspect directional model outputs, joint support and release provenance.'
           : 'Compare two views of the same place to see where the model estimates gains or losses in vegetation and surface water.'}</p>
       </header>
@@ -181,7 +187,7 @@ function Lab({ example, unknownPair }) {
           </>
         ) : (
           <>
-            <p>Use rendered, still JPEG, PNG or WebP, up to 4,096 px per side. Files share a budget of 16 MiB minus 8 KiB for multipart framing. Dates are optional labels and are kept with the analysis in this tab.</p>
+            <p>Upload a still raster up to 4,096 px per side. JPEG, PNG and WebP support local previews. TIFF, HEIC/HEIF and other supported raster formats use the service preview after analysis. Files share a budget of 16 MiB minus 8 KiB for multipart framing. Dates are optional labels and are kept with the analysis in this tab.</p>
             <div className="earth-pair">
               {['before', 'after'].map((role) => <UploadSlot key={role} role={role} input={uploads[role]} status={checking[role]}
                 choose={choose} remove={remove} changeDate={changeDate} />)}
@@ -207,11 +213,11 @@ function Lab({ example, unknownPair }) {
           </label>}
           <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
           <div className="actions">
-            <Button type="submit" disabled={state.pending || disabled || validating}>Analyze comparison</Button>
+            <Button type="submit" disabled={state.pending || disabled || validating}>Run comparison</Button>
             {state.pending && <Button variant="secondary" onClick={reset}>Cancel request</Button>}
           </div>
           {state.pending && <LoadingState message="The scientific service is processing the pair…" />}
-          {state.error && <p role="alert" className="earth-error">{state.error} You can retry with Analyze comparison.</p>}
+          {state.error && <p role="alert" className="earth-error">{state.error} You can retry with Run comparison.</p>}
         </div>
       </form>
       <p className="sr-only" role="status" aria-atomic="true">{state.completed &&

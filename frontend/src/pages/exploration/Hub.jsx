@@ -87,6 +87,7 @@ export default function Hub() {
         </div>
       </section>
 
+      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
           description="Open a workspace to explore its observations, models, and analytical tools." />
