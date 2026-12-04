@@ -19,11 +19,25 @@ function subscribe(callback) {
 }
 export default function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, () => root.dataset.theme === 'dark');
-  function switchTheme() {
+  function switchTheme(event) {
     const next = dark ? 'light' : 'dark';
-    root.dataset.theme = next;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    root.style.setProperty('--theme-x', bounds.x + bounds.width/2 + 'px');
+    root.style.setProperty('--theme-y', bounds.y + bounds.height/2 + 'px');
+    const change = () => { root.dataset.theme = next; };
+    if (document.startViewTransition) document.startViewTransition(change);
+    else {
+      change();
+      document.body.animate([{opacity:.72},{opacity:1}],{duration:280});
+    }
     try { localStorage.setItem('nvip.theme',next); } catch { /* Use this session. */ }
   }
-  const Icon = dark ? Moon : Sun;
-  return <button type="button" className="theme-toggle" aria-label="Dark theme" aria-pressed={dark} onClick={switchTheme}><Icon size={18} aria-hidden="true" /></button>;
+  return (
+    <button type="button" className="theme-toggle" aria-label="Dark theme" aria-pressed={dark} onClick={switchTheme}>
+      <span className="theme-sky" aria-hidden="true">
+        <span className="theme-night"><Moon size={16} /><i /><i /></span>
+        <span className="theme-day"><Sun size={16} /><i /><i /></span>
+      </span>
+    </button>
+  );
 }

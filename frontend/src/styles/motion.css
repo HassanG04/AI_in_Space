@@ -36,3 +36,15 @@ body :is(button,a.button) { transition: transform var(--button-motion), box-shad
 @media (hover:hover) { body :is(button:enabled,a.button):hover { box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent),0 0 16px color-mix(in srgb,var(--accent) 20%,transparent); } }
 body :is(button:enabled,a.button):active { transform:scale(.97); }
 body :is(button,a.button):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+::view-transition-new(root) { animation:theme-reveal .55s ease-out both; }
+::view-transition-old(root) { animation:none; }
+@keyframes theme-reveal { from { clip-path:circle(0 at var(--theme-x) var(--theme-y)); } to { clip-path:circle(150vmax at var(--theme-x) var(--theme-y)); } }
+.theme-sky { display: grid; position: relative; overflow: hidden; width: 30px; height: 24px; }
+.theme-sky > span { grid-area: 1/1; display: grid; place-items: center; position: relative; transition: opacity .4s, transform .48s ease-in-out; }
+.theme-night i, .theme-day i { position: absolute; left: 2px; top: 3px; width: 3px; height: 3px; background: currentColor; }
+.theme-night i { transform: rotate(45deg); }
+.theme-day i { border-radius: 50%; }
+.theme-sky i:last-child { left: auto; right: 2px; top: 16px; }
+[data-theme="light"] .theme-night { opacity: 0; transform: translate(-22px,-9px) rotate(-35deg); }
+[data-theme="dark"] .theme-day { opacity: 0; transform: translate(22px,9px) rotate(35deg); }
