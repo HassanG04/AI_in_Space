@@ -27,6 +27,11 @@ from AI.auth import (
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
+from AI.studentchatbot import (
+    get_student_chatbot,
+    validate_chat_payload,
+    validate_simulation_payload,
+)
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
@@ -52,6 +57,9 @@ CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
 CHANGE_SLOT = BoundedSemaphore(1)
 RESEARCH_SLOT = BoundedSemaphore(1)
+STUDENT_OVERVIEW_ROUTE = "/api/student/overview"
+STUDENT_CHAT_ROUTE = "/api/student/chat"
+STUDENT_SIMULATE_ROUTE = "/api/student/simulate"
 REJECTED_UPLOAD_TIMEOUT = 5
 REJECTED_FRAMING_LINGER = 1
 LOGIN_WINDOW_SECONDS = 15 * 60
@@ -150,6 +158,15 @@ class Handler(BaseHTTPRequestHandler):
             return serve_science(self, url)
         if url.path in (KNOWLEDGE, PAPERS):
             return serve_discovery(self, url, RESEARCH_SLOT)
+        if url.path == STUDENT_OVERVIEW_ROUTE:
+            try:
+                return self.respond(200, get_student_chatbot().store.overview_payload())
+            except FileNotFoundError as error:
+                self.log_error("Student chatbot data unavailable: %s", str(error))
+                return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+            except Exception as error:
+                self.log_error("Student overview failed: %s", type(error).__name__)
+                return self.respond(503, {"error": "The student chatbot service is unavailable."})
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
         frontend_index = FRONTEND / "index.html"
@@ -255,13 +272,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
+                             STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE,
                              "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
             if self.path == RESEARCH_ROUTE and size > 32_768:
                 return self.respond(413, {"error":"Research request exceeds 32 KiB."})
-            if self.path == CONVERSATION and size > 65_536:
+            if self.path in (CONVERSATION, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE) and size > 65_536:
                 return self.respond(413, {"error":"Conversation request exceeds 64 KiB."})
             if not 0<size<=1_500_000:
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
@@ -311,6 +329,28 @@ class Handler(BaseHTTPRequestHandler):
                 if not logged_out:
                     return self.respond(401, {"error": "Invalid or expired session."})
                 return self.respond(200, {"message": "Logged out."})
+            if self.path == STUDENT_CHAT_ROUTE:
+                validate_chat_payload(payload)
+                try:
+                    chatbot = get_student_chatbot()
+                except FileNotFoundError as error:
+                    self.log_error("Student chatbot data unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+                except Exception as error:
+                    self.log_error("Student chatbot unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error": "The student chatbot is unavailable."})
+                return self.respond(200, chatbot.answer(payload))
+            if self.path == STUDENT_SIMULATE_ROUTE:
+                try:
+                    chatbot = get_student_chatbot()
+                except FileNotFoundError as error:
+                    self.log_error("Student simulation data unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+                except Exception as error:
+                    self.log_error("Student simulator unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error": "The student simulator is unavailable."})
+                inputs = validate_simulation_payload(payload, chatbot.store)
+                return self.respond(200, chatbot.simulator.run(inputs))
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):

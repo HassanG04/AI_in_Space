@@ -112,3 +112,6 @@ output/
 !/models/rgb-change-v2/change-*-v2/onnx-manifest.json
 !/models/rgb-change-v2/change-*-v2/model.onnx
 /frontend/debug.log
+
+!/AI/models/rgb-change-v2/change-*-v2/model.onnx
+/scripts/.yolo_cfg/

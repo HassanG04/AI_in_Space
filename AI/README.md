@@ -7,9 +7,11 @@ python -m pip install -r AI/runtime-requirements.txt
 python -m AI.app
 ```
 
-Open http://localhost:8000. The same application serves the frontend and API. The Azure workflow packages only this directory and its runtime requirements; the NASA input datasets stay in the repository. Artifacts in [models/](models) contain the serialized numerical parameters, research-priority policy, searchable catalog and measured evaluation results.
+Open http://localhost:8000. The same application serves the frontend and API. The Azure workflow packages the built frontend, AI runtime, model weights and imagery inference modules. Training datasets stay in the repository. Artifacts in [models/](models) contain the serialized numerical parameters, research-priority policy, searchable catalog and measured evaluation results.
 
 The [research assistant model and frontend integration guide](models/research-rag-v1/README.md) covers Shahd's NASA and W3C corpus, the fitted retrieval model, local setup, evaluation and the question endpoint.
+
+See the [backend integration guide](BACKEND_INTEGRATION.md) for requests, responses and current model limits.
 
 ## Scientific target
 

@@ -66,6 +66,7 @@ jobs:
           (
             cd "$package_dir"
             python -B -m AI.rag.assets
+            python -B -c 'from AI.studentchatbot import StudentKnowledgeStore; assert StudentKnowledgeStore().cards'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B -c 'from AI.rag.assistant import get_assistant; r=get_assistant().answer("What is a transit?"); assert r["status"] == "answered" and r["citations"]'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
               python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'

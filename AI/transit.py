@@ -71,6 +71,12 @@ def visual_features(image):
     if image.size != (WIDTH, HEIGHT):
         raise ValueError(f"Upload a {WIDTH}×{HEIGHT} standardized transit plot PNG.")
     gray = image.convert("L")
+    low, high = gray.getextrema()
+    if high - low < 13:
+        raise ValueError("Image has insufficient contrast to resolve a transit curve.")
+    # The training renderer uses black ink on white. Map the uploaded plot to that scale.
+    if (low, high) != (0, 255):
+        gray = gray.point(lambda value: round(255 * (value - low) / (high - low)))
     pixels = (255 - np.asarray(gray.resize((48, 32), Image.Resampling.BOX), dtype=float)) / 255
     if pixels.max() < .05 or pixels.mean() > .5:
         raise ValueError("Image is not a sparse dark transit curve on a white background.")
