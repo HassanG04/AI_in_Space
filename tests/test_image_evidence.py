@@ -1,6 +1,7 @@
 """Regression checks for the independent-image failures and evidence returned to the website."""
 
 from pathlib import Path
+import importlib.util
 import unittest
 from unittest.mock import Mock
 
@@ -36,6 +37,9 @@ class ImageEvidenceTests(unittest.TestCase):
         valid[13:17, 13:17] = False
         self.assertFalse(structural_change_map(frames, valid, 32).any())
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("onnxruntime"), "requires satellite runtime"
+    )
     def test_urban_direction_reverses_and_identical_dates_are_empty(self):
         path = Path(__file__).resolve().parents[1] / "AI/static/examples"
         with (
@@ -53,6 +57,29 @@ class ImageEvidenceTests(unittest.TestCase):
         self.assertEqual(same["gain_pixels"] + same["loss_pixels"], 0)
         masked = analyze_urban_pair(first, second, Image.new("L", first.size, 0))
         self.assertEqual(masked["valid_pixels"], 0)
+
+    def test_scene_wide_adjustments_and_shift_are_distinguished_from_local_changes(
+        self,
+    ):
+        from src.nvip_imagery.relative_cover import ambiguity_reason
+
+        rng = np.random.default_rng(712)
+        original = rng.integers(8, 233, size=(3, 32, 32), dtype=np.uint8)
+        usable = np.ones((32, 32), dtype=bool)
+
+        def reason(later):
+            return ambiguity_reason(np.stack((original, later)), usable)
+
+        self.assertIsNone(reason(original))
+        tint = (original * np.array([1.08, 0.92, 1.0])[:, None, None]).astype(np.uint8)
+        self.assertEqual(reason(tint), "global_color_transform")
+        self.assertIsNone(
+            reason(np.where(np.indices((32, 32))[0] < 16, original, tint))
+        )
+        shifted = np.roll(original, 1, axis=2)
+        self.assertEqual(reason(shifted), "grid_translation")
+        shifted[:, 12:20, 14:18] = 242
+        self.assertIsNone(reason(shifted))
 
     def test_invalid_numeric_duration_cannot_receive_a_prediction(self):
         with self.assertRaisesRegex(ValueError, "shorter"):

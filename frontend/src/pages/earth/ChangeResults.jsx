@@ -59,8 +59,15 @@ export default function ChangeResults({ completed, researcher }) {
       {view === 'urban' && urban && <section aria-label="Urban vegetation estimates"><h3>Urban vegetation</h3>
         {urban.valid_pixels ? <p>Estimated gain <strong>{(100 * urban.gain_pixels / urban.valid_pixels).toFixed(2)}%</strong> ·
           Estimated loss <strong>{(100 * urban.loss_pixels / urban.valid_pixels).toFixed(2)}%</strong> of {count(urban.valid_pixels)} comparable cells.</p>
-          : <p>Too little usable coverage to estimate vegetation change.</p>}
-        <p>{urban.model_id === 'urban-vegetation-v2' ? 'On 20 held-out cities, 60% of flagged vegetation changes matched the reference, and 54% of reference changes were found.' : 'On 20 held-out cities, 68% of flagged vegetation changes matched the reference, and 34% of reference changes were found.'} Unmarked cells may contain change.</p>
+          : <p>{{
+              global_color_transform: 'Vegetation change is inconclusive. One uniform color adjustment explains every comparable pixel. Check how the two dates were processed.',
+              grid_translation: 'Vegetation change is inconclusive. The overlapping images match after a small shift. Check their alignment and the scene edges.',
+            }[urban.assessment] || 'Too little usable coverage to estimate vegetation change.'}</p>}
+        <p>{{
+          'urban-vegetation-v1': 'On 20 held-out cities, 68% of flagged vegetation changes matched the reference, and 34% of reference changes were found.',
+          'urban-vegetation-v2': 'On 20 held-out cities, 60% of flagged vegetation changes matched the reference, and 54% of reference changes were found.',
+          'urban-vegetation-v3': 'On 20 held-out cities, 70% of flagged vegetation changes matched the reference direction, and 54% of reference changes were found.',
+        }[urban.model_id]} Unmarked cells may contain change.</p>
       </section>}
       {view === 'overlay' && <><ScientificNotice>Experimental land-cover estimates. Dry ground can appear as water, and vegetation gain and loss can be reversed. Check both original images before interpreting these labels.</ScientificNotice>
       <div className="earth-net">

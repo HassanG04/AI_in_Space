@@ -63,8 +63,13 @@ def change_flags(before, after, thresholds):
     return bits
 
 
-ARTIFACT = Path(__file__).resolve().parents[2] / "AI/models/urban-vegetation-v2.npz"
-ARTIFACT_SHA256 = "52b023837f4e4254459f99ba5a0df44419e56676640f24d6d4c2b8f7134af623"
+V2_ARTIFACT = Path(__file__).resolve().parents[2] / "AI/models/urban-vegetation-v2.npz"
+V2_SHA256 = "52b023837f4e4254459f99ba5a0df44419e56676640f24d6d4c2b8f7134af623"
+
+
+ARTIFACT = V2_ARTIFACT.with_name("urban-vegetation-v3.onnx")
+ARTIFACT_SHA256 = "181660c557f22092fe71a9a7c3521bc7ad3e66dbff53cf8f08e057eb5303cdcd"
+DECISION_CUT = 0.4099999999999998
 
 
 class UrbanModelUnavailable(RuntimeError):
@@ -74,11 +79,23 @@ class UrbanModelUnavailable(RuntimeError):
 @lru_cache(maxsize=1)
 def load_forest():
     try:
-        if sha256(ARTIFACT.read_bytes()).hexdigest() != ARTIFACT_SHA256:
+        if sha256(V2_ARTIFACT.read_bytes()).hexdigest() != V2_SHA256:
             raise UrbanModelUnavailable("Urban vegetation model checksum mismatch")
-        with np.load(ARTIFACT, allow_pickle=False) as archive:
+        with np.load(V2_ARTIFACT, allow_pickle=False) as archive:
             return dict(archive)
     except (OSError, ValueError) as exc:
+        raise UrbanModelUnavailable("Urban vegetation model unavailable") from exc
+
+
+@lru_cache(maxsize=1)
+def load_relative_session():
+    from .change_prediction import onnx_session
+
+    try:
+        if sha256(ARTIFACT.read_bytes()).hexdigest() != ARTIFACT_SHA256:
+            raise UrbanModelUnavailable("Urban vegetation model checksum mismatch")
+        return onnx_session(ARTIFACT)
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
         raise UrbanModelUnavailable("Urban vegetation model unavailable") from exc
 
 
@@ -86,7 +103,9 @@ def analyze_urban_pair(before, after, valid_mask=None):
     from .change_prediction import draw_overlay, png_uri
     from .yolo_pairs import paired_grid
 
-    forest = load_forest()
+    from .relative_cover import ambiguity_reason, predict_relative
+
+    session = load_relative_session()
     size = 256
     inputs, valid, box = paired_grid(before, after, size)
     if valid_mask is not None:
@@ -95,8 +114,12 @@ def analyze_urban_pair(before, after, valid_mask=None):
         valid[y0:y1, x0:x1] &= (
             np.asarray(support.resize((x1 - x0, y1 - y0), Image.Resampling.BOX)) >= 1
         )
+    observed = valid.copy()
+    reason = ambiguity_reason(inputs, observed)
+    if reason:
+        valid.fill(False)
     # Context features use up to seven neighboring cells. Exclude footprints touching missing observations.
-    if not valid.all():
+    if valid.any() and not valid.all():
         valid = (
             np.asarray(
                 Image.fromarray(valid.astype(np.uint8)).filter(
@@ -105,21 +128,20 @@ def analyze_urban_pair(before, after, valid_mask=None):
             )
             > 0
         )
-    first, second = [
-        features(Image.fromarray(frame.transpose(1, 2, 0))) for frame in inputs
-    ]
-    gain = directional_scores(first, second, forest)
-    loss = directional_scores(second, first, forest)
-    threshold = float(forest["decision_cut"])
-    bits = ((gain >= threshold) & (gain > loss)).astype(np.uint8)
-    bits |= ((loss >= threshold) & (loss > gain)).astype(np.uint8) << 1
+    images = [Image.fromarray(frame.transpose(1, 2, 0)) for frame in inputs]
+    bits = (
+        predict_relative(session, images, DECISION_CUT, observed)
+        if valid.any()
+        else np.zeros(valid.shape, np.uint8)
+    )
     overlay = draw_overlay(bits, valid)
     scale = min(1, 1024 / max(before.size))
     preview_size = tuple(max(1, round(n * scale)) for n in before.size)
     overlay = overlay.resize(preview_size, Image.Resampling.NEAREST, box=box)
     return dict(
-        model_id="urban-vegetation-v2",
+        model_id="urban-vegetation-v3",
         model_sha256=ARTIFACT_SHA256,
+        assessment=reason or ("evaluated" if valid.any() else "insufficient_coverage"),
         valid_pixels=int(valid.sum()),
         gain_pixels=int(((bits == 1) & valid).sum()),
         loss_pixels=int(((bits == 2) & valid).sum()),

@@ -27,3 +27,4 @@
 
 /AI/data/** text eol=lf
 /AI/models/rgb-change-v2/**/model.onnx binary
+/AI/models/urban-vegetation-v3.onnx binary

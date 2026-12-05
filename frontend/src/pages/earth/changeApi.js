@@ -37,8 +37,9 @@ export function validateChange(result) {
     throw new Error('The scientific service returned an incomplete or invalid comparison.');
   }
   const urban = result.urban_vegetation;
-  if (urban !== undefined && (!['urban-vegetation-v1', 'urban-vegetation-v2'].includes(urban?.model_id) || !hash(urban.model_sha256) ||
+  if (urban !== undefined && (!['urban-vegetation-v1', 'urban-vegetation-v2', 'urban-vegetation-v3'].includes(urban?.model_id) || !hash(urban.model_sha256) ||
     ![urban.valid_pixels, urban.gain_pixels, urban.loss_pixels].every((n) => Number.isSafeInteger(n) && within(n, 0, 256 ** 2)) ||
+    (urban.model_id === 'urban-vegetation-v3' && !['evaluated', 'global_color_transform', 'grid_translation', 'insufficient_coverage'].includes(urban.assessment)) ||
     urban.gain_pixels + urban.loss_pixels > urban.valid_pixels || !dataImage('png', urban.overlay_png))) {
     throw new Error('The urban vegetation result is incomplete.');
   }

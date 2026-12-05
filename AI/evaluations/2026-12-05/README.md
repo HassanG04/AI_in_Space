@@ -109,3 +109,39 @@ The following commands reproduce and replay the research-only per-date model. Us
 python scripts/evaluate_infrared_change.py DATA_ROOT data/Imagery_Data/gold/catalogs/dynamic-earthnet-pairs-v1.jsonl EXPERIMENT/samples.npz EXPERIMENT/results.json
 python scripts/screen_infrared_water.py EXPERIMENT/per-date-nir.npz EXPERIMENT/results.json earlier_rgb.jpeg earlier_infra.jpeg later_rgb.jpeg later_infra.jpeg EXPERIMENT/water.png
 ```
+
+## Vegetation error labels and the branch update
+
+The nine error codes in the [diagnostic audit](vegetation-errors/audit.json) distinguish stable cells, correct gain and loss, false change on stable vegetation or other cover, missed gain and loss, and either direction reversal. The PNGs keep these codes as palette indices. In the [Las Vegas example](vegetation-errors/Nevada_LasVegas_N_2019_2.png), orange/red and yellow indicate false change on stable vegetation and other stable cover respectively. Pink and violet indicate missed gain and loss. Green and blue indicate correct gain and loss. The same palette applies across all 20 cities.
+
+On the previous model's 20 diagnosis cities, 28,235 false flags occurred on stable vegetation, 12,526 on stable nonvegetation and 106 reversed the direction. Of 52,632 missed direction-specific changes, 51,951 were within two pixels of a reference vegetation boundary. The false-alarm rate among stable cells was 5.20% at boundaries and 1.89% in interiors. It was 19.37% where the dates differed in mean RGB brightness by at least 30 byte levels and 0.37% elsewhere. Those associations do not identify the true cause of individual errors. Independently shifting an unchanged scene by two pixels made the previous model flag 10.15% of interior cells.
+
+The earlier dataset listing stopped at the first 1,000 training filenames. Fetching all four pages exposed 3,653 tiles across 232 named cities. The expanded fit used 237 pairs from 98 cities. Ten separate validation cities selected the vegetation classifier using directional F1 among candidates reaching 64% precision. The paired CNN scored 55.26% validation F1 and the boosted tree scored 56.74%. The latter learns from absolute colors, neighborhood texture, within-scene color ranks and differences in both temporal directions. These changes were tested together. Their individual contributions have not been isolated.
+
+| Same 20 reserved TERRA-CD cities, pooled over direction-specific events | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Gallery vegetation v2 | 60.05% | 45.82% | 51.98% |
+| Gallery vegetation v3 | 70.17% | 54.16% | 61.13% |
+| Sentinel RGB water flags | 2.86% | 4.88% | 3.61% |
+| Paired CNN water candidate | 62.79% | 2.05% | 3.97% |
+
+The vegetation model improved F1 in 19 cities. Portland, Maine fell from 55.30% to 55.04%. Recall across cities ranged from 34.2% to 80.4%. Median CPU scoring took approximately 0.8 seconds for the selected classifier and 1.3 seconds for the incumbent on the same machine, excluding upload and the gallery's separate base model. All 20 final gallery overlays reproduced the scored counts. No named city or identical source RGB file crossed training, validation, diagnosis and final partitions. This test uses one tile per new city from the same dataset and sensor family. It does not establish accuracy for other sensors or ordinary photos. [Per-city scores and water error categories](unseen-change-cities.json) · [Partitions and gallery replay](vegetation-release-replay.json).
+
+Controlled error tests exposed a regression before the final gallery check. On unchanged images with a uniform color tint, the unguarded winner flagged 114,454 of 1,152,000 interior cells (9.94%), compared with 814 (0.07%) for v2. The final gallery withholds an estimate if all observed values are explained by an exact monotonic per-channel adjustment or if the common region matches exactly after a shift of up to two grid cells. All 20 tint, 20 dimming and 20 shift controls received an inconclusive outcome. All 20 identical-image controls were evaluated with zero change, and all 20 real test pairs retained full coverage. The checks recognize exact transformations. Mixed lighting, compression, local movement and seasonal differences remain sources of error.
+
+Water changes occupied 78,425 of 15,532,032 training cells (0.50%). Only six validation tiles had any water changes. On the final panel the Sentinel model produced 5,433 false flags on stable dry cells. The stricter CNN reduced those to 16, but recovered just 81 of 3,954 actual changes. It remains a research candidate. The next water experiment should collect paired RGB plus near- and shortwave-infrared observations with shoreline labels, hard dry negatives and an independent sensor/region split.
+
+### Reproduce this comparison
+
+Run from the repository root. The collector restores exact filenames from the committed manifests and downloads the pinned source revision. Training uses NumPy, Pillow, requests, scikit-learn, SciPy, CatBoost with CUDA and PyTorch. Export and evaluation use ONNX and ONNX Runtime. Keep training artifacts in a local experiment directory. GPU training may vary slightly between runs. The branch ships the exact evaluated ONNX vegetation weights.
+
+```sh
+python scripts/collect_change_error_cohort.py EXP --replay
+python scripts/label_vegetation_errors.py EXP/paired-vegetation-holdout EXP/labels
+python scripts/train_relative_change.py EXP/city-cover-78 EXP/change-errors-v3 EXP/models
+python scripts/train_context_change.py EXP/city-cover-78 EXP/change-errors-v3 EXP/models
+python scripts/evaluate_change_error_cohort.py EXP/change-errors-v3 EXP/models EXP/unseen-change-cities.json
+python scripts/verify_change_release.py EXP/city-cover-78 EXP/change-errors-v3 EXP/paired-vegetation-holdout AI/evaluations/2026-12-05
+```
+
+The last command verifies the shipped artifact against the committed scores. The 20 reserved cities now belong to this recorded evaluation. Future tuning requires another untouched cohort.

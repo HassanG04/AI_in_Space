@@ -7,6 +7,7 @@ on:
       - 'frontend/**'
       - 'src/nvip_imagery/__init__.py'
       - 'src/nvip_imagery/city_cover.py'
+      - 'src/nvip_imagery/relative_cover.py'
       - 'src/nvip_imagery/change_prediction.py'
       - 'src/nvip_imagery/change_upload.py'
       - 'src/nvip_imagery/data_paths.py'
@@ -55,7 +56,7 @@ jobs:
           package_dir="$RUNNER_TEMP/exoplanet-package"
           mkdir "$package_dir"
           git archive HEAD AI \
-            src/nvip_imagery/__init__.py src/nvip_imagery/city_cover.py src/nvip_imagery/change_prediction.py \
+            src/nvip_imagery/__init__.py src/nvip_imagery/city_cover.py src/nvip_imagery/relative_cover.py src/nvip_imagery/change_prediction.py \
             src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
             models/rgb-change-v2 \
             | tar -x -C "$package_dir"

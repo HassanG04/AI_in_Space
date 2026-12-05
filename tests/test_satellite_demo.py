@@ -133,7 +133,7 @@ class SatelliteDemoTests(unittest.TestCase):
         result = json.loads(self.request(ROUTE+"?urban_vegetation=1", body, kind))
         urban = result["urban_vegetation"]
         self.assertEqual(result["water_assessment"], "inconclusive")
-        self.assertEqual(urban["model_id"], "urban-vegetation-v2")
+        self.assertEqual(urban["model_id"], "urban-vegetation-v3")
         self.assertLessEqual(urban["gain_pixels"] + urban["loss_pixels"], urban["valid_pixels"])
         self.assertTrue(urban["overlay_png"].startswith("data:image/png;base64,"))
         self.request(ROUTE+"?urban_vegetation=bad", body, kind, status=400)
