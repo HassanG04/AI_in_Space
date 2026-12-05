@@ -189,3 +189,5 @@ Water training stopped at the data-acquisition gate. The paired infrared scenes 
 ## Translation follow-up
 
 The [v3.1 evaluation and release decision](followup-report.md) includes the validation policy, edit-mask localization, paired fresh-city intervals, Xinjiang transfer results and the four historical abstentions.
+
+The [city cross-validation and Rennes transfer report](city-round-report.md) compares registration, shadow augmentation and per-date vegetation classifiers, and records the consolidation proposal.

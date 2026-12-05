@@ -13,7 +13,7 @@ from train_context_change import PairedCover, Scores
 from nvip_imagery.registration import warp
 
 
-def train(root, out, mode):
+def train(root, out, mode, *, shift_observations=True):
     out.mkdir(exist_ok=True, parents=True)
     rng = np.random.default_rng(SEED)
     torch.manual_seed(SEED)
@@ -41,7 +41,8 @@ def train(root, out, mode):
                 dx, dy = rng.uniform(-3, 3, 2)
                 if rng.random() < 0.5:
                     dx, dy = np.round([dx, dy])
-                b = warp(b, dx, dy)
+                if shift_observations:
+                    b = warp(b, dx, dy)
                 mask &= warp(mask.astype(np.float32), dx, dy) > 0.999
                 if mode != "alignment":
                     from robustness_light import augment
@@ -98,6 +99,7 @@ def train(root, out, mode):
         batch_size=8,
         unchanged_augmented_crops=negatives,
         mode=mode,
+        shift_observations=shift_observations,
         weights_sha256=sha256(path.read_bytes()).hexdigest(),
     )
     (out / (mode + "-fit.json")).write_text(json.dumps(evidence, indent=2))

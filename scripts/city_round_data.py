@@ -1,4 +1,5 @@
 """Shared city registry and pixel count definitions for the December vegetation experiments."""
+
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -20,7 +21,9 @@ def read(path):
 
 
 def save(name, value):
-    (E / ("city-round-" + name + ".json")).write_text(json.dumps(value, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    (E / ("city-round-" + name + ".json")).write_text(
+        json.dumps(value, indent=1, allow_nan=False) + "\n", encoding="utf-8"
+    )
 
 
 def city(name):
@@ -43,8 +46,11 @@ def files():
 
 
 def folds(rows):
-    names = sorted({city(n) for _, n, _ in rows}, key=lambda n: sha256(("city-cv"+n).encode()).hexdigest())
-    return {name: i % 3 for i,name in enumerate(names)}
+    names = sorted(
+        {city(n) for _, n, _ in rows},
+        key=lambda n: sha256(("city-cv" + n).encode()).hexdigest(),
+    )
+    return {name: i % 3 for i, name in enumerate(names)}
 
 
 def images(folder, name):
@@ -52,30 +58,39 @@ def images(folder, name):
     for n in (name, name.replace("_2019_", "_2024_")):
         with Image.open(folder / n) as im:
             imgs.append(np.array(im.convert("RGB")))
-        with Image.open(folder / ("m_"+n)) as im:
+        with Image.open(folder / ("m_" + n)) as im:
             values = np.asarray(im)
-            assert values.shape == (256,256) and set(np.unique(values)) <= {0,1,2,3}
+            assert values.shape == (256, 256) and set(np.unique(values)) <= {0, 1, 2, 3}
             masks.append(values >= 2)
     return imgs, masks
 
 
-def flags(a,b):
-    return ((~a)&b).astype("uint8") + 2*(a&(~b)).astype("uint8")
+def flags(a, b):
+    return ((~a) & b).astype("uint8") + 2 * (a & (~b)).astype("uint8")
 
 
 def counts(pred, truth, valid):
     p = np.where(valid, pred & 3, 0)
-    return [int(((p==truth)&(truth!=0)).sum()), int((p!=0).sum()), int((truth!=0).sum()),
-            int(((p!=0)&(truth!=0)).sum()), int(((p!=0)&(truth==0)).sum()), int((truth==0).sum())]
+    return [
+        int(((p == truth) & (truth != 0)).sum()),
+        int((p != 0).sum()),
+        int((truth != 0).sum()),
+        int(((p != 0) & (truth != 0)).sum()),
+        int(((p != 0) & (truth == 0)).sum()),
+        int((truth == 0).sum()),
+    ]
 
 
 def metrics(rows):
-    tp,p,t,hit,fp,stable = np.sum(rows,axis=0)
-    def pct(a,b): return float(100*a/b) if b else None
-    return dict(f1=pct(2*tp,p+t), localization=pct(hit,t), stable=pct(fp,stable))
+    tp, p, t, hit, fp, stable = np.sum(rows, axis=0)
+
+    def pct(a, b):
+        return float(100 * a / b) if b else None
+
+    return dict(f1=pct(2 * tp, p + t), localization=pct(hit, t), stable=pct(fp, stable))
 
 
 def shadow(a):
-    y,x = np.mgrid[-1:1:256j,-1:1:256j]
-    fac=(1-.30/(1+np.exp(-9*(x+.45*y))))[:,:,None]
-    return np.uint8(a*fac)
+    y, x = np.mgrid[-1:1:256j, -1:1:256j]
+    fac = (1 - 0.30 / (1 + np.exp(-9 * (x + 0.45 * y))))[:, :, None]
+    return np.uint8(a * fac)
