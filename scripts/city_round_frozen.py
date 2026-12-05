@@ -56,18 +56,18 @@ class Frozen:
         return result, pair, support & valid, why
 
 
-def main(holdout=False):
+def main(holdout=False, panel="holdout"):
     model=Frozen()
     if holdout:
-        if (E/"city-round-holdout-frozen.json").exists():
+        if (E/("city-round-"+panel+"-frozen.json")).exists():
             raise FileExistsError("Holdout predictions already recorded")
         from city_round_holdout import holdout_cases
         rows=[]
-        for name,a,b,truth,valid in holdout_cases():
+        for name,a,b,truth,valid in holdout_cases(panel):
             stats,pair,support,why=model.run(a,b,truth,valid)
             np.savez_compressed(CACHE/(name+".npz"),pair=pair,support=support,truth=truth,valid=valid)
             rows.append(dict(city=name,counts=stats,reason=why))
-        save("holdout-frozen",rows)
+        save(panel+"-frozen",rows)
         return
     CACHE.mkdir(exist_ok=True)
     rows=files()
@@ -94,4 +94,6 @@ def main(holdout=False):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--holdout",action="store_true")
-    main(parser.parse_args().holdout)
+    parser.add_argument("--panel", choices=("holdout","enriched"),default="holdout")
+    args=parser.parse_args()
+    main(args.holdout,args.panel)

@@ -49,6 +49,23 @@ class RemoteZip(io.RawIOBase):
     def seekable(self): return True
 
 
+def fetch(info):
+    dest=STORE/info.filename
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if not dest.exists():
+        start=info.header_offset
+        blob=byte_range(start,min(SIZE-1,start+info.compress_size+4095))
+        sig=blob[:4]
+        if sig!=b"PK\x03\x04": raise ValueError("Missing ZIP local header")
+        size=30+sum(struct.unpack_from("<HH",blob,26))
+        binary=blob[size:size+info.compress_size]
+        import zlib
+        data=zlib.decompress(binary,-15) if info.compress_type==8 else binary
+        if (zlib.crc32(data)&0xffffffff)!=info.CRC or len(data)!=info.file_size: raise ValueError("Invalid ZIP member")
+        dest.write_bytes(data)
+    return sha256(dest.read_bytes()).hexdigest()
+
+
 def acquire():
     STORE.mkdir(exist_ok=True)
     with zipfile.ZipFile(RemoteZip()) as z:
@@ -65,32 +82,17 @@ def acquire():
             for n in ranked[:32]:
                 chosen.append((root,n,[z.getinfo(root+"/"+m+"/"+n) for m in mods]))
         if not chosen: raise ValueError("No complete test cohort; inspect archive modality names")
-        def fetch(info):
-            dest=STORE/info.filename
-            dest.parent.mkdir(parents=True,exist_ok=True)
-            if not dest.exists():
-                start=info.header_offset
-                blob=byte_range(start,min(SIZE-1,start+info.compress_size+4095))
-                sig=blob[:4]
-                if sig!=b"PK\x03\x04": raise ValueError("Missing ZIP local header")
-                size=30+sum(struct.unpack_from("<HH",blob,26))
-                binary=blob[size:size+info.compress_size]
-                import zlib
-                data=zlib.decompress(binary,-15) if info.compress_type==8 else binary
-                if (zlib.crc32(data)&0xffffffff)!=info.CRC or len(data)!=info.file_size: raise ValueError("Invalid ZIP member")
-                dest.write_bytes(data)
-            return sha256(dest.read_bytes()).hexdigest()
         items=[x for _,_,members in chosen for x in members]
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
             hashes=dict(zip((x.filename for x in items),pool.map(fetch,items)))
         save("holdout-registry",dict(revision=REV,source=URL,selection="First 32 paired tiles per available HRSCD geographic test partition in fixed hash order; full unpruned release; no imagery or reference labels used to select.",rows=[dict(root=r,tile=n,hashes={m.filename:hashes[m.filename] for m in members}) for r,n,members in chosen]))
 if __name__=="__main__": acquire()
 
-def holdout_cases():
+def holdout_cases(panel="holdout"):
     import numpy as np
     from PIL import Image
     from city_round_data import flags
-    registry=read(E/"city-round-holdout-registry.json")
+    registry=read(E/("city-round-"+panel+"-registry.json"))
     for row in registry["rows"]:
         root,n=row["root"],row["tile"]
         pair=[]; labels=[]; dimensions=set()
@@ -111,5 +113,5 @@ def holdout_cases():
         assert len(dimensions)==1
         old,new=labels
         valid=np.isin(old,[1,2,3,5]) & np.isin(new,[1,2,3,5])
-        yield "Rennes-"+n.split(".")[0],*pair,flags(np.isin(old,[2,3]),np.isin(new,[2,3])),valid
+        yield ("Rennes-" if panel=="holdout" else "Rennes-val-")+n.split(".")[0],*pair,flags(np.isin(old,[2,3]),np.isin(new,[2,3])),valid
 
