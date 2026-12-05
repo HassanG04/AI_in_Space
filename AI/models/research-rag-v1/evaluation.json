@@ -4,8 +4,8 @@
     "paraphrases": 25,
     "unsupported_abstained": 13,
     "unsupported": 13,
-    "exact_citations": 21,
-    "answered_heldout": 21,
+    "exact_citations": 20,
+    "answered_heldout": 20,
     "answer_with_citations": {
       "total": 12,
       "answered": 11,
@@ -56,13 +56,11 @@
         "NASA_EXOPLANET_METHODS",
         "NASA_TESS"
       ],
-      "status": "answered",
+      "status": "insufficient_evidence",
       "pass": false,
-      "citation_exact": true,
-      "answer": "It stared at that patch for four years. Within that small patch were 150,000 stars. Kepler was waiting to catch tiny dips in the amount of light coming from individual stars, caused by planets crossing in front of them.",
-      "citations": [
-        "NASA_EXOPLANET_METHODS:6ac1b3a7595c:p000:c003"
-      ]
+      "citation_exact": null,
+      "answer": "The closest source does not establish an answer to this question.",
+      "citations": []
     },
     {
       "panel": "heldout",
@@ -102,7 +100,7 @@
       "status": "answered",
       "pass": false,
       "citation_exact": true,
-      "answer": "Transits: Planets Found in Dips in Light The Kepler Space Telescope (2009-2018) ushered in what we could call the “modern” era of planet hunting. Kepler settled into an Earth-trailing orbit, then fixed its gaze on a small patch of sky. It stared at that patch for four years.",
+      "answer": "Transits: Planets Found in Dips in Light The Kepler Space Telescope (2009-2018) ushered in what we could call the “modern” era of planet hunting. Kepler settled into an Earth-trailing orbit, then fixed its gaze on a small patch of sky.",
       "citations": [
         "NASA_EXOPLANET_METHODS:6ac1b3a7595c:p000:c003"
       ]
@@ -147,7 +145,7 @@
       "status": "answered",
       "pass": true,
       "citation_exact": true,
-      "answer": "One specialized component uses advanced dehumidifiers to capture moisture released into the cabin air from crew breath and sweat. Another subsystem, the Urine Processor Assembly (UPA), recovers water from urine using vacuum distillation. A previous technology demonstration on the space station tested improvements to the UPA’s Distillation Assembly.",
+      "answer": "One specialized component uses advanced dehumidifiers to capture moisture released into the cabin air from crew breath and sweat. Another subsystem, the Urine Processor Assembly (UPA), recovers water from urine using vacuum distillation.",
       "citations": [
         "NASA_WATER_RECOVERY_2023:05d57e8ac908:p000:c001"
       ]
@@ -205,9 +203,9 @@
       "status": "answered",
       "pass": true,
       "citation_exact": true,
-      "answer": "Fission Surface Power Unless disrupted by storms or grid problems, electrical power for most people is no further than an outlet away. However, the solar system does not provide easy access to electricity as we know it on Earth. Astronauts could take advantage of a reliable power supply to explore both the Moon and Mars.",
+      "answer": "Fission Surface Power News NASA Fission Instrumentation and Controls Workshop Learn MoreNASA’s Fission Surface Power Project Energizes Lunar Exploration Read MoreFission System to Power Exploration on the Moon’s Surface and Beyond Read More6 Technologies NASA is Advancing to Send Humans to Mars Read MoreDemonstration Proves Nuclear Fission System Can Provide Space Exploration Power",
       "citations": [
-        "NASA_FISSION_POWER:79d5231c04c2:p000:c001"
+        "NASA_FISSION_POWER:79d5231c04c2:p000:c002"
       ]
     },
     {
@@ -219,9 +217,9 @@
       "status": "answered",
       "pass": true,
       "citation_exact": true,
-      "answer": "The term \"remote sensing,\" first used in the United States in the 1950s by Ms. Evelyn Pruitt of the U.S. Office of Naval Research, is now commonly used to describe the science—and art—of identifying, observing, and measuring an object without coming into direct contact with it.",
+      "answer": "Active instruments provide their own energy (electromagnetic radiation) to illuminate the object or scene they observe. They send a pulse of energy from the sensor to the object and then receive the radiation that is reflected or backscattered from that object. Scientists use many different types of active remote sensors.",
       "citations": [
-        "NASA_REMOTE_SENSING:2f1750d2efc8:p000:c003"
+        "NASA_REMOTE_SENSING:2f1750d2efc8:p000:c016"
       ]
     },
     {
@@ -390,7 +388,7 @@
       "status": "answered",
       "pass": true,
       "citation_exact": true,
-      "answer": "To make a satellite image, we choose three bands and represent each in tones of red, green, or blue. Because most visible colors can be created by combining red, green, and blue light, we then combine the red, green, and blue-scale images to get a full-color representation of the world. A natural or “true-color” image combines actual measurements of red, green, and blue light.",
+      "answer": "To make a satellite image, we choose three bands and represent each in tones of red, green, or blue. Because most visible colors can be created by combining red, green, and blue light, we then combine the red, green, and blue-scale images to get a full-color representation of the world.",
       "citations": [
         "NASA_FALSE_COLOR:8a7c3031b20e:p000:c006"
       ]
@@ -476,7 +474,7 @@
       "status": "answered",
       "pass": true,
       "citation_exact": true,
-      "answer": "For example, a content author might not know the id of a form field generated by a script, or that script might not add an id at all. In this case, the label element is used as a container for both the form control and the label text, so that the two are associated implicitly.",
+      "answer": "For example, a content author might not know the id of a form field generated by a script, or that script might not add an id at all. In this case, the label element is used as a container for both the form control and the label text, so that the two are associated implicitly. Generally, explicit labels are better supported by assistive technology.",
       "citations": [
         "W3C_FORMS_LABELS:7f830c91e593:p000:c007"
       ]
@@ -572,7 +570,7 @@
       "task": "answer_with_citations",
       "status": "answered",
       "cited": [
-        "NASA_KEPLER:3b755df4215f:p000:c005"
+        "NASA_KEPLER:3b755df4215f:p000:c006"
       ],
       "reference_hit": true,
       "reference_in_top3": true

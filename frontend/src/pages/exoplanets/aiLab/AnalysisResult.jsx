@@ -40,6 +40,7 @@ function ResultContent({ analysis }) {
     <section className="analysis-panel analysis-result motion-enter" data-destination={priority ? 'analytics' : mode === 'image' ? 'research' : 'exoplanets'} aria-labelledby="analysis-result">
       <h2 id="analysis-result">Analysis result</h2>
       <p className="analysis-outcome">{priority ? result.priority : result.classification}</p>
+      {result.review_reason && <p>{result.review_reason}</p>}
       <dl className="exo-measurements">
         {priority ? (
           <>

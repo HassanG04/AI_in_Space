@@ -6,11 +6,18 @@ on:
       - 'AI/**'
       - 'frontend/**'
       - 'src/nvip_imagery/__init__.py'
+      - 'src/nvip_imagery/city_cover.py'
+      - 'src/nvip_imagery/relative_cover.py'
       - 'src/nvip_imagery/change_prediction.py'
       - 'src/nvip_imagery/change_upload.py'
       - 'src/nvip_imagery/data_paths.py'
       - 'src/nvip_imagery/yolo_pairs.py'
       - 'models/rgb-change-v2/**'
+      - 'models/rgb-change-v3/**'
+      - 'src/nvip_imagery/registered_inference.py'
+      - 'src/nvip_imagery/registration.py'
+      - 'src/nvip_imagery/lighting.py'
+      - 'src/nvip_imagery/robust_policy.py'
       - '.github/workflows/deploy-exoplanet-demo.yml'
   workflow_dispatch:
 permissions: {}
@@ -54,9 +61,10 @@ jobs:
           package_dir="$RUNNER_TEMP/exoplanet-package"
           mkdir "$package_dir"
           git archive HEAD AI \
-            src/nvip_imagery/__init__.py src/nvip_imagery/change_prediction.py \
+            src/nvip_imagery/__init__.py src/nvip_imagery/city_cover.py src/nvip_imagery/relative_cover.py src/nvip_imagery/change_prediction.py \
             src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
-            models/rgb-change-v2 \
+            src/nvip_imagery/registered_inference.py src/nvip_imagery/registration.py src/nvip_imagery/lighting.py src/nvip_imagery/robust_policy.py \
+            models/rgb-change-v2 models/rgb-change-v3 \
             | tar -x -C "$package_dir"
           mkdir "$package_dir/frontend"
           cp -R frontend/dist "$package_dir/frontend/dist"
@@ -66,6 +74,7 @@ jobs:
           (
             cd "$package_dir"
             python -B -m AI.rag.assets
+            python -B -c 'from AI.studentchatbot import StudentKnowledgeStore; assert StudentKnowledgeStore().cards'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 python -B -c 'from AI.rag.assistant import get_assistant; r=get_assistant().answer("What is a transit?"); assert r["status"] == "answered" and r["citations"]'
             PYTHONPATH="$PWD/.python_packages" OPENBLAS_NUM_THREADS=1 \
               python -B -c 'from AI.app import MODELS, CATALOG; assert set(MODELS) == {"tabular", "visual"} and CATALOG'
@@ -79,7 +88,7 @@ jobs:
           temp = Path(os.environ['RUNNER_TEMP'])
           with Image.open('AI/static/examples/satellite-2018.jpg') as before, Image.open('AI/static/examples/satellite-2019.jpg') as after:
               catalog = load_satellite_model()
-              assert len(catalog.options) == 3
+              assert {m['id'] for m in catalog.options} == {'change-sentinel-v2', 'change-imagenet-v2', 'change-yolo-v2', 'change-registered-v3'}
               for option in catalog.options:
                   result = catalog.predict(before, after, model_id=option['id'])
                   assert result['model_id'] == option['id'] and result['valid_pixels'] > 0

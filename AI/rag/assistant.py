@@ -29,6 +29,9 @@ MISSION_QUANTITY = re.compile(
     r"\b(?:exact|how much|how many|required mass|quantity|quantities)\b.{0,110}\b(?:launch|crew(?:ed)? flight|(?:real|our|my) .{0,25}mission)\b"
     r"|\b(?:launch|lift[- ]off)\b.{0,45}\b(?:mass|load|quantity|manifest)\b", re.I)
 
+PAGE_CHROME = re.compile(r"skip to (?:main )?content|navigation menu|do business with|privacy policy|back to top", re.I)
+
+
 def normalize(text):
     return " ".join(re.findall(r"\w+", text.casefold()))
 
@@ -83,17 +86,18 @@ class Assistant:
             fragment = normalize(generated)
             parts = sentences(window["text"])
             for index, sentence in enumerate(parts):
-                if len(sentence.split()) < 4 or sentence not in p["text"]:
+                if len(sentence.split()) < 4 or sentence not in p["text"] or PAGE_CHROME.search(sentence):
                     continue
                 # Neighboring text resolves acronyms and pronouns. Cite an exact span.
                 context = " ".join(parts[max(0,index-1):index+2])
-                quote = context if context in p["text"] else sentence
+                quote = context if context in p["text"] and not PAGE_CHROME.search(context) else sentence
                 anchored = bool(fragment and " " + fragment + " " in " " + normalize(sentence) + " ")
                 candidates.append((p, quote, sentence, generated if anchored else "", relevance))
         if not candidates:
             return abstain("I found a related passage but could not verify an answer in its wording.")
         quality = self.reranker.score(question, [c[1] for c in candidates])
-        rank = quality + np.array([0.35*c[4] + 1.3*bool(c[3]) for c in candidates])
+        focus_quality = self.reranker.score(question, [c[2] for c in candidates])
+        rank = .6 * quality + .4 * focus_quality + np.array([0.35*c[4] + 1.3*bool(c[3]) for c in candidates])
         chosen = int(np.argmax(rank))
         if quality[chosen] < -3:
             return abstain("The closest source does not establish an answer to this question.")
