@@ -65,7 +65,9 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
                         wait_for(lambda: client.eval_js("!!document.querySelector('#earth-result-title')"))
                         shown = client.eval_js("document.getElementById('earth-result-title').closest('section').querySelector('.earth-code').textContent")
                         self.assertEqual(shown, model_id)
-                        self.assertTrue(client.eval_js("!!document.querySelector('img[alt^=\"Model overlay\"]')"))
+                        self.assertTrue(client.eval_js("!!document.querySelector('img[alt^=\"Yellow marks visible differences\"]')"))
+                        client.eval_js("Array.from(document.querySelectorAll('.earth-view button')).find(b => b.textContent.includes('land-cover')).click()")
+                        wait_for(lambda: client.eval_js("!!document.querySelector('img[alt^=\"Experimental vegetation\"]')"))
                 finally:
                     client.close()
             finally:

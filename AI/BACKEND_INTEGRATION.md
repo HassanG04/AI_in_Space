@@ -69,7 +69,9 @@ curl -f 'http://localhost:8000/api/v1/images/predict-change?model=change-sentine
 
 Accept two dates covering the same location. The API fits different input sizes onto the later grid. Registration can correct small shifts. Different map footprints still require alignment by the caller. Uploads support JPEG, PNG, WebP and TIFF among the Pillow-supported formats, with HEIF support supplied by the runtime dependency. The multipart limit is 16 MiB. Optional `valid_mask` is a binary grayscale PNG matching either image, with 255 for usable pixels and 0 for exclusions. Model IDs are `change-sentinel-v2`, `change-imagenet-v2` and `change-yolo-v2`.
 
-Read `input_geometry` to see which transformations occurred. Render `overlay_png`, `changes`, `net` and `description` as learned estimates. `structural_overlay_png` and `structural_change.percent` measure visual differences and are sensitive to lighting and registration. Both overlays are PNG data URLs. Show the external water precision and recall beside scientific interpretations.
+Read `input_geometry` for the registration and resizing applied. Default to `structural_overlay_png` and `structural_change.percent` for visible differences. Shadows, exposure and registration influence this measurement. The legacy `overlay_png`, `changes` and `net` fields contain experimental model flags. Display the explicit `water_assessment: "inconclusive"` beside them. These fields cannot confirm water presence or absence.
+
+When `GET /api/health` advertises `urban_vegetation`, callers with aligned urban Sentinel-2 RGB observations can add `&urban_vegetation=1`. The branch serves `urban-vegetation-v2` for this option. On the held-out 20-city TERRA-CD comparison its directional vegetation precision was 59.72% and recall was 53.51%. The optional `urban_vegetation` object contains a separate trained model ID, checksum, overlay, and counts of comparable, gain and loss cells. Divide by its own `valid_pixels` to compute shares. Zero usable cells means insufficient coverage. The optional model excludes neighborhoods touching masked data. Its urban evaluation and directions are documented in the [targeted error tests](evaluations/2026-12-05/README.md#targeted-error-fixes).
 
 ## Light-curve classifiers
 
@@ -84,7 +86,7 @@ async function classifyPlot(plotFile) {
 }
 ```
 
-Numeric inputs are positive finite values. Supply `Kepler` or `TESS`, period in days, duration in hours and depth in parts per million. The visual endpoint accepts a base64-encoded 96 × 64 PNG transit curve on a light background. Use `AI.transit.transit_image` to fold flux observations with known period, epoch and duration. Axes, legends, arbitrary screenshots and sky photographs have no established accuracy. The checked example `AI/static/examples/planet.png` returned `{"classification":"planet-like transit","decision_score":0.5896,"model":"rbf_svm","score_type":"uncalibrated decision margin"}`. The score measures model preference and should never be displayed as a probability.
+Numeric inputs are positive finite values. Supply `Kepler` or `TESS`, period in days, duration in hours and depth in parts per million. The visual endpoint accepts a base64-encoded 96 × 64 PNG transit curve on a light background. Use `AI.transit.transit_image` to fold flux observations with known period, epoch and duration. Axes, legends, arbitrary screenshots and sky photographs have no established accuracy. The image endpoint can return `classification: "inconclusive"` plus `review_reason` when a positive model margin lacks a resolved central dip. Preserve this third outcome in the interface and exports. A numeric transit duration must be shorter than its period. Decision margins are uncalibrated.
 
 ## Handling errors
 

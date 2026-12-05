@@ -54,3 +54,58 @@ The student calculator uses shared validation for chat and structured requests. 
 ### Reproduce
 
 From the repository root, run `python scripts/evaluate_explorer_release.py explorer-results.json` after installing the pinned model assets. To replay the FITS cohort, install Astropy and run `python scripts/evaluate_external_transits.py AI/evaluations/2026-12-05/external-tess-s01.json <fits-directory> results.json`. The Kepler JSON uses the same command. Keep the manifest and the downloaded products separate from training inputs. For satellite replay, pass a release folder, directory of TERRA-CD images and masks, and `terra-products.json` to `scripts/evaluate_external_change.py`. The expected filenames and checksums are in the manifest. These panels have now been used for model selection. Further promotion decisions need additional untouched stars and regions.
+
+## Targeted error fixes
+
+The city vegetation model uses paired natural-color observations and a per-date forest trained on 48 named TERRA-CD cities. Ten other cities determined the thresholds. Twenty more provided the final comparison. Training tiles, validation tiles, the final tiles and the earlier review cities were selected by city name before fitting. Image file hashes were disjoint across the new partitions. Source labels are the provider's land-cover masks. Actual map footprints across differently named cities have not been independently surveyed.
+
+| Model on the same 20 cities | Vegetation precision | Vegetation recall |
+|---|---:|---:|
+| Existing Sentinel-2 ResNet18 | 18.23% | 28.42% |
+| Existing ImageNet ResNet18 | 20.93% | 30.84% |
+| Existing YOLO | 20.74% | 28.99% |
+| Urban vegetation forest | 67.93% | 33.65% |
+
+Metrics pool pixels and score gain and loss separately before pooling. This was the first urban vegetation model. The gallery now uses the paired model evaluated below. Its ability to transfer to other resolutions, landscapes and sensors remains unverified. The default visible-difference overlay measures image appearance and can respond to lighting or alignment.
+
+Three attempts to reduce water errors had distinct failure modes. A DynamicEarthNet-trained color filter retained zero true water changes on the 12 new TERRA-CD locations. The city forest improved water precision to 21.35% on the 20-city comparison but detected only 0.75% of labeled water changes. A separate directional classifier trained on paired dates, including dry construction and persistent water as negatives, found 53.58% of labeled changes on another 20 cities, with 2.61% precision and 13.30% of dry cells falsely flagged. None of these water candidates qualified for use. The public-facing API marks water inconclusive and exposes raw masks for review.
+
+For canonical light-curve plots a positive margin now requires a central dip deeper than the median on both sides by at least two robust noise scales and one downsampled plot row. Otherwise it returns inconclusive. On fresh stars, false positive calls fell from 9/12 to 5/12 on TESS and from 8/10 to 1/10 on Kepler. Planet-like calls on real planets fell from 10/12 to 8/12 and from 11/11 to 4/11 respectively. Overall 20/45 results were inconclusive. This measures the trade-off from abstention. Three of 48 selected FITS products were unavailable. The numeric nonlinear candidate traded one fewer false alarm for one extra missed planet on the 15 outside TESS stars, so the numeric weights were retained.
+
+[Per-cohort scores, source hashes and predictions](targeted-error-tests.json) · [Training dataset](https://huggingface.co/datasets/omkarsoak/TERRA-CD/tree/594292967d250b2e8e7fa577f2ec4b730e40819f)
+
+To reproduce the vegetation fit, run the following commands. The two prior selection files list the city filenames excluded from training and evaluation. The frozen per-partition filenames and source hashes are also recorded in the evidence file.
+
+```sh
+python scripts/collect_city_cover_cases.py city-cases previous-12/selection.json next-12/selection.json
+python scripts/train_city_cover.py city-cases urban-vegetation-v1.npz city-cover-metrics.json
+```
+
+## Recall follow-up
+
+For urban RGB, loosening the original model's thresholds recovered some missed vegetation but reduced precision. On a fresh 20-city panel, recall rose from 30.19% to 33.61% while precision fell from 60.24% to 55.57%. The gallery uses a separately trained paired classifier. It learns change directly from both dates, including their differences in color and texture. Each training example is also presented in reverse time with its corresponding label. Training covered 137 tiles from 48 cities. Ten other cities set the decision threshold, maximizing recall among settings with at least 60% validation precision.
+
+| On the final 20 previously unscored cities | Correct vegetation flags | Labeled changes found | F1 |
+|---|---:|---:|---:|
+| Earlier urban vegetation model | 64.34% | 42.64% | 51.29% |
+| Paired urban vegetation model used by the branch | 59.72% | 53.51% | 56.44% |
+
+The earlier 33.65% vegetation recall came from a different panel. Gains and losses are scored as distinct events, pooled over cells. The exported gallery overlay matched the measured counts exactly. It recovered 12,309 additional correct changes at a cost of 14,118 additional incorrect flags. Individual city recall ranged from 17.8% to 88.1%. This model is scoped to aligned urban Sentinel-2 RGB images. [City-level results](urban-paired.json) and [threshold comparison](urban-recovery.json).
+
+### Water and infrared
+
+A matched experiment compared RGB and RGB plus near-infrared on DynamicEarthNet. Both models used the same training samples and held-out pixels. Input JPEG pixel intensities are compressed sensor data. The split used distinct locations, with 512 sampled usable cells per training pair and 4,096 per validation or test pair. The 120 test pairs represent 10 locations and 491,520 paired samples. The same locations may recur across months. The research models selected thresholds using validation F1. Neither experiment used the outside cities to train or tune.
+
+| Per-date water model | Validation precision | Validation recall | Test precision | Test recall |
+|---|---:|---:|---:|---:|
+| RGB | 12.91% | 3.87% | 54.27% | 13.50% |
+| RGB plus infrared | 20.71% | 11.69% | 70.82% | 62.27% |
+
+One test location accounted for 4,458 of 6,620 correctly identified water changes. A separate paired infrared experiment recovered 70.40% at 30.58% precision on test and 27.29% at 13.17% precision on validation. This spread prevents a general water claim for ordinary RGB uploads. Water remains inconclusive in the gallery. The earlier 0.75% water recall was measured on TERRA-CD urban RGB, so it cannot be compared directly with infrared recall. [Matched sensor results by location](infrared-matched.json) and [directional infrared experiment](infrared-paired.json).
+
+The following commands reproduce and replay the research-only per-date model. Use paired, coregistered 1024 × 1024 DynamicEarthNet RGB and single-channel infrared JPEG files. Supply a writable experiment directory for the cache, produced weights, and output mask. Mask values are 4 for gain, 8 for loss, 0 for no flag, and 255 for excluded cells. Cloud, shadow and registration quality still require review.
+
+```sh
+python scripts/evaluate_infrared_change.py DATA_ROOT data/Imagery_Data/gold/catalogs/dynamic-earthnet-pairs-v1.jsonl EXPERIMENT/samples.npz EXPERIMENT/results.json
+python scripts/screen_infrared_water.py EXPERIMENT/per-date-nir.npz EXPERIMENT/results.json earlier_rgb.jpeg earlier_infra.jpeg later_rgb.jpeg later_infra.jpeg EXPERIMENT/water.png
+```

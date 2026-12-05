@@ -97,8 +97,12 @@ def structural_change_map(inputs, valid, grid):
     ga_y = np.abs(np.diff(la, axis=0, prepend=la[:1, :]))
     gb_x = np.abs(np.diff(lb, axis=1, prepend=lb[:, :1]))
     gb_y = np.abs(np.diff(lb, axis=0, prepend=lb[:1, :]))
-    grad_diff = 0.5 * (np.abs(ga_x - gb_x) + np.abs(ga_y - gb_y))
-    score = _box_blur3(0.65 * color_diff + 0.35 * grad_diff)
+    adjacent_x = valid & np.pad(valid[:, :-1], ((0, 0), (1, 0)))
+    adjacent_y = valid & np.pad(valid[:-1, :], ((1, 0), (0, 0)))
+    grad_diff = 0.5 * (adjacent_x * np.abs(ga_x - gb_x) + adjacent_y * np.abs(ga_y - gb_y))
+    # Excluded clouds and image padding must not generate changes in adjacent usable cells.
+    evidence = (0.65 * color_diff + 0.35 * grad_diff) * valid
+    score = _box_blur3(evidence) / np.maximum(_box_blur3(valid.astype(np.float32)), 1e-6)
     return valid & (score > 0.75)
 
 
@@ -204,7 +208,9 @@ class ChangePredictor:
             pp = changes[name+"_gain"]["percent"] - changes[name+"_loss"]["percent"]
             direction = "stable" if abs(pp) <= .25 else ("gain" if pp > 0 else "loss")
             net[name] = dict(percentage_points=pp, direction=direction)
-            if direction == "stable":
+            if name == "water":
+                descriptions.append("Water change is inconclusive for this pair. Experimental model flags require independent water evidence.")
+            elif direction == "stable":
                 descriptions.append(f"The model resolved no net {name} change above 0.25 percentage points ({pp:+.2f}).")
             else:
                 verb = "increase" if direction == "gain" else "decrease"
@@ -223,6 +229,7 @@ class ChangePredictor:
                     runtime_artifact_sha256=self.artifact_sha256, benchmark=self.manifest["benchmark"],
                     source_dimensions=list(before.size), grid_size=self.grid, valid_pixels=count,
                     quality_mask_applied=valid_mask is not None, changes=changes, net=net,
+                    water_assessment="inconclusive",
                     structural_change=structural_change, structural_overlay_png=png_uri(struct_overlay),
                     description=descriptions, mask_png=png_uri(Image.fromarray(bits)), overlay_png=png_uri(overlay))
 

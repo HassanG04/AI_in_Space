@@ -36,7 +36,8 @@ from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
-from AI.transit import numeric_features, visual_features
+from AI.transit import numeric_features, screen_plot
+from src.nvip_imagery.city_cover import ARTIFACT as URBAN_MODEL, UrbanModelUnavailable, analyze_urban_pair
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
     ChangeUploadError, MAX_BYTES, ROUTE, check_upload_type, prepare_comparison, read_upload, upload_length,
@@ -186,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "deployment_commit":DEPLOYMENT_COMMIT,
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_models":self.server.satellite_models,
+                                     "urban_vegetation": self.server.change_predictor is not None and URBAN_MODEL.is_file(),
                                      "satellite_default_model":self.server.satellite_default_model,
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
@@ -371,7 +373,7 @@ class Handler(BaseHTTPRequestHandler):
                 with Image.open(BytesIO(blob)) as im:
                     if im.format!="PNG":
                         raise ValueError("Upload a standardized PNG plot.")
-                    result=MODELS["visual"].predict(visual_features(im))
+                    result=screen_plot(MODELS["visual"], im)
             else:
                 result=research_priority(payload["mission"],payload.get("planet_radius"),
                      payload.get("insolation"),payload.get("depth_ppm"),payload.get("magnitude"))
@@ -424,6 +426,9 @@ class Handler(BaseHTTPRequestHandler):
             length = upload_length(self.headers)
         except ChangeUploadError as error:
             return self.reject_satellite_framing(error)
+        urban = query.get("urban_vegetation", ["0"])
+        if urban not in (["0"], ["1"]):
+            return self.reject_satellite_upload(length, 400, "Choose one urban vegetation setting.")
         requested = query.get("model", [self.server.satellite_default_model])
         if len(requested) != 1:
             return self.reject_satellite_upload(length, 400, "Choose one satellite model.")
@@ -439,9 +444,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reject_satellite_upload(length, error.status, str(error))
         if not CHANGE_SLOT.acquire(blocking=False):
             return self.reject_satellite_upload(length, 429, "One comparison is already running. Try again shortly.")
-        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"])
+        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"], urban=urban == ["1"])
 
-    def predict_satellite_change(self, predictor, model_id, previews=False):
+    def predict_satellite_change(self, predictor, model_id, previews=False, urban=False):
         prior_timeout = self.connection.gettimeout()
         try:
             self.connection.settimeout(30)
@@ -454,6 +459,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.log_error("Satellite release unavailable: %s", type(error).__name__)
                     return self.respond(503, {"error": "The selected satellite model is unavailable."})
             result = predictor.predict(**images)
+            if urban:
+                try:
+                    result["urban_vegetation"] = analyze_urban_pair(**images)
+                except UrbanModelUnavailable:
+                    return self.respond(503, {"error": "The urban vegetation model is unavailable."})
             result["input_geometry"] = geometry
             result["input_formats"] = details
             if previews:

@@ -29,9 +29,18 @@ export function validateChange(result) {
         within(result.changes[key].pixels, 0, result.valid_pixels) && within(result.changes[key].percent, 0, 100)) ||
       !['vegetation', 'water'].every((key) => within(result.net?.[key]?.percentage_points, -100, 100) &&
         ['gain', 'loss', 'stable'].includes(result.net[key].direction)) ||
+      ((result.structural_change !== undefined || result.structural_overlay_png !== undefined) &&
+        (!Number.isSafeInteger(result.structural_change?.pixels) || !within(result.structural_change.pixels, 0, result.valid_pixels) ||
+         !within(result.structural_change.percent, 0, 100) || !dataImage('png', result.structural_overlay_png))) ||
       !dataImage('png', result.overlay_png) || !dataImage('png', result.mask_png) ||
       !['before', 'after'].every((key) => dataImage('jpeg', result.previews?.[key]))) {
     throw new Error('The scientific service returned an incomplete or invalid comparison.');
+  }
+  const urban = result.urban_vegetation;
+  if (urban !== undefined && (!['urban-vegetation-v1', 'urban-vegetation-v2'].includes(urban?.model_id) || !hash(urban.model_sha256) ||
+    ![urban.valid_pixels, urban.gain_pixels, urban.loss_pixels].every((n) => Number.isSafeInteger(n) && within(n, 0, 256 ** 2)) ||
+    urban.gain_pixels + urban.loss_pixels > urban.valid_pixels || !dataImage('png', urban.overlay_png))) {
+    throw new Error('The urban vegetation result is incomplete.');
   }
   return result;
 }
@@ -54,12 +63,14 @@ export function createBody(inputs) {
   return body;
 }
 
-export async function runChange(inputs, signal, modelId = '') {
+export async function runChange(inputs, signal, modelId = '', urban = false) {
   const query = new URLSearchParams({ previews: '1' });
+  if (urban) query.set('urban_vegetation', '1');
   if (modelId) query.set('model', modelId);
   const result = validateChange(await apiFetch(`/v1/images/predict-change?${query}`, {
     method: 'POST', body: createBody(inputs), signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]),
   }));
+  if (urban && !result.urban_vegetation) throw new Error('Missing urban vegetation result.');
   if (modelId && result.model_id !== modelId) throw new Error('The response used a different satellite model.');
   return result;
 }

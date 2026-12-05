@@ -127,6 +127,17 @@ class SatelliteDemoTests(unittest.TestCase):
                 self.assertEqual(error.code, status)
                 return error.read()
 
+    @unittest.skipUnless(importlib.util.find_spec("onnxruntime"), "requires satellite runtime")
+    def test_optional_urban_model_and_inconclusive_water(self):
+        body, kind = multipart([("before","a.jpg",self.before), ("after","b.jpg",self.after)])
+        result = json.loads(self.request(ROUTE+"?urban_vegetation=1", body, kind))
+        urban = result["urban_vegetation"]
+        self.assertEqual(result["water_assessment"], "inconclusive")
+        self.assertEqual(urban["model_id"], "urban-vegetation-v2")
+        self.assertLessEqual(urban["gain_pixels"] + urban["loss_pixels"], urban["valid_pixels"])
+        self.assertTrue(urban["overlay_png"].startswith("data:image/png;base64,"))
+        self.request(ROUTE+"?urban_vegetation=bad", body, kind, status=400)
+
     def test_same_origin_navigation_and_sample(self):
         if (FRONTEND / "index.html").is_file():
             for path in ("/", "/satellite-change", "/earth/change-detection"):

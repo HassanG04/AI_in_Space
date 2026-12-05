@@ -10,7 +10,7 @@ from astropy.io import fits
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from AI.inference import Classifier
-from AI.transit import transit_image, visual_features
+from AI.transit import screen_plot, transit_image, visual_features
 
 
 def evaluate(selection, products):
@@ -37,6 +37,7 @@ def evaluate(selection, products):
                 image = transit_image(signal["TIME"], signal["PDCSAP_FLUX"],
                                       signal["QUALITY" if tess else "SAP_QUALITY"],
                                       np.ones(len(signal)), row["period"], row["epoch"], row["duration"])
+                row["screen"] = screen_plot(model, image)["classification"]
                 row["margin"] = model.score(visual_features(image))
                 gray = image.point(lambda x: 90 + 165 * x / 255)
                 row["gray_margin"] = model.score(visual_features(gray))

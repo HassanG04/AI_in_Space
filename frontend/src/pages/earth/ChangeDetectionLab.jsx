@@ -57,6 +57,7 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
   const [uploads, setUploads] = useState({});
   const [checking, setChecking] = useState({});
   const [aligned, setAligned] = useState(false);
+  const [urban, setUrban] = useState(false);
   const [chosenModel, setChosenModel] = useState('');
   const [state, setState] = useState({});
   const current = useRef(null);
@@ -143,7 +144,7 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
     setState({ pending: true });
     try {
       const source = example ? await loadReference(controller.signal) : uploads;
-      const result = await runChange(source, controller.signal, modelId);
+      const result = await runChange(source, controller.signal, modelId, urban);
       if (current.current !== controller) return;
       const inputs = Object.fromEntries(Object.entries(source).flatMap(([role, value]) => value ? [[role, {
         name: value.name, size: value.size, width: value.width, height: value.height, date: value.date || null, format: value.format,
@@ -211,6 +212,9 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
               </option>)}
             </select>
           </label>}
+          {health.data?.urban_vegetation && <label className="field"><span><input type="checkbox" checked={urban}
+            onChange={(event) => { reset(); setUrban(event.target.checked); }} /> Check urban vegetation</span>
+            Use for aligned Sentinel-2 RGB images of a city. Other sensors and scales are unverified.</label>}
           <ScientificNotice>Analyze sends the selected images and optional mask to the configured scientific service. Clouds, shadows, season and sensor or viewing differences can affect the estimates.</ScientificNotice>
           <div className="actions">
             <Button type="submit" disabled={state.pending || disabled || validating}>{gallery ? 'Run model on this pair' : 'Run comparison'}</Button>
