@@ -59,6 +59,8 @@ class Frozen:
 def main(holdout=False):
     model=Frozen()
     if holdout:
+        if (E/"city-round-holdout-frozen.json").exists():
+            raise FileExistsError("Holdout predictions already recorded")
         from city_round_holdout import holdout_cases
         rows=[]
         for name,a,b,truth,valid in holdout_cases():
