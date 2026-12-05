@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { roles } from '../../context/auth.js';
+import { motionIsReduced } from '../../features/accessibility/useReducedMotion.js';
 
 export function RoleDetails({ role, description, children, onDismiss }) {
   const dialog = useRef(null);
@@ -10,6 +11,7 @@ export function RoleDetails({ role, description, children, onDismiss }) {
     const first = card.getBoundingClientRect();
     const panel = dialog.current;
     panel.showModal();
+    if (motionIsReduced() || typeof panel.animate !== 'function') return;
     const last = panel.getBoundingClientRect();
     panel.animate([{transformOrigin:'0 0',transform:`translate(${first.x-last.x}px,${first.y-last.y}px) scale(${Math.min(1,first.width/last.width)})`,opacity:.3},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'});
   }

@@ -28,6 +28,21 @@ export const imagery = {
     credit: 'NASA/JPL-Caltech/SSI',
     source: 'https://science.nasa.gov/resource/the-day-the-earth-smiled/',
   },
+  saturnRotation: {
+    src: asset('cassini-saturn-rotation'),
+    width: 1024, height: 940,
+    title: 'Staring at Saturn', kind: 'Cassini natural-color timelapse',
+    alt: 'Saturn’s golden cloud bands emerge from shadow inside its wide, tilted rings.',
+    credit: 'NASA/JPL-Caltech/Space Science Institute',
+    source: 'https://science.nasa.gov/resource/staring-at-saturn/',
+  },
+  saturnJewel: {
+    src: asset('cassini-saturn-jewel'), mobileSrc: asset('cassini-saturn-jewel-mobile'), width: 1920, height: 1440,
+    title: 'Jewel of the Solar System', kind: 'Cassini mosaic · PIA17474',
+    alt: 'Saturn casts its shadow across the rings, viewed from above in a natural-color Cassini mosaic.',
+    credit: 'NASA/JPL-Caltech/SSI/Cornell',
+    source: 'https://science.nasa.gov/image-detail/amf-pia17474/',
+  },
   exoplanets: {
     src: asset('wasp-39b'),
     width: 1440,

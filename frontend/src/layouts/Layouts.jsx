@@ -1,7 +1,8 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Footer from '../components/navigation/Footer.jsx';
 import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
-import { roles } from '../context/auth.js';
+import WorkspaceNavigation, { WorkspaceBreadcrumbs } from '../components/navigation/WorkspaceNavigation.jsx';
+import { workspaceForPath } from '../components/navigation/workspaceRoutes.js';
 import WorkspaceAccessibility from '../features/accessibility/WorkspaceAccessibility.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
@@ -26,12 +27,10 @@ function PublicFrame({ children }) {
 }
 
 export function ExplorationLayout() {
-  const hub = useLocation().pathname.replace(/\/+$/, '') === '/hub';
-  const { session } = useAuth();
   return (
     <div className="site-layout">
       <SkipLink />
-      <PublicNavbar exploration hub={hub} roleLabel={hub ? roles[session?.role]?.label : undefined} />
+      <PublicNavbar />
       <main id="main-content" tabIndex={-1}><Outlet /></main>
       <Footer />
     </div>
@@ -50,13 +49,13 @@ export function MethodologyLayout() {
 
 function WorkspaceFrame({ children }) {
   const { pathname } = useLocation();
+  const workspace = workspaceForPath(pathname);
   return (
-    <><SkipLink /><PublicNavbar exploration /><div className="workspace-full">
+    <><SkipLink /><PublicNavbar /><div className={`workspace-full${workspace ? ' workspace-layout' : ''}`}>
+      {workspace && <WorkspaceNavigation workspace={workspace} />}
       <div className="workspace-content">
-        <div className="workspace-bar">
-          {pathname !== '/account' && <WorkspaceAccessibility key={pathname} />}
-        </div>
-          <main id="main-content" tabIndex={-1} className="workspace-main">{children}</main>
+        {pathname.replace(/\/$/, '') !== '/account' && <div className="workspace-bar"><WorkspaceAccessibility key={pathname} /></div>}
+        <main id="main-content" tabIndex={-1} className="workspace-main"><WorkspaceBreadcrumbs />{children}</main>
       </div>
     </div></>
   );

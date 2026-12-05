@@ -33,7 +33,6 @@ export default function AIAnalysisLab() {
   return (
     <div className="exo-page analysis-lab" data-destination="exoplanets">
       <header className="exo-heading">
-        <nav aria-label="Breadcrumb"><Link to="/exoplanets">Exoplanet Explorer</Link></nav>
         <p className="exo-label">Model-assisted investigation</p>
         <h1>AI Analysis Lab</h1>
         <p>{researcher ? 'Review measurement provenance, model output and held-out evaluation before interpreting results.'

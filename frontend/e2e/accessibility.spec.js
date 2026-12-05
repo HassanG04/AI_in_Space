@@ -242,7 +242,7 @@ for (const state of ['before upload', 'profiled', 'generated', 'filters and char
 
 test('Account settings and enabled sound controls', async ({ page }, info) => {
   await preview(page, 'Researcher');
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Account and Settings' }).click();
+  await workspaceLink(page, 'Account and Settings');
   await page.getByRole('checkbox', { name: 'Master sound' }).check();
   await expect(button(page, 'Preview tone')).toBeEnabled();
   await page.getByText('Music credits', { exact: true }).press('Enter');
@@ -256,8 +256,11 @@ test.describe('Mobile baseline', () => {
   test('Landing with navigation expanded', async ({ page }, info) => {
     await page.goto('/');
     await button(page, 'Open menu').click();
-    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-    await audit(page, info);
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    await nav.getByRole('button', { name: 'Explore', exact: true }).click();
+    await expect(nav.getByRole('link', { name: 'Earth Observation', exact: true })).toBeVisible();
+    const results = await audit(page, info);
+    expect(results.violations.map(({ id }) => id)).toEqual([]);
   });
 
   test('Generated Dashboard Builder at 390 pixels', async ({ page }, info) => {

@@ -10,19 +10,19 @@ Public and account pages link to **Accessibility**. On the Hub, open **Account a
 | --- | --- | --- |
 | `high_contrast` | Boolean | `false` |
 | `text_scale` | Integer 100, 125, 150, or 200 | 100 |
-| `motion` | `system`, `reduced`, or `full` | `system` |
+| `reduced_motion` | Boolean | `false` |
 | `chart_palette` | `default`, `colorblind`, or `monochrome` | `default` |
 
 The provider validates each field in `nvip.accessibility.v1` and applies the result to attributes on the document root. Invalid values fall back field by field. Invalid JSON or unavailable storage falls back to defaults. When storage is blocked, settings still work for the current page session. The stored object contains the four preferences.
 
-Settings are browser-local. An older saved `reduced_motion: true` becomes `reduced`, and an older false value follows the device. A future account preference API will need to preserve all three choices. Preview roles are browser-only access modes.
+Settings are browser-local. A saved `reduced_motion: true` requests reduced motion on any device. With the setting off, NVIP follows the device preference.
 
 ## Contrast, enlargement, and motion
 
 - High contrast overrides the midnight surface, text, border, semantic accent, and focus tokens. Text on principal image overlays gets an opaque backing while the adjacent image remains visible. Links, selected navigation, and disabled controls have non-color cues.
 - Text scale changes the root font size relative to the browser preference. Menus and labels wrap, cards grow, and wide scientific plots and tables have named scrolling regions. Plots derive label size from the computed root font size.
-- **Animations** follows the operating system by default. **Play animations** enables movement even when the device requests reduced motion. **Reduce motion** suppresses decoration and smooth scrolling. The transit simulator remains available through its position slider.
-- **Ambient visual motion** controls decorative stars and lighting on the landing, login, registration, and Hub. Those scenes also have a pause or resume button. The setting is stored separately in this browser and respects reduced motion and high contrast. Restoring accessibility defaults also restores the ambient setting.
+- **Reduce motion** and the scene pause controls apply the same browser preference. NVIP honors device-level reduced motion. The hero keeps its static headline and imagery, links move instantly to their target, and the illustrative transit remains available through its position slider.
+- The narrated starlight encounter uses local audio with captions and a transcript. Master sound and effects volume apply to narration. Narration temporarily lowers the soundtrack.
 - Light Curve Lab sonification is explicitly started. Its controls, progress, current data values, and state are available without hearing, and exact measurements remain accessible. Reduced motion does not disable user-requested audio. Master sound silences it immediately.
 - Skip links and post-navigation focus reach the main landmark. Page titles identify the current route. Mobile disclosures support Escape and return focus. Loading, errors, updated catalog counts, and completed scientific analyses provide text or live status.
 

@@ -28,7 +28,8 @@ async function noPageOverflow(page) {
 test('public navigation and the protected development preview guard', async ({ page }) => {
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
-  await navigation.getByRole('link', { name: 'Destinations' }).click();
+  await navigation.getByRole('button', { name: 'Explore' }).click();
+  await navigation.getByRole('link', { name: 'Browse all destinations' }).click();
   await expect(page).toHaveURL(/\/#destinations$/);
   await navigation.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in.' })).toBeVisible();
@@ -53,7 +54,7 @@ test('scientific destination smoke with a synthetic catalog response', async ({ 
   await expect(page.getByRole('heading', { name: 'Satellite Gallery' })).toBeVisible();
   await workspaceLink(page, 'Research Center');
   await workspaceLink(page, 'Scientific Literature');
-  await expect(page.getByRole('heading', { name: 'Scientific Literature' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Scientific Literature' })).toBeVisible();
   await workspaceLink(page, 'Analytics & Insights');
   await workspaceLink(page, 'Scientific Analytics');
   await expect(page.getByRole('heading', { name: 'Scientific Analytics' })).toBeVisible();
@@ -71,7 +72,7 @@ test('settings activate native audio and suppress playback while muted', async (
     };
   });
   await preview(page);
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Account and Settings' }).click();
+  await workspaceLink(page, 'Account and Settings');
   const master = page.getByRole('checkbox', { name: 'Master sound' });
   const toggle = button(page, 'NVIP sound');
   const tone = button(page, 'Preview tone');
@@ -148,11 +149,11 @@ test.describe('mobile viewport 390 × 844', () => {
   test('menus close on Escape with focus restored and dashboard controls fit', async ({ page }) => {
     await page.goto('/');
     await noPageOverflow(page);
-    const menu = button(page, 'Open menu');
+    const menu = page.locator('.menu-toggle');
     await tabTo(page, menu);
     await verifyFocusIndicator(menu);
     await page.keyboard.press('Enter');
-    const destinations = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Destinations' });
+    const destinations = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Explore' });
     await tabTo(page, destinations);
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
@@ -160,10 +161,10 @@ test.describe('mobile viewport 390 × 844', () => {
     await expect(destinations).toBeHidden();
 
     await openBuilder(page);
-    const sidebar = button(page, 'Open workspace menu');
+    const sidebar = button(page, 'Analytics & Insights tools');
     await sidebar.focus();
     await page.keyboard.press('Enter');
-    await tabTo(page, page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Exoplanet Explorer' }));
+    await tabTo(page, page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Overview' }));
     await page.keyboard.press('Escape');
     await expect(sidebar).toBeFocused();
     await expect(sidebar).toHaveAttribute('aria-expanded', 'false');

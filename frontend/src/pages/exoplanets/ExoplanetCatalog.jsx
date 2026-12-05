@@ -80,7 +80,6 @@ export default function ExoplanetCatalog() {
   return (
     <div className="exo-page exo-catalog" data-destination="exoplanets">
       <header className="exo-heading">
-        <nav aria-label="Breadcrumb"><Link to="/exoplanets">Exoplanet Explorer</Link></nav>
         <h1>Exoplanet Catalog</h1>
         <p>{researcher
           ? 'Query Kepler and TESS release records by identifier, mission, and follow-up rubric category. Source dispositions are preserved verbatim.'

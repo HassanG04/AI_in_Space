@@ -1,8 +1,10 @@
 import { useDarkTheme } from './useDarkTheme.js';
+import { useReducedMotion } from './useReducedMotion.js';
 import { Moon, Sun } from 'lucide-react';
 
 export default function ThemeToggle() {
   const dark = useDarkTheme();
+  const reduced = useReducedMotion();
   const root = document.documentElement;
   function switchTheme(event) {
     const next = dark ? 'light' : 'dark';
@@ -10,7 +12,7 @@ export default function ThemeToggle() {
     root.style.setProperty('--theme-x', bounds.x + bounds.width/2 + 'px');
     root.style.setProperty('--theme-y', bounds.y + bounds.height/2 + 'px');
     const change = () => { root.dataset.theme = next; };
-    if (document.querySelector('.orbit-slide')) change();
+    if (reduced || document.querySelector('.orbit-slide')) change();
     else if (document.startViewTransition) document.startViewTransition(change);
     else {
       change();

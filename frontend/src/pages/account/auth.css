@@ -105,20 +105,41 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: var(--border) solid var(--orbital-border);
-
+  border: var(--border) solid color-mix(in srgb, var(--error) 60%, var(--orbital-border));
   border-radius: var(--radius-input);
   background: var(--midnight);
+  color: var(--error);
   font-size: .875rem;
 }
-.auth-availability svg { flex: none; color: var(--accent); margin-top: .125rem; }
+.auth-availability svg { flex: none; margin-top: .125rem; }
+.auth-availability [role="alert"] { color: inherit; }
+.auth-recovery { margin-block-start: var(--space-2); color: var(--starlight); }
 .auth-credentials .field input {
   min-height: 2.75rem;
   background: var(--midnight);
   opacity: 1;
-  cursor: default;
 }
 .auth-credentials .field label { color: var(--cosmic-dust); }
+.auth-credentials .field-error { font-weight: 600; }
+.auth-password-control { position: relative; min-inline-size: 0; }
+.auth-password-control input { display: block; padding-inline-end: calc(2.75rem + var(--space-2)); }
+.auth-password-control input::-ms-reveal { display: none; }
+.auth-password-toggle {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cosmic-dust);
+  cursor: pointer;
+}
+.auth-password-toggle:hover { background: var(--observatory); color: var(--starlight); }
+.auth-password-toggle:focus-visible { outline-offset: -3px; }
+.auth-password-toggle:disabled { cursor: default; }
 .auth-content .auth-submit:disabled {
   width: 100%;
   border-color: var(--control-border);
@@ -281,3 +302,4 @@
 .role-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--midnight)); }
 .role-choice .auth-role input { right: 0; top: .12rem; }
 .role-choice .role-details-trigger { width: 100%; align-self: end; }
+.auth-image[data-active="false"] .auth-orbits { animation-play-state: paused; }

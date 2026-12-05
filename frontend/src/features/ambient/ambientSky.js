@@ -5,7 +5,7 @@ const layers = [
 ];
 
 export function mountAmbientSky(canvas, {
-  shootingStar, glow, density = 1, radiusScale = 1, speedScale = 1, twinkleDepth = .15,
+  shootingStar, glow, density = 1, radiusScale = 1, speedScale = 1, twinkleDepth = .15, reduced = false,
 }) {
   const context = canvas.getContext('2d');
   if (!context) return null;
@@ -109,7 +109,7 @@ export function mountAmbientSky(canvas, {
   }
 
   function sync() {
-    const state = document.hidden ? 'hidden' : visible ? 'running' : 'offscreen';
+    const state = reduced ? 'paused' : document.hidden ? 'hidden' : visible ? 'running' : 'offscreen';
     canvas.dataset.motion = state;
     if (state === 'running') {
       if (frame === null) frame = requestAnimationFrame(animate);
@@ -124,7 +124,7 @@ export function mountAmbientSky(canvas, {
   resize();
   size?.observe(canvas);
   intersection?.observe(canvas);
-  if (!intersection) { visible = true; sync(); }
+  sync();
   document.addEventListener('visibilitychange', sync);
   return {
     dispose() {

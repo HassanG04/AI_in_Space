@@ -20,19 +20,34 @@ export async function preview(page, role = 'Explorer') {
 }
 
 export async function workspaceLink(page, name) {
-  if (name === 'Behind the Science') return page.locator('.science-shortcut').click();
-  const menu = page.getByRole('button', { name: 'Open workspace menu' });
-  const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await expect(menu.or(sidebar).first()).toBeVisible();
+  const sidebar = page.getByRole('navigation', { name: 'Workspace navigation', exact: true });
+  const main = page.getByRole('navigation', { name: 'Main navigation' });
+  const link = { name, exact: true };
+  if (['Exoplanet Explorer', 'Earth Observation', 'Research Center', 'Analytics & Insights', 'Behind the Science',
+    'Account and Settings', 'Accessibility and sound', 'Exploration Hub', 'Home'].includes(name)) {
+    await openMainMenu(page);
+    if (['Account and Settings', 'Accessibility and sound'].includes(name)) await main.getByRole('button', { name: 'Profile' }).click();
+    else if (!['Exploration Hub', 'Home'].includes(name)) await main.getByRole('button', { name: 'Workspaces' }).click();
+    await main.getByRole('link', link).click();
+  } else {
+    const toolMenu = page.getByRole('button', { name: / tools$/, expanded: false });
+    await expect(toolMenu.or(sidebar).first()).toBeVisible();
+    if (await toolMenu.isVisible()) await toolMenu.click();
+    await sidebar.getByRole('link', link).click();
+  }
+}
+
+export async function openMainMenu(page) {
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(menu.or(navigation).first()).toBeVisible();
   if (await menu.isVisible()) await menu.click();
-  const navigation = ['Account and Settings','Exploration Hub'].includes(name)
-    ? page.getByRole('navigation', {name:'Main navigation'}) : sidebar;
-  await navigation.getByRole('link', { name, exact: true }).click();
+  await expect(navigation).toBeVisible();
 }
 
 export async function openBuilder(page, role) {
   await preview(page, role);
-  await page.locator('main').getByRole('link', { name: /Analytics & Insights/ }).click();
+  await page.locator('main').getByRole('link', { name: 'Analytics & Insights', exact: true }).click();
   await workspaceLink(page, 'Dashboard Builder');
   await expect(page.getByRole('heading', { name: 'Intelligent Dashboard Builder' })).toBeVisible();
 }

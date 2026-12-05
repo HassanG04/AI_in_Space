@@ -32,7 +32,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await page.getByRole('link', { name: 'Accessibility', exact: true }).press('Enter');
+  await page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Accessibility and sound' }).press('Enter');
   await expect(page).toHaveTitle('Accessibility and sound | NVIP');
   const panel = settings(page);
   const contrastToggle = panel.getByRole('checkbox', { name: 'High contrast' });
@@ -87,10 +87,10 @@ test('320px and 200% text keep public navigation, sign-in, and workspace setting
   await page.setViewportSize({ width: 320, height: 850 });
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ text_scale: 200, high_contrast: true })), preferenceKey);
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Open menu' });
+  const menu = page.locator('.menu-toggle');
   await menu.press('Enter');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  const entry = nav.getByRole('link', { name: 'Accessibility', exact: true });
+  const entry = nav.getByRole('link', { name: 'Sign in', exact: true });
   await expect(entry).toBeVisible();
   await entry.press('Escape');
   await expect(menu).toBeFocused();

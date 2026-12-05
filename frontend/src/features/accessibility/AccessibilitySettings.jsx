@@ -19,6 +19,8 @@ export default function AccessibilitySettings() {
       <div className="accessibility-controls">
         <label className="accessibility-check"><input type="checkbox" checked={preferences.high_contrast}
           onChange={(event) => change({ high_contrast: event.target.checked })} />High contrast</label>
+        <label className="accessibility-check"><input type="checkbox" checked={preferences.reduced_motion}
+          onChange={(event) => change({ reduced_motion: event.target.checked })} />Reduce motion</label>
         <label className="field">Text size
           <select value={preferences.text_scale} onChange={(event) => change({ text_scale: Number(event.target.value) })}>
             {textScales.map((size) => <option key={size} value={size}>{size}%</option>)}

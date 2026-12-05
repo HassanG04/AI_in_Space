@@ -107,7 +107,7 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   });
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Begin your journey' })).toBeVisible();
-  await expect(page.locator('.orbit-slide[aria-hidden="false"] img')).toHaveCSS('animation-name', /jupiter-drift|solar-rotation/);
+  await expect(page.locator('.orbit-slide[aria-hidden="false"] :is(.saturn-scene, .hero-sun)')).toHaveCSS('animation-name', /saturn-drift|solar-rotation/);
   const overview = page.locator('#overview');
   await overview.scrollIntoViewIfNeeded();
   await expect(overview).toHaveAttribute('data-revealed', '');
@@ -119,15 +119,19 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   await expect(page.locator('#accounts-title')).toBeFocused();
 });
 
-test('the transit keeps moving when the system requests reduced motion', async ({ page }) => {
+test('the transit pauses when the system requests reduced motion and keeps the slider usable', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await preview(page);
   await page.goto('/exoplanets');
   const demo = demoRegion(page);
   await demo.getByRole('button', {name:'Play transit'}).click();
   await page.emulateMedia({reducedMotion:'reduce'});
   const position = demo.getByRole('slider');
+  await expect(demo.getByRole('button', {name:'Play transit'})).toHaveCount(0);
   const first = await position.inputValue();
-  await expect(position).not.toHaveValue(first);
+  await expect(position).toHaveValue(first);
+  await position.press('End');
+  await expect(position).toHaveValue('150');
 });
 
 test('local reduced motion allows manual use at 200% text and high contrast', async ({ page }) => {
@@ -141,7 +145,7 @@ test('local reduced motion allows manual use at 200% text and high contrast', as
   const demo = demoRegion(page);
   const play = demo.getByRole('button', { name: 'Play transit' });
   const slider = demo.getByRole('slider');
-  await expect(play).toBeEnabled();
+  await expect(play).toHaveCount(0);
   await slider.press('End');
   await expect(slider).toHaveValue('150');
   await demo.getByRole('button', { name: 'Reset', exact: true }).press('Enter');
@@ -155,6 +159,6 @@ test('the landing sections remain available without IntersectionObserver', async
   await page.goto('/#destinations');
   await expect(page.locator('#destinations-title')).toBeFocused();
   await expect(page.locator('#destinations')).toHaveCSS('opacity', '1');
-  await expect(demoRegion(page)).toHaveCount(0);
+  await expect(demoRegion(page)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Explore Researcher' })).toBeVisible();
 });

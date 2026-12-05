@@ -5,6 +5,9 @@ The public landing, authentication, Exploration Hub, and Exoplanet Discovery pag
 | Local asset | Original source | Creator credit | Usage |
 | --- | --- | --- | --- |
 | `crescent-jupiter.webp` | [A View of Crescent Jupiter from Juno](https://science.nasa.gov/photojournal/a-view-of-crescent-jupiter-from-juno/) | Image data NASA/JPL-Caltech/SwRI/MSSS. Image processing Kevin M. Gill © CC BY. | The source explicitly marks the processing CC BY and does not specify a version. The derivative is re-encoded as WebP. |
+| `hubble-jupiter-opal.webm`, `hubble-jupiter-opal.webp` | [OPAL 2024 Jupiter Rotation](https://science.nasa.gov/asset/hubble/opal-2024-jupiter-rotation/) | NASA, ESA, Amy Simon (NASA-GSFC). Image processing by Joseph DePasquale (STScI). | [STScI content use policy](https://www.stsci.edu/copyright). Cropped and re-encoded for silent playback, with a poster extracted from the clip. The sequence projects January 2024 Hubble images onto a rotating sphere. |
+| `cassini-saturn-jewel.webp`, `cassini-saturn-jewel-mobile.webp` | [Jewel of the Solar System, PIA17474](https://science.nasa.gov/image-detail/amf-pia17474/) | NASA/JPL-Caltech/SSI/Cornell | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). The desktop and mobile WebP versions retain the mosaic’s natural color. The landing composition adds a slow camera move, a decorative star field and atmospheric lighting. |
+| `cassini-saturn-rotation.mp4`, `cassini-saturn-rotation.webp` | [Staring at Saturn, PIA21047](https://science.nasa.gov/resource/staring-at-saturn/) | NASA/JPL-Caltech/Space Science Institute | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). Retained comparison assets from the prior hero. The landing credit links to NASA’s original April 2016 observation. |
 | `wasp-39b.webp` | [Artist’s Impression of WASP-39 b and Its Star](https://esawebb.org/images/weic2213a/) | NASA, ESA, CSA, and J. Olmsted (STScI) | ESA/Webb CC BY 4.0. Resized and re-encoded. Used in the landing and Hub Exoplanet Explorer panels, the Explorer account panel, and Exoplanet Discovery with an artist’s concept label. |
 | `yukon-delta.webp` | [Yukon Delta, Alaska](https://science.nasa.gov/earth/earth-observatory/yukon-delta-alaska-72762/) | NASA Earth Observatory image created by Jesse Allen and Robert Simmon using USGS Landsat data | NASA Earth Science reuse policy applies. The release credits NASA Earth Observatory and USGS data and carries no separate copyright restriction. Resized and re-encoded. |
 | `webb-deep-field.webp` | [Webb Delivers Deepest Infrared Image of Universe Yet](https://esawebb.org/images/webb-first-deep-field/) | NASA, ESA, CSA, and STScI | ESA/Webb CC BY 4.0. Re-encoded. Used in the Research Center destination previews, the Research Discovery hero, and the Researcher account panel. |
@@ -15,6 +18,10 @@ The public landing, authentication, Exploration Hub, and Exoplanet Discovery pag
 The Hub also reuses the credited WASP-39 b concept, Yukon Delta observation, and Webb deep field. Its SVG analytics illustration contains no measured data.
 
 Usage terms are available from [NASA Images and Media](https://www.nasa.gov/nasa-brand-center/images-and-media/), [NASA Earth Science](https://science.nasa.gov/earth/faq/), and [ESA/Webb](https://esawebb.org/copyright/). The ESA/Webb license is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NVIP is an independent academic project.
+
+## Voices of the Universe
+
+`public/audio/narration/starlight-1.mp3` through `starlight-3.mp3` are an original NVIP script rendered offline with the `am_michael` stock voice from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), licensed under Apache 2.0. The three masters run approximately 10.66, 11.41, and 14.53 seconds. Sentence cue offsets derive from the rendered audio. The recordings are educational narration. NVIP’s scientific sonification is a separate feature.
 
 ## Earth Observation comparison files
 

@@ -433,3 +433,33 @@ test('science ducks an active soundscape, including a retiring track, and restor
   assert.deepEqual(calls.gains[1].ramps.at(-1), [.048, 2.12]);
   engine.dispose();
 });
+
+test('one narration ducks music, releases the mix and yields to mute or scientific playback', async () => {
+  const { engine, calls } = mockAudio();
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  const first = {};
+  const second = {};
+  let stops = 0;
+  const interrupt = () => { stops++; };
+  assert.equal(engine.startNarration(first, interrupt), true);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [.048 * .08, 2.12]);
+  assert.equal(engine.startNarration(second, interrupt), true);
+  assert.equal(stops, 1);
+  engine.stopNarration(first);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [.048 * .08, 2.12]);
+  engine.stopNarration(second);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [.048, 2.12]);
+  engine.startNarration(first, interrupt);
+  await engine.startSonification(second, { frames: [{ frequency: 330 }], duration: 8, offset: 0, volume: .25 }, () => {});
+  assert.equal(stops, 2);
+  assert.equal(engine.startNarration(first, interrupt), false);
+  engine.stopSonification(second);
+  engine.startNarration(first, interrupt);
+  engine.setPreferences({ ...enabled, enabled: false });
+  assert.equal(stops, 3);
+  assert.equal(engine.startNarration(first, interrupt), false);
+  engine.dispose();
+});
