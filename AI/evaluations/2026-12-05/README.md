@@ -185,3 +185,7 @@ python scripts/summarize_registered_release.py AI/evaluations/2026-12-05
 ```
 
 Water training stopped at the data-acquisition gate. The paired infrared scenes have real water and cloud references but lack verified hard-negative subclasses. The [acquisition specification](water-acquisition.md) records regional separation, bands, labels, sources, licensing and expected size. No new water checkpoint or directional water metrics are claimed.
+
+## Translation follow-up
+
+The [v3.1 evaluation and release decision](followup-report.md) includes the validation policy, edit-mask localization, paired fresh-city intervals, Xinjiang transfer results and the four historical abstentions.

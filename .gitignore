@@ -119,3 +119,7 @@ output/
 !/models/rgb-change-v3/manifest.json
 !/models/rgb-change-v3/model.onnx
 /scripts/.yolo_cfg/
+
+!/models/rgb-change-v3.1/
+/models/rgb-change-v3.1/*
+!/models/rgb-change-v3.1/manifest.json

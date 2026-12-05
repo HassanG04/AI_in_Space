@@ -148,7 +148,11 @@ class ChangePredictor:
         from .registered_inference import RegisteredVegetation
 
         obj = cls.__new__(cls)
-        obj.pipeline = RegisteredVegetation(folder, sentinel)
+        if folder.name == "rgb-change-v3.1":
+            from .translation_inference import TranslationVegetation
+            obj.pipeline = TranslationVegetation(folder, sentinel)
+        else:
+            obj.pipeline = RegisteredVegetation(folder, sentinel)
         obj.manifest = obj.pipeline.manifest
         obj.size, obj.grid = obj.manifest["input_size"], obj.manifest["output_size"]
         obj.artifact_sha256 = obj.manifest["weights_sha256"]
@@ -214,6 +218,8 @@ class ChangePredictor:
             bits, valid, _, registration, reason = self.pipeline.run(before, after, valid_mask)
             count = int(valid.sum())
             quality = dict(alignment=registration, inconclusive_reason=reason)
+            if "mode_used" in registration:
+                quality["mode_used"] = registration["mode_used"]
             if not reason:
                 inputs = registered_grid(inputs, registration)
         else:
@@ -280,14 +286,19 @@ class ChangeModelCatalog:
             manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             if manifest["model_id"] != model_id or not (folder / "model.onnx").is_file():
                 raise ValueError(f"Incomplete satellite release: {model_id}")
-        self.registered_id = None
-        if self.root.resolve() == MODEL_CATALOG.resolve() and (REGISTERED_RELEASE / "manifest.json").is_file():
-            extra = json.loads((REGISTERED_RELEASE / "manifest.json").read_bytes())
-            self.registered_id = extra["model_id"]
-            if self.registered_id in self.ids or not (REGISTERED_RELEASE / "model.onnx").is_file():
-                raise ValueError("Invalid registered vegetation release")
-            self.ids.add(self.registered_id)
-            self.options.append({"id": self.registered_id, "label": extra["label"]})
+        self.registered_folders = {}
+        if self.root.resolve() == MODEL_CATALOG.resolve():
+            for folder in (REGISTERED_RELEASE, REGISTERED_RELEASE.parent / "rgb-change-v3.1"):
+                manifest = folder / "manifest.json"
+                if not manifest.is_file():
+                    continue
+                extra = json.loads(manifest.read_bytes())
+                model_id = extra["model_id"]
+                if model_id in self.ids or not (REGISTERED_RELEASE / "model.onnx").is_file():
+                    raise ValueError("Invalid registered vegetation release")
+                self.registered_folders[model_id] = folder
+                self.ids.add(model_id)
+                self.options.append({"id": model_id, "label": extra["label"]})
         self.lock = Lock()
         self.sessions = {}
         self.active = None
@@ -299,8 +310,8 @@ class ChangeModelCatalog:
         with self.lock:
             predictor = self.sessions.get(model_id)
             if predictor is None:
-                if model_id == self.registered_id:
-                    predictor = ChangePredictor.registered(REGISTERED_RELEASE, self.root / "change-sentinel-v2/model.onnx")
+                if model_id in self.registered_folders:
+                    predictor = ChangePredictor.registered(self.registered_folders[model_id], self.root / "change-sentinel-v2/model.onnx")
                 else:
                     predictor = ChangePredictor(self.root / model_id, runtime="onnx")
                 self.sessions[model_id] = predictor

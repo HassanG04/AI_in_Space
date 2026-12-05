@@ -451,7 +451,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             details = {}
-            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=model_id != "change-registered-v3")
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=model_id not in ("change-registered-v3", "change-registered-v3-1"))
             if isinstance(predictor, ChangeModelCatalog):
                 try:
                     predictor = predictor.select(model_id)

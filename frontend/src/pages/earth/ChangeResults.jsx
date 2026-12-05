@@ -8,7 +8,7 @@ const count = (value) => value.toLocaleString('en-US');
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
 
 function Evaluation({ benchmark, model }) {
-  if (model === 'change-registered-v3' && benchmark?.vegetation) {
+  if (['change-registered-v3', 'change-registered-v3-1'].includes(model) && benchmark?.vegetation) {
     const v = benchmark.vegetation;
     return <details className="earth-evaluation"><summary>Model evaluation and scientific limitations</summary>
       <p>On 120 pairs from 10 locations, {(100*v.precision).toFixed(1)}% of vegetation flags matched the reference direction and {(100*v.recall).toFixed(1)}% of reference changes were found.</p>

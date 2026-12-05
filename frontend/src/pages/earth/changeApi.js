@@ -18,8 +18,12 @@ const dataImage = (kind, value) => typeof value === 'string' && value.startsWith
 const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 const withheldReasons = new Set(['global_color_transform', 'grid_translation', 'spatial_lighting',
-  'local_warp_and_lighting', 'insufficient_alignment_evidence', 'unreliable_alignment']);
+  'local_warp_and_lighting', 'insufficient_alignment_evidence', 'unreliable_alignment', 'smooth_exposure', 'translation_below_confidence']);
 function validRegistration(result) {
+  if (result.model_id === 'change-registered-v3-1') {
+    const modes = result.inconclusive_reason ? ['abstained'] : ['registered_predicted', 'predicted_unregistered'];
+    if (!modes.includes(result.mode_used)) return false;
+  }
   const a = result.alignment;
   if (!a || a.grid_size !== 256 || typeof a.method !== 'string') return false;
   const shift = a.shift_px === null || (Array.isArray(a.shift_px) && a.shift_px.length === 2 && a.shift_px.every(Number.isFinite));
@@ -32,7 +36,7 @@ function validRegistration(result) {
 export function validateChange(result) {
   const geometry = result?.input_geometry;
   if (typeof result?.model_id !== 'string' || !result.model_id || !hash(result.model_sha256) || !hash(result.runtime_artifact_sha256) ||
-      !positiveInt(result.grid_size) || (result.model_id === "change-registered-v3" ? !validRegistration(result) : !positiveInt(result.valid_pixels)) || result.valid_pixels > result.grid_size ** 2 ||
+      !positiveInt(result.grid_size) || (["change-registered-v3", "change-registered-v3-1"].includes(result.model_id) ? !validRegistration(result) : !positiveInt(result.valid_pixels)) || result.valid_pixels > result.grid_size ** 2 ||
       !dimensions(result.source_dimensions) || !dimensions(geometry?.before_dimensions) ||
       !dimensions(geometry?.after_dimensions) || !dimensions(geometry?.comparison_dimensions) ||
       typeof geometry.earlier_resized !== 'boolean' || typeof geometry.aspect_ratio_adjusted !== 'boolean' ||

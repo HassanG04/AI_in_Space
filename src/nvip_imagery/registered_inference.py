@@ -23,7 +23,8 @@ class RegisteredVegetation:
         self.session = onnx_session(checkpoint)
         self.sentinel = onnx_session(sentinel)
 
-    def run(self, before, after, valid_mask=None):
+    @staticmethod
+    def observations(before, after, valid_mask):
         from PIL import Image
 
         grid, obs, box = paired_grid(before, after, 256)
@@ -42,6 +43,10 @@ class RegisteredVegetation:
                 )
                 >= 1
             )
+        return grid, obs, box
+
+    def run(self, before, after, valid_mask=None):
+        grid, obs, box = self.observations(before, after, valid_mask)
         a, b = grid.transpose(0, 2, 3, 1)
         aligned, support, info = align(a, b, obs)
         reason = (

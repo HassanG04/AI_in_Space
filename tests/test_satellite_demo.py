@@ -161,6 +161,32 @@ class SatelliteDemoTests(unittest.TestCase):
             self.assertAlmostEqual(res["alignment"]["shift_px"][0],2 if reason else 0,delta=.2)
             self.assertEqual(res["changes"]["vegetation_gain"]["pixels"],0)
 
+    @unittest.skipUnless(importlib.util.find_spec("cv2") and importlib.util.find_spec("onnxruntime"), "requires imagery runtime")
+    def test_translation_option_reports_modes_and_respects_quality_mask(self):
+        import numpy as np
+        a = np.random.default_rng(20261205).integers(30, 230, (256, 256, 3), dtype=np.uint8)
+        quality = np.full(a.shape[:2], 255, np.uint8)
+        quality[:, :16] = 0
+        for b, expected, mask in [
+            (a, "predicted_unregistered", None),
+            (np.roll(a, 2, axis=1), "registered_predicted", quality),
+            (np.uint8(a * 0.8), "abstained", None),
+        ]:
+            files = [("before", "first.png", png(Image.fromarray(a))), ("after", "last.png", png(Image.fromarray(b)))]
+            if mask is not None:
+                files.append(("valid_mask", "mask.png", png(Image.fromarray(mask))))
+            body, kind = multipart(files)
+            result = json.loads(self.request(ROUTE + "?model=change-registered-v3-1", body, kind))
+            self.assertEqual(result["mode_used"], expected)
+            self.assertEqual(result["alignment"]["mode_used"], expected)
+            self.assertEqual(result["inconclusive_reason"] is not None, expected == "abstained")
+            self.assertEqual(result["water_assessment"], "inconclusive")
+            if expected == "registered_predicted":
+                self.assertEqual(result["alignment"]["shift_px"], [2.0, 0.0])
+                self.assertGreater(result["valid_pixels"], 0)
+                self.assertLessEqual(result["valid_pixels"], int((mask == 255).sum()))
+                self.assertEqual(result["changes"]["vegetation_gain"]["pixels"] + result["changes"]["vegetation_loss"]["pixels"], 0)
+
     def test_same_origin_navigation_and_sample(self):
         if (FRONTEND / "index.html").is_file():
             for path in ("/", "/satellite-change", "/earth/change-detection"):
@@ -248,19 +274,21 @@ class SatelliteDemoTests(unittest.TestCase):
             self.skipTest("ONNX Runtime is optional in data-only CI")
         body, ctype = multipart([("before", "before.jpg", self.before), ("after", "after.jpg", self.after)])
         models = self.predictor.options
-        self.assertEqual(len(models), 4)
+        self.assertEqual(len(models), 5)
         weights, masks = set(), set()
         for option in models:
             model_id = option["id"]
             result = json.loads(self.request(f"{ROUTE}?previews=1&model={model_id}", body, ctype))
             self.assertEqual(result["model_id"], model_id)
             self.assertEqual(result["benchmark"]["test_pairs"], 120)
-            self.assertIn("vegetation" if model_id == "change-registered-v3" else "water_precision", result["benchmark"])
+            self.assertIn("vegetation" if model_id.startswith("change-registered-") else "water_precision", result["benchmark"])
             self.assertIn("after", result["previews"])
-            weights.add(result["runtime_artifact_sha256"])
-            masks.add(result["mask_png"])
-        self.assertEqual(len(weights), len(models))
-        self.assertEqual(len(masks), len(models))
+            # The v3.1 policy deliberately reuses the v3 weights.
+            if model_id != "change-registered-v3-1":
+                weights.add(result["runtime_artifact_sha256"])
+                masks.add(result["mask_png"])
+        self.assertEqual(len(weights), 4)
+        self.assertEqual(len(masks), 4)
         for query in ("model=", "model=unknown", "model=../model", "model=a&model=b"):
             self.request(f"{ROUTE}?{query}", body, ctype, status=400)
 
