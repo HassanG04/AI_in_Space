@@ -1,19 +1,19 @@
 @layer tokens {
   :root {
     color-scheme: dark;
-    --deep-space: #070b14;
-    --midnight: #0e1625;
-    --observatory: #172334;
-    --orbital-border: #2b394d;
+    --deep-space: #080f1d;
+    --midnight: #101d32;
+    --observatory: #172b45;
+    --orbital-border: #30445d;
     --control-border: #647a98;
     --starlight: #f0f4fa;
-    --cosmic-dust: #a1b0c5;
-    --celestial-blue: #8cb9f5;
+    --cosmic-dust: #b2c3d8;
+    --celestial-blue: #65d8fa;
     --exoplanets: var(--celestial-blue);
-    --earth: #72c5b2;
-    --research: #b9a6e9;
-    --analytics: #d9b979;
-    --methodology: #9bb4c9;
+    --earth: #63d6bc;
+    --research: #a8b4ff;
+    --analytics: #f4b36e;
+    --methodology: #86c9ea;
     --success: #57bfa1;
     --warning: #e6b86a;
     --error: #ef8c8c;
@@ -36,10 +36,10 @@
     --space-12: 3rem;
     --space-16: 4rem;
     --space-24: 6rem;
-    --radius-button: 999px;
+    --radius-button: 9px;
     --radius-input: 6px;
-    --radius-card: 10px;
-    --radius-image: 12px;
+    --radius-card: 16px;
+    --radius-image: 20px;
     --border: 1px;
     --icon-sm: 16px;
     --icon-md: 20px;
@@ -69,9 +69,9 @@
 
 @layer tokens {
 :root[data-theme="light"] {
- color-scheme:light; --deep-space:#f6f8fc; --midnight:#fff; --observatory:#e6edf6;
- --orbital-border:#b6c4d5; --control-border:#64758a; --starlight:#152338; --cosmic-dust:#415269;
- --celestial-blue:#17589e; --earth:#166657; --research:#66419b; --analytics:#805710;
+ color-scheme:light; --deep-space:#f3f6f8; --midnight:#fff; --observatory:#e8eff6;
+ --orbital-border:#cfdae6; --control-border:#64758a; --starlight:#152338; --cosmic-dust:#415269;
+ --celestial-blue:#17589e; --earth:#166657; --research:#6047a7; --analytics:#805210;
  --methodology:#3e5c78; --success:#136446; --warning:#805200; --error:#a22d38;
 }
 }

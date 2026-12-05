@@ -10,7 +10,7 @@ export default function ThemeToggle() {
     root.style.setProperty('--theme-x', bounds.x + bounds.width/2 + 'px');
     root.style.setProperty('--theme-y', bounds.y + bounds.height/2 + 'px');
     const change = () => { root.dataset.theme = next; };
-    if (document.querySelector('.orbit-slide')) change();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.orbit-slide')) change();
     else if (document.startViewTransition) document.startViewTransition(change);
     else {
       change();

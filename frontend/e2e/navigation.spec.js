@@ -43,7 +43,7 @@ test('a researcher can correct a failed login after logout and return to the hub
   await preview(page, 'Researcher');
   await page.getByRole('link', { name: 'Account and Settings', exact: true }).click();
   await page.route('**/api/web/auth/logout', route => route.fulfill({ json: { user: null } }));
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   const email = page.getByLabel('Email address');

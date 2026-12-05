@@ -1,25 +1,24 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/navigation.js';
 
-test('both planets slide across the same star field and reverse on a second toggle', async ({ page }) => {
+test('theme switching changes the globe and opens the matching observation', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const toggle = page.getByRole('button', { name: 'Dark theme' });
-  const sun = page.locator('.orbit-slide--sun');
-  const jupiter = page.locator('.orbit-slide--jupiter');
   await toggle.click();
-  await expect(sun).toHaveAttribute('aria-hidden', 'false');
-  await expect(page.locator('.hero-sun')).toHaveCSS('animation-duration', '240s');
-  await expect.poll(() => sun.evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
-  expect(await jupiter.evaluate(el => el.getBoundingClientRect().right)).toBeLessThan(0);
-  await toggle.focus();
-  await page.keyboard.press('Enter');
-  await expect(jupiter).toHaveAttribute('aria-hidden', 'false');
-  await expect.poll(() => jupiter.evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
+  await page.getByRole('button', { name: 'The Sun Inspect observation' }).click();
+  await expect(page.getByRole('dialog')).toContainText('The Sun at 171');
+  await page.keyboard.press('Escape');
+  await toggle.press('Enter');
+  await page.getByRole('button', { name: 'Jupiter Inspect observation' }).press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('Crescent Jupiter');
+  await page.getByRole('link', { name: /Explore how NVIP/ }).click();
+  await expect(page).toHaveURL(/methodology#scientific-data-catalog$/);
 });
 
 for (const width of [390, 1440]) {
   test(`account links animate and successful sign-in opens the hub directly at ${width}px`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/earth/gallery?source=bookmark');
     await expect(page).toHaveURL(/\/login$/);

@@ -64,7 +64,7 @@ export const datasets = [
     count: 711, entity: 'Passage, learning card, or navigation record', format: 'JSONL',
     stage: 'Prepared repository corpus', source: { path: 'data/AI_Data/processed/knowledge.jsonl' }, artifactDate: '2026-10-25 audit',
     fields: 'document ID, title, source URL, locator, retrieval date, checksum',
-    limitation: 'This earlier snapshot documents preparation. Ask NVIP uses the later Gold retrieval bundle for question answering. Scientific Literature search remains unavailable.',
+    limitation: 'This earlier snapshot documents preparation. Ask NVIP uses the later Gold retrieval bundle for question answering. Scientific Literature uses separate reference and paper searches when connected.',
   },
 ];
 

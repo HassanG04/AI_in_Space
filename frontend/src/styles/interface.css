@@ -1,3 +1,4 @@
+@import './observatory.css';
 /* Navigation and layout */
 .site-header, .site-footer, .workspace-bar {
   background: var(--midnight);

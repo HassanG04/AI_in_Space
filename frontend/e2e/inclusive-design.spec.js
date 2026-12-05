@@ -66,7 +66,7 @@ test('landing and Hub links expose their visible names and credit targets', asyn
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Scroll to explore', exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Exoplanet Explorer', exact: true })).toBeVisible();
-  const creditDimensions = await page.locator('.image-credit').evaluateAll((nodes) => nodes.map((node) => {
+  const creditDimensions = await page.locator('.image-credit:visible').evaluateAll((nodes) => nodes.map((node) => {
     const { width, height } = node.getBoundingClientRect();
     return Math.min(width, height);
   }));
@@ -114,6 +114,7 @@ test('320px and 200% text keep public navigation, sign-in, and workspace setting
 });
 
 test('workspace palette changes preserve light-curve values and expose the measurement table', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await preview(page);
   await enterDestination(page, 'Exoplanet Explorer');
   await workspaceLink(page, 'Light Curve Lab');
@@ -132,6 +133,9 @@ test('workspace palette changes preserve light-curve values and expose the measu
   const color = () => graph.evaluate((node) => node.data?.[0]?.marker.color ?? '');
   await expect.poll(color).not.toBe('');
   const before = await data();
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect.poll(color).toBe('#65d8fa');
+  expect(await data()).toEqual(before);
   const initial = await color();
   await page.getByText('Accessibility settings', { exact: true }).press('Enter');
   for (const [name, expected] of [['Colorblind-friendly', '#f3c354'], ['Monochrome', '#fafafa'], ['NVIP default', initial]]) {

@@ -52,7 +52,7 @@ test('contextual navigation keeps a distinct active state and credit links stay 
 
   await preview(page);
   await enterDestination(page, 'Exoplanet Explorer');
-  const discovery = page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Discovery', exact: true });
+  const discovery = page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Exoplanet Explorer', exact: true });
   await expect(discovery).toHaveAttribute('aria-current', 'page');
   expect(await activeStyle(discovery)).toMatchObject({ line: 'none', indicator: expect.stringContaining('inset') });
   await discovery.press('Tab');
@@ -65,19 +65,19 @@ test('both landing role paths use their own primary accent and open the correct 
   await page.emulateMedia({colorScheme:'dark'});
   await page.goto('/#accounts');
   const section = page.getByRole('region', { name: 'Find your place in the universe.' });
-  const centers = await section.locator('.section-heading h2, .section-heading p, .landing-account-note')
+  const centers = await section.locator('.section-heading h2, .section-heading p')
     .evaluateAll((nodes) => nodes.map((node) => {
       const rect = node.getBoundingClientRect();
       return { align: getComputedStyle(node).textAlign, midpoint: rect.left + rect.width / 2 };
     }));
-  expect(centers).toHaveLength(3);
+  expect(centers).toHaveLength(2);
   for (const item of centers) {
     expect(item.align).toBe('center');
     expect(item.midpoint).toBeCloseTo(centers[0].midpoint, 0);
   }
   const paths = [
-    ['Begin exploring', 'Explorer', 'rgb(140, 185, 245)'],
-    ['Begin investigating', 'Researcher', 'rgb(185, 166, 233)'],
+    ['Begin exploring', 'Explorer', 'rgb(101, 216, 250)'],
+    ['Begin investigating', 'Researcher', 'rgb(168, 180, 255)'],
   ];
   for (const [label, role, color] of paths) {
     await section.getByRole('button', { name: 'Explore ' + role }).click();

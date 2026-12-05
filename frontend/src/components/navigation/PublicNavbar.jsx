@@ -3,17 +3,18 @@ import { useAuth } from '../../hooks/useAuth.js';
 import ThemeToggle from '../../features/accessibility/ThemeToggle.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, UserRound, X } from 'lucide-react';
+import { LogOut, Menu, UserRound, X } from 'lucide-react';
 import SoundToggle from '../../features/audio/SoundToggle.jsx';
 import { useAudio } from '../../features/audio/context.js';
 import Logo from '../branding/Logo.jsx';
 import { Button } from '../common/primitives.jsx';
 
 export default function PublicNavbar({ exploration = false, landing = false, hub = false, roleLabel }) {
-  const { session } = useAuth();
+  const { session, signOut } = useAuth();
   const workspace = exploration || Boolean(session);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const toggle = useRef(null);
   const { onNavigationClick } = useAudio();
   const close = () => setOpen(false);
@@ -46,13 +47,16 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
         <NavLink className="science-shortcut" to="/methodology" onClick={followLink}>Behind the Science</NavLink>
         <div className="sound-nav-actions">
           <ThemeToggle /><SoundToggle />
+          {session && <button type="button" className="nav-logout" onClick={() => {
+            setLogoutError(false);
+            signOut().catch(() => setLogoutError(true));
+          }}><LogOut aria-hidden="true" size={17} /> Logout</button>}
           <button ref={toggle} className="menu-toggle" type="button" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls={workspace ? 'site-navigation workspace-navigation' : 'site-navigation'} aria-label={workspace ? (open ? 'Close workspace menu' : 'Open workspace menu') : (open ? 'Close menu' : 'Open menu')}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
         <nav id="site-navigation" aria-label="Main navigation" className={open ? 'is-open' : ''}>
-          <NavLink to="/earth/change-detection" onClick={followLink}>Compare images</NavLink>
           {!workspace && <NavLink to="/accessibility" onClick={followLink}>Accessibility</NavLink>}
           {workspace ? (
             <>
@@ -69,16 +73,12 @@ export default function PublicNavbar({ exploration = false, landing = false, hub
               {landing && <Link to="/#overview" onClick={followLink}>About NVIP</Link>}
               <Link to="/#destinations" onClick={followLink}>Destinations</Link>
 
-              {landing ? (
-                <div className="navbar-actions">
-                  <Button to="/login" variant="secondary" onClick={followLink}>Sign in</Button>
-                  <Button to="/#accounts" onClick={followLink}>Get started</Button>
-                </div>
-              ) : <Button to="/login" variant="secondary" onClick={followLink}>Sign in</Button>}
+              <Button to="/login" variant="secondary" onClick={followLink}>Sign in</Button>
             </>
           )}
         </nav>
       </div>
+      {session && logoutError && <p className="frame logout-error" role="alert">Could not sign out. Please retry.</p>}
       {workspace && <WorkspaceNavigation open={open} followLink={followLink} />}
     </header>
   );

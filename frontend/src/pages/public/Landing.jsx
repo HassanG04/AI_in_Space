@@ -12,12 +12,14 @@ import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
 import { useDarkTheme } from '../../features/accessibility/useDarkTheme.js';
 import { imagery } from './imagery.js';
+import PlanetViewer from './PlanetViewer.jsx';
 import './landing.css';
+import './planet.css';
 
 const destinationCopy = {
   exoplanets: 'Investigate distant planetary systems, follow transit signals, and explore how AI can help identify candidates.',
   earth: 'Compare satellite observations to investigate how landscapes and water systems change over time.',
-  research: 'Frame scientific questions, trace the literature, and explore AI-assisted investigation.',
+  research: 'Ask NVIP a question, read the cited passage and check its source. Search reference material and scientific papers.',
   analytics: 'Look for patterns across observations and explore what population-level analysis can reveal.',
 };
 
@@ -30,12 +32,12 @@ const progression = [
 const accountPaths = [
   {
     role: 'explorer', accent: 'exoplanets', image: imagery.exoplanets, identity: 'Driven by curiosity.',
-    features: ['Educational exploration', 'Interactive scientific tools', 'Accessible explanations', 'Limited literature retrieval'],
+    features: ['Educational exploration', 'Interactive scientific tools', 'Accessible explanations', 'Source-linked learning cards'],
     action: 'Begin exploring', Icon: Asterisk,
   },
   {
     role: 'researcher', accent: 'research', image: imagery.research, identity: 'Driven by discovery.',
-    features: ['Detailed investigations', 'Advanced analysis', 'Broader supported literature access', 'Technical insights'],
+    features: ['Detailed investigations', 'Advanced analysis', 'Private research workspaces', 'Technical insights'],
     action: 'Begin investigating', Icon: Telescope,
   },
 ];
@@ -90,7 +92,7 @@ function AccountPath({ path }) {
 
 export default function Landing() {
   const dark = useDarkTheme();
-  const scene = dark ? imagery.jupiter : imagery.sun;
+  const body = dark ? 'jupiter' : 'sun';
   const { hash, key } = useLocation();
   const page = useRef(null);
   useSectionReveal(page);
@@ -105,19 +107,11 @@ export default function Landing() {
     <div className="landing" ref={page}>
       <HeroSection eyebrow="NASA Visual Intelligence Platform"
         title={<>Beyond observation.<br /><span>Into discovery.</span></>}
-        description="NVIP connects astronomical observations, Earth imagery, scientific research, and artificial intelligence in one place to explore."
+        description="Study distant worlds, compare Earth from orbit and ask scientific questions with evidence from NASA sources."
         media={
           <>
             <AmbientSky scene="landing" />
-            <div className="landing-hero-media">
-              {['jupiter', 'sun'].map(body => {
-                const image = imagery[body];
-                return <div key={body} className={`orbit-slide orbit-slide--${body}`} aria-hidden={image !== scene}>
-                  <img className={`hero-${body}`} src={image.src} alt={image.alt}
-                    width={image.width} height={image.height} fetchPriority={image === scene ? 'high' : 'low'} />
-                </div>;
-              })}
-            </div>
+            <PlanetViewer key={body} body={body} />
           </>
         }
         footer={
@@ -127,14 +121,13 @@ export default function Landing() {
                 <ArrowDown size={17} aria-hidden="true" /> Scroll to explore
               </Link>
             </div>
-            <div className="landing-hero-credit">
-              <p>{scene.title} · {scene.kind}</p>
-              <ImageCredit image={scene} />
-            </div>
+            <Link to="/research/assistant"><Sparkles aria-hidden="true" /> <span>Ask NVIP<small>Answers with citations</small></span><ArrowUpRight aria-hidden="true" /></Link>
+            <Link to="/exoplanets/light-curves"><Waves aria-hidden="true" /> <span>Light Curve Lab<small>Simulate a transit</small></span><ArrowUpRight aria-hidden="true" /></Link>
+            <Link to="/earth/change-detection"><ScanLine aria-hidden="true" /> <span>Compare images<small>Trace changes on Earth</small></span><ArrowUpRight aria-hidden="true" /></Link>
           </div>
         }>
-        <Button to="/#accounts">Begin your journey</Button>
-        <Button to="/#overview" variant="tertiary">Discover NVIP <ArrowRight size={17} aria-hidden="true" /></Button>
+        <Button to="/#accounts">Begin your journey <ArrowRight size={17} aria-hidden="true" /></Button>
+        <Button to="/methodology#data-pipeline" variant="tertiary">Explore the science <ArrowUpRight size={17} aria-hidden="true" /></Button>
       </HeroSection>
 
       <section id="overview" className="frame landing-section landing-intro" aria-labelledby="overview-title" data-reveal>
@@ -153,7 +146,6 @@ export default function Landing() {
         </ol>
       </section>
 
-      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section id="destinations" className="frame landing-section landing-destinations" aria-labelledby="destinations-title" data-reveal>
         <p className="landing-label">Scientific destinations</p>
         <SectionHeading id="destinations-title" title="Four destinations. Infinite curiosity." tabIndex={-1} />
@@ -166,7 +158,6 @@ export default function Landing() {
       <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>
         <SectionHeading id="accounts-title" title="Find your place in the universe."
           description="Two paths. One universe of discovery." tabIndex={-1} />
-        <p className="landing-account-note">Explore the planned account experiences. Registration will open when account services are connected.</p>
         <div className="landing-account-grid">
           {accountPaths.map((path) => <AccountPath key={path.role} path={path} />)}
         </div>

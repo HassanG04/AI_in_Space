@@ -1,3 +1,4 @@
+import { referencePair } from '../../earth/observations.js';
 import { percent, number } from '../../analytics/analyticsData.js';
 import { snapshot } from './evidence.js';
 
@@ -27,7 +28,7 @@ export function MethodologyMethods({ researcher }) {
       <article className="methods-panel">
         <h3>Research evidence and citations</h3>
         <p>The corpus preserves source identity, rights notes, page or paragraph locators and checksums. Citation formatting requires attributable metadata. Evidence passages are separate from draft questions.</p>
-        <p>Ask NVIP submits each question independently and displays exact source excerpts when the local research model returns them. Scientific Literature has no live external paper search or standalone passage retrieval.</p>
+        <p>Ask NVIP ranks passages using lexical and semantic matches. It returns cited wording or reports insufficient evidence. Follow-up questions can use the earlier topic. Check that the passage describes the right mission and supports the answer.</p>
       </article>
       <article className="methods-panel">
         <h3>Deterministic analytics</h3>
@@ -39,6 +40,11 @@ export function MethodologyMethods({ researcher }) {
       <h3>Satellite change detection</h3>
       <p>The service accepts ordered RGB images of the same footprint with matching dimensions and an optional valid-pixel mask. Alignment is the submitter’s responsibility. The models return directional vegetation and water masks. Water thresholds were chosen on validation locations.</p>
       <p>Low offline overlap limits interpretation to exploratory inspection. Predicted masks require human review and independent evidence for scientific confirmation.</p>
+      <figure className="methods-pair">
+        <img src={referencePair.before.src} loading="lazy" alt="Earlier RGB observation in the comparison example" />
+        <img src={referencePair.after.src} loading="lazy" alt="Later RGB observation of the same footprint" />
+        <figcaption>April 2018 → April 2019 · DynamicEarthNet validation pair. Compare fixed landmarks before interpreting a change. <a href={referencePair.sourceUrl}>{referencePair.source}</a> · {referencePair.license}</figcaption>
+      </figure>
       <div className="methods-table-wrap" tabIndex={0} role="region" aria-label="Scrollable satellite evaluation table">
         <table className="methods-table">
           <caption>Offline DynamicEarthNet test evidence by release</caption>

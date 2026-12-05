@@ -31,9 +31,10 @@ export default function AuthLayout() {
   }, [blocker]);
   useEffect(() => {
     const video = disk.current;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false;
     function sync() {
-      if (visible && !document.hidden) void video.play().catch(() => {});
+      if (visible && !document.hidden && !motion.matches) void video.play().catch(() => {});
       else video.pause();
     }
     const observer = new IntersectionObserver(([entry]) => {
@@ -41,8 +42,9 @@ export default function AuthLayout() {
       sync();
     });
     observer.observe(video);
+    motion.addEventListener('change', sync);
     document.addEventListener('visibilitychange', sync);
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync); video.pause(); };
+    return () => { observer.disconnect(); motion.removeEventListener('change', sync); document.removeEventListener('visibilitychange', sync); video.pause(); };
   }, []);
   return (
     <div className="auth-layout" ref={layout} inert={blocker.state === 'blocked'} data-departing={blocker.state !== 'unblocked'}>

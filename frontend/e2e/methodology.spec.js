@@ -9,7 +9,7 @@ for (const [role, width] of [['Explorer', 390], ['Researcher', 1440]]) {
     await workspaceLink(page, 'Behind the Science');
     await expect(page).toHaveURL(/\/methodology$/);
     await expect(page.locator('.science-shortcut')).toHaveAttribute('aria-current','page');
-    await page.getByRole('link', { name: 'Data Engineering Pipeline', exact: true }).press('Enter');
+    await page.getByRole('link', { name: /Data Engineering Pipeline$/ }).press('Enter');
     await expect(page.getByRole('region', { name: 'Data Engineering Pipeline' })).toBeFocused();
     await page.goBack();
     await expect(page).toHaveURL(/\/methodology$/);
@@ -26,7 +26,7 @@ test('public navigation opens a keyboard-ready architecture with honest service 
   await expect(page).toHaveURL(/\/methodology$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Behind the Science' })).toBeVisible();
   await expect(page.locator('.methods-overview-counts').getByText('9,564', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'System Architecture', exact: true }).click();
+  await page.getByRole('link', { name: /System Architecture$/ }).click();
   const architecture = page.getByRole('region', { name: 'System Architecture', exact: true });
   await expect(architecture).toBeFocused();
   const legend = architecture.locator('dl').first();

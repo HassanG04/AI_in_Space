@@ -8,7 +8,7 @@ export const hubContent = {
       ['exoplanets', '/exoplanets/catalog', 'Discover planetary candidates'],
       ['exoplanets', '/exoplanets/light-curves', 'Understand transit light curves'],
       ['earth', '/earth/gallery', 'Observe Earth from orbit'],
-      ['research', '/research/assistant', 'Explore scientific questions'],
+      ['research', '/methodology#learning-cards', 'Read source-linked learning cards'],
     ],
   },
   researcher: {

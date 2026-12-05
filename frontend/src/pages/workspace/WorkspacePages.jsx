@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import PageShell from '../../components/common/PageShell.jsx';
-import { Button, EmptyState, ScientificNotice } from '../../components/common/primitives.jsx';
+import { EmptyState, ScientificNotice } from '../../components/common/primitives.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import SoundSettings from '../../features/audio/SoundSettings.jsx';
 import AccessibilitySettings from '../../features/accessibility/AccessibilitySettings.jsx';
@@ -17,15 +16,12 @@ export function ToolPage({ destination, tool }) {
 }
 
 export function Account() {
-  const { session, signOut } = useAuth();
-  const [error, setError] = useState('');
+  const { session } = useAuth();
   return (
     <PageShell title="Account and Settings" description="Adjust browser-local preferences and view NVIP account availability.">
       <ScientificNotice>
         {session ? `Signed in as ${session.name}.` : null}
       </ScientificNotice>
-      {session && <Button variant="secondary" onClick={() => signOut().catch(() => setError('Could not sign out. Please retry.'))}>Sign out</Button>}
-      {error && <p role="alert">{error}</p>}
       <AccessibilitySettings />
       <SoundSettings />
     </PageShell>

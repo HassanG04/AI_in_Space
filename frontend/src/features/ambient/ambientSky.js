@@ -108,8 +108,9 @@ export function mountAmbientSky(canvas, {
     lastFrame = null;
   }
 
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function sync() {
-    const state = document.hidden ? 'hidden' : visible ? 'running' : 'offscreen';
+    const state = document.hidden ? 'hidden' : visible ? (motion.matches ? 'paused' : 'running') : 'offscreen';
     canvas.dataset.motion = state;
     if (state === 'running') {
       if (frame === null) frame = requestAnimationFrame(animate);
@@ -125,12 +126,14 @@ export function mountAmbientSky(canvas, {
   size?.observe(canvas);
   intersection?.observe(canvas);
   if (!intersection) { visible = true; sync(); }
+  motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
   return {
     dispose() {
       stop();
       size?.disconnect();
       intersection?.disconnect();
+      motion.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', sync);
     },
   };

@@ -9,14 +9,18 @@ import { number } from '../analytics/analyticsData.js';
 import { lightCurveFollowUp, snapshot } from './methodology/evidence.js';
 import { Architecture, DataCatalog, Pipeline } from './methodology/MethodologyExplorer.jsx';
 import { MethodologyMethods } from './methodology/MethodologyMethods.jsx';
+import LandingTransit from '../public/LandingTransit.jsx';
+import learningCards from '../../../../data/last version chatbot/GOLD/student_learning/knowledge_cards.jsonl?raw';
 import './methodology/methodology.css';
 
+const lessons = learningCards.trim().split('\n').map(line => JSON.parse(line));
+
 const sections = [
-  ['system-architecture', 'System Architecture'],
-  ['data-pipeline', 'Data Engineering Pipeline'],
-  ['scientific-data-catalog', 'Scientific Data Catalog'],
-  ['ai-methodology', 'AI & Methodology'],
-  ['scientific-integrity', 'Scientific Integrity'],
+  ['scientific-data-catalog', 'Scientific Data Catalog', 'What do we observe?'],
+  ['data-pipeline', 'Data Engineering Pipeline', 'How is data prepared?'],
+  ['ai-methodology', 'AI & Methodology', 'What do models infer?'],
+  ['system-architecture', 'System Architecture', 'How do results reach us?'],
+  ['scientific-integrity', 'Scientific Integrity', 'How can we verify them?'],
 ];
 
 export default function Methodology() {
@@ -27,7 +31,7 @@ export default function Methodology() {
   const image = imagery.analytics;
   useEffect(() => {
     const id = hash.slice(1);
-    if (!sections.some(([section]) => section === id)) return;
+    if (id !== 'learning-cards' && !sections.some(([section]) => section === id)) return;
     const target = document.getElementById(id);
     scrollSection(target);
   }, [hash]);
@@ -36,8 +40,8 @@ export default function Methodology() {
       <header className="methods-hero">
         <div>
           <h1>Behind the Science</h1>
-          <p className="methods-headline">Every discovery has a story. Every insight has a pipeline.</p>
-          <p>NVIP brings exoplanet catalogs, light curves, and Earth imagery into workspaces for investigation. Follow how observations become documented data products, how models produce predictions, and where the evidence ends.</p>
+          <p className="methods-headline">From a signal to evidence.</p>
+          <p>Start with a dip in starlight. Follow the measurements through preparation, prediction and review. Compare that journey with a pair of satellite images or a cited research passage.</p>
           <dl className="methods-overview-counts">
             {snapshot.catalogs.map(({ mission, records }) => <div key={mission}>
               <dt>{mission} catalog records</dt><dd>{number(records)}</dd>
@@ -51,13 +55,37 @@ export default function Methodology() {
         </figure>
       </header>
       <nav className="methods-nav" aria-label="Behind the Science sections">
-        {sections.map(([id, title]) => <Link key={id} to={{ hash: '#' + id, search }} state={state}>{title}</Link>)}
+        {sections.map(([id, title, question], index) => (
+          <Link key={id} aria-current={hash === '#' + id ? 'location' : undefined}
+            to={{ hash: '#' + id, search }} state={state}>
+            <span aria-hidden="true">0{index + 1}</span><strong>{question}</strong><small>{title}</small>
+          </Link>
+        ))}
       </nav>
 
-      <section className="methods-section" id="system-architecture" aria-labelledby="architecture-heading" tabIndex={-1}>
-        <h2 id="architecture-heading">System Architecture</h2>
-        <p>Follow the separate paths for repository analytics, scientific requests, and user CSVs. Select a component to inspect its evidence and service boundary.</p>
-        <Architecture researcher={researcher} />
+      <section className="methods-section" id="scientific-data-catalog" aria-labelledby="data-catalog-heading" tabIndex={-1}>
+        <h2 id="data-catalog-heading">Scientific Data Catalog</h2>
+        <p>Kepler and TESS record how a star’s brightness changes over time. Move the planet in this illustration to see how a crossing can produce a dip in a light curve.</p>
+        <LandingTransit />
+        <div className="lesson-library" id="learning-cards" tabIndex={-1}>
+          <h3>Learning cards</h3>
+          <p>These introductory summaries come from the NVIP learning collection. Open a question to read the explanation and check its source. Scientific review is pending.</p>
+          <div>{lessons.map(({ card_id, question, answer, evidence_passages }) => {
+            const source = evidence_passages[0];
+            return <details key={card_id}>
+              <summary>{question}</summary><p>{answer}</p>
+              <a href={source.source_url}>{source.title} ↗</a>
+              <details><summary>Attribution</summary><small>{source.required_notice}</small></details>
+            </details>;
+          })}</div>
+        </div>
+        <h3>Explore the dataset inventory</h3>
+        <p>Search by dataset, mission, field or artifact path. Each count describes the record type shown on the entry.</p>
+        <DataCatalog researcher={researcher} />
+        <div className="methods-links">
+          <Link to="/analytics/scientific" onClick={onNavigationClick}>Explore Scientific Analytics <ArrowUpRight aria-hidden="true" size={16} /></Link>
+          <Link to="/exoplanets/catalog" onClick={onNavigationClick}>Open Exoplanet Catalog <ArrowUpRight aria-hidden="true" size={16} /></Link>
+        </div>
       </section>
 
       <section className="methods-section" id="data-pipeline" aria-labelledby="pipeline-heading" tabIndex={-1}>
@@ -77,25 +105,21 @@ export default function Methodology() {
         </div>
       </section>
 
-      <section className="methods-section" id="scientific-data-catalog" aria-labelledby="data-catalog-heading" tabIndex={-1}>
-        <h2 id="data-catalog-heading">Scientific Data Catalog</h2>
-        <p>Search the repository inventory by dataset, mission, field or artifact path. Counts refer to the record entity shown on each entry.</p>
-        <DataCatalog researcher={researcher} />
-        <div className="methods-links">
-          <Link to="/analytics/scientific" onClick={onNavigationClick}>Explore Scientific Analytics <ArrowUpRight aria-hidden="true" size={16} /></Link>
-          <Link to="/exoplanets/catalog" onClick={onNavigationClick}>Open Exoplanet Catalog <ArrowUpRight aria-hidden="true" size={16} /></Link>
-        </div>
-      </section>
-
       <section className="methods-section" id="ai-methodology" aria-labelledby="ai-methods-heading" tabIndex={-1}>
         <h2 id="ai-methods-heading">AI &amp; Methodology</h2>
-        <p>Release evidence describes a specific model, input contract, and evaluation cohort. The rubric and local chart rules are deterministic.</p>
+        <p>Compare three kinds of evidence. A classifier screens a transit signal. A fixed rubric ranks follow-up targets. A retrieval model finds passages that may answer a question. Each result has its own limits.</p>
         <MethodologyMethods researcher={researcher} />
         <div className="methods-links">
           <Link to="/exoplanets/ai-lab" onClick={onNavigationClick}>Open AI Analysis Lab <ArrowUpRight aria-hidden="true" size={16} /></Link>
           <Link to="/earth/change-detection" onClick={onNavigationClick}>Open Change Detection Lab <ArrowUpRight aria-hidden="true" size={16} /></Link>
           <Link to="/research/literature" onClick={onNavigationClick}>Open Scientific Literature <ArrowUpRight aria-hidden="true" size={16} /></Link>
         </div>
+      </section>
+
+      <section className="methods-section" id="system-architecture" aria-labelledby="architecture-heading" tabIndex={-1}>
+        <h2 id="architecture-heading">System Architecture</h2>
+        <p>What produces the result on screen? Trace a catalog chart to a versioned snapshot, a prediction to a model, or a personal CSV to the browser worker. Select a component to inspect the evidence for that step.</p>
+        <Architecture researcher={researcher} />
       </section>
 
       <section className="methods-section" id="scientific-integrity" aria-labelledby="integrity-heading" tabIndex={-1}>
@@ -118,8 +142,8 @@ export default function Methodology() {
             <p>Dashboard Builder processes the user’s CSV in a worker in the current tab. The tested upload, analysis and export flow sent no dataset data to a service. Exact-value tables, text summaries, and keyboard controls offer alternative ways to inspect scientific information.</p>
           </article>
         </div>
-        {researcher && <div className="methods-panel"><h3>Reproduce the scientific snapshot</h3>
-          <p>From <code>frontend/</code>, run <code>node scripts/generate-analytics-snapshot.mjs {snapshot.generatedOn}</code> against the reviewed source artifacts. Check the declared schema, source checksums and cohort definitions before comparing releases.</p></div>}
+        {researcher && <details className="methods-disclosure"><summary><h3>Reproduce the scientific snapshot</h3></summary>
+          <p>From <code>frontend/</code>, run <code>node scripts/generate-analytics-snapshot.mjs {snapshot.generatedOn}</code> against the reviewed source artifacts. Check the declared schema, source checksums and cohort definitions before comparing releases.</p></details>}
       </section>
     </div>
   );

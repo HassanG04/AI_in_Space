@@ -1,3 +1,4 @@
+import { useDarkTheme } from '../../../features/accessibility/useDarkTheme.js';
 import { useEffect, useRef, useState } from 'react';
 import Plotly from 'plotly.js-basic-dist-min';
 import { Button } from '../../../components/common/primitives.jsx';
@@ -5,6 +6,7 @@ import { chartFont, chartSeries } from '../../../features/accessibility/charts.j
 import { useAccessibility } from '../../../features/accessibility/context.js';
 
 export default function ScientificPlot({ points, marker, playbackMarker, xLabel, yLabel, description, uncertainties = false, synthetic = false }) {
+  const dark = useDarkTheme();
   const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
   const graph = useRef(null);
   const queue = useRef(Promise.resolve());
@@ -68,7 +70,7 @@ export default function ScientificPlot({ points, marker, playbackMarker, xLabel,
       }
     });
     return () => { active = false; };
-  }, [points, marker, xLabel, yLabel, uncertainties, synthetic, chart_palette, high_contrast, text_scale]);
+  }, [points, marker, xLabel, yLabel, uncertainties, synthetic, chart_palette, high_contrast, text_scale, dark]);
 
   useEffect(() => {
     playback.current = playbackMarker;

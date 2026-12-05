@@ -6,15 +6,16 @@ import { openWorkspace } from './browser.js';
 
 const openResearch = (page, role) => openWorkspace(page, '/research', role);
 
-async function send(page, question) {
+async function send(page, question, history = []) {
   const input = page.getByRole('textbox', { name: 'Scientific question' });
   await input.fill(question);
-  const received = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/research/ask' &&
+  const endpoint = history.length ? '/api/research/conversations' : '/api/research/ask';
+  const received = page.waitForResponse((response) => new URL(response.url()).pathname === endpoint &&
     response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Submit question' }).press('Enter');
   const response = await received;
   expect(response.status()).toBe(200);
-  expect(response.request().postDataJSON()).toEqual({ question });
+  expect(response.request().postDataJSON()).toEqual(history.length ? { question, history } : { question });
   return response.json();
 }
 
@@ -37,7 +38,7 @@ test('Researcher sees the actual API answer, Gold provenance and an unsupported 
   await expect(evidence.locator('li:focus')).toBeVisible();
   await page.screenshot({ path: info.outputPath('researcher-evidence.png'), fullPage: true });
 
-  const unsupported = await send(page, 'How do I bake a chocolate birthday cake?');
+  const unsupported = await send(page, 'How do I bake a chocolate birthday cake?', [question]);
   expect(unsupported.status).toBe('insufficient_evidence');
   expect(unsupported.citations).toEqual([]);
   await expect(page.getByRole('heading', { name: 'Insufficient evidence' })).toBeVisible();

@@ -74,11 +74,12 @@ export default function Hub() {
           alt="The Large Magellanic Cloud above Earth’s blue limb and bands of atmospheric airglow, photographed from the International Space Station." />
         <AmbientSky scene="hub" />
         <div className="hub-welcome motion-enter">
-          <p className="hub-label">{content.label}</p>
-          <h1 id="hub-title">{content.title}</h1>
+          <p className="hub-label">Exploration Hub · {roles[validRole].label}</p>
+          <h1 id="hub-title">{session?.name ? `Welcome, ${session.name}.` : content.title}</h1>
           <p>{content.description}</p>
           <div className="actions">
             <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+            <Button to="/research/assistant" variant="secondary">Ask NVIP <ArrowUpRight size={16} aria-hidden="true" /></Button>
           </div>
         </div>
         <div className="hub-hero-credit">
@@ -87,7 +88,6 @@ export default function Hub() {
         </div>
       </section>
 
-      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
           description="Open a workspace to explore its observations, models, and analytical tools." />
