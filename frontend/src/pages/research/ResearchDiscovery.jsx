@@ -69,23 +69,23 @@ export default function ResearchDiscovery() {
 
   return (
     <div className="research-discovery" data-destination="research">
-      <section className="research-hero" aria-labelledby="research-title">
+      <section className="research-hero observatory-intro" aria-labelledby="research-title">
         <img src={image.src} alt={image.alt} width={image.width} height={image.height} fetchPriority="high" />
         <div className="research-hero-content">
-          <p className="research-label">Scientific destination 03 / Research Center</p>
+          <p className="research-label">Research Center</p>
           <h1 id="research-title">Every discovery begins with a question.</h1>
           <p>{researcher
             ? 'Investigate scientific questions, examine source evidence, and explore the relationships between observations, scientific literature, and analytical results.'
-            : 'Follow your curiosity, explore scientific evidence, and discover how research helps us understand Earth and the worlds beyond it.'}</p>
+            : 'Start by asking a question about Earth or space. Ask NVIP draws on a public reference collection. Use Scientific Literature to find sources and open the original publications.'}</p>
           <div className="actions">
             <Button to="/research/assistant">Ask NVIP</Button>
             <Button to="/research/literature" variant="secondary">Explore scientific literature</Button>
+            {researcher && <Button to="/research/workspaces" variant="secondary">Open research workspaces</Button>}
           </div>
         </div>
         <p className="research-credit">{image.title} · {image.kind}<br /><a href={image.source}>{image.credit}</a></p>
       </section>
 
-      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section aria-labelledby="research-tools-title">
         <SectionHeading id="research-tools-title" title="Research tools" />
         <div className="research-tools">

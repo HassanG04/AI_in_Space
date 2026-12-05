@@ -59,9 +59,10 @@ for (const [width, height, band] of [[1440, 960, 108], [390, 850, 76]]) {
       .toEqual({ width, y: 0 });
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(sky).toHaveAttribute('data-motion','running');
+    await expect(sky).toHaveAttribute('data-motion','paused');
     const firstReduced = await canvasFrame(sky);
-    await expect.poll(() => canvasFrame(sky)).not.toBe(firstReduced);
+    await page.waitForTimeout(250);
+    expect(await canvasFrame(sky)).toBe(firstReduced);
   });
 }
 

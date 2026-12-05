@@ -7,6 +7,7 @@ export const chartPalettes = [
 ];
 export const defaultPreferences = Object.freeze({
   high_contrast: false,
+  reduced_motion: false,
   text_scale: 100,
   chart_palette: 'default',
 });
@@ -14,6 +15,7 @@ export const defaultPreferences = Object.freeze({
 export function validatePreferences(value) {
   return {
     high_contrast: value?.high_contrast === true,
+    reduced_motion: value?.reduced_motion === true || (value?.reduced_motion === undefined && value?.motion === 'reduced'),
     text_scale: textScales.includes(value?.text_scale) ? value.text_scale : defaultPreferences.text_scale,
     chart_palette: chartPalettes.some(([key]) => key === value?.chart_palette) ?
       value.chart_palette : defaultPreferences.chart_palette,

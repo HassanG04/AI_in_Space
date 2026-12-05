@@ -144,8 +144,7 @@ fieldset { min-inline-size: 0; }
 select, textarea { font: inherit; }
 main [tabindex="-1"], main :is(a, button, input, select, summary) { scroll-margin-block: 1rem; }
 html:has(.landing-header) { scroll-padding-block-start: 6rem; }
-html[data-text-scale]:not([data-text-scale="100"]) .landing-header,
-.landing-header:has(nav.is-open) { position: relative; }
+html[data-text-scale]:not([data-text-scale="100"]) .landing-header { position: relative; }
 html[data-text-scale]:not([data-text-scale="100"]) .landing-layout > main { margin-block-start: 0; }
 html[data-text-scale]:not([data-text-scale="100"]) .landing .hero--landing { padding-block: var(--space-8); }
 html[data-text-scale]:not([data-text-scale="100"]) :is(.landing-hero-footer, .hub-hero-credit, .earth-credit, .research-credit) {

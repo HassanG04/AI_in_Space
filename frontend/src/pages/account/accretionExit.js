@@ -1,6 +1,8 @@
+import { motionIsReduced } from '../../features/accessibility/useReducedMotion.js';
+
 // Pull each visible group toward the same point in viewport coordinates.
 export function accretionExit(layout, disk, depart) {
-  if (document.hidden || typeof disk.animate !== 'function') {
+  if (motionIsReduced() || document.hidden || typeof disk.animate !== 'function') {
     const immediate = setTimeout(depart, 0);
     return () => clearTimeout(immediate);
   }

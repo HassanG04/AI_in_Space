@@ -109,7 +109,6 @@ function AssistantWorkspace({ initial, researcher }) {
     <div className="ask-workspace" data-destination="research">
       <header className="ask-intro">
         <div>
-          <nav aria-label="Breadcrumb"><Link to="/research">Research Discovery</Link><span aria-hidden="true"> / </span>Ask NVIP</nav>
           <h1>What would you like to investigate?</h1>
           <p>{researcher
             ? 'Frame a scientific question around observations, methods, and the quality of the available evidence.'
@@ -171,7 +170,7 @@ function AssistantWorkspace({ initial, researcher }) {
       </div>
 
       <nav className="ask-related actions" aria-label="Related workspaces">
-        <Link to="/research">Research Discovery</Link>
+        <Link to="/research">Research Center overview</Link>
         <Link to="/research/literature">Scientific Literature</Link>
         <Link to="/exoplanets/light-curves">Light Curve Lab</Link>
         <Link to="/earth/change-detection">Change Detection Lab</Link>

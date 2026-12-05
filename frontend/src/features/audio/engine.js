@@ -17,6 +17,7 @@ export function createAudioEngine({
   const hasAtmospheres = Object.values(registry).some(Boolean);
   const listeners = new Set();
   const playbackListeners = new Set();
+  const narrationOutputs = new WeakMap();
   let preferences = defaultPreferences;
   let context = null;
   let pending = null;
@@ -25,6 +26,7 @@ export function createAudioEngine({
   let activated = false;
   let atmosphereRequested = false;
   let science = null;
+  let narration = null;
   let scope = null;
   let revision = 0;
   let lastTone = -Infinity;
@@ -43,7 +45,9 @@ export function createAudioEngine({
   }
 
   function getPlaybackState() {
-    if (!preferences.enabled || status !== 'ready') return 'idle';
+    if (!preferences.enabled) return 'idle';
+    if (narration) return 'active';
+    if (status !== 'ready') return 'idle';
     if (science) return 'active';
     if (preferences.ambient && failedTrack && failedTrack === registry[scope]) return 'retry';
     return atmosphereRequested ? 'active' : 'idle';
@@ -65,7 +69,7 @@ export function createAudioEngine({
     const allowed = preferences.enabled && preferences.ambient && atmosphereRequested;
     const asset = allowed && Object.hasOwn(registry, scope) ? registry[scope] : null;
     const volume = allowed ? preferences.ambientVolume / 100 : 0;
-    try { atmosphere.sync(context, asset, volume, Boolean(science), retry); }
+    try { atmosphere.sync(context, asset, volume, Boolean(science || narration), retry); }
     catch { atmosphere.stop(); }
   }
 
@@ -120,7 +124,7 @@ export function createAudioEngine({
 
   function play(event, fromPress = false) {
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
-      !preferences.effectsVolume || !visible || !activated || science || status !== 'ready' || context?.state !== 'running') return false;
+      !preferences.effectsVolume || !visible || !activated || science || narration || status !== 'ready' || context?.state !== 'running') return false;
     const time = now();
     if (!fromPress && (time - lastTone < cooldown || voice)) return false;
     if (fromPress) stopVoice();
@@ -167,6 +171,7 @@ export function createAudioEngine({
     stopVoice();
     atmosphere.stop();
     endScience('interrupted', true, false);
+    endNarration(true);
     if (status === 'ready') setStatus('waiting');
   }
 
@@ -187,6 +192,7 @@ export function createAudioEngine({
 
   async function startSonification(owner, options, onEnd) {
     if (!preferences.enabled || !visible) return null;
+    endNarration(true);
     endScience('interrupted', true, false);
     stopVoice();
     const request = { owner, onEnd };
@@ -205,6 +211,34 @@ export function createAudioEngine({
     return null;
   }
 
+  function endNarration(interrupt) {
+    const prior = narration;
+    if (!prior) return;
+    narration = null;
+    if (interrupt) prior.stop();
+    prior.bus?.disconnect();
+    syncAmbient();
+    notify();
+  }
+
+  function narrationOutput(media) {
+    if (!media) return null;
+    void unlock(true, false, true);
+    if (!context?.createMediaElementSource) return null;
+    try {
+      let bus = narrationOutputs.get(media);
+      if (!bus) {
+        bus = context.createGain();
+        context.createMediaElementSource(media).connect(bus);
+        narrationOutputs.set(media, bus);
+      }
+      bus.gain.value = preferences.effectsVolume / 100;
+      bus.connect(context.destination);
+      media.volume = 1;
+      return bus;
+    } catch { return null; }
+  }
+
   return {
     getStatus: () => status,
     getPlaybackState,
@@ -220,6 +254,9 @@ export function createAudioEngine({
       const prior = preferences;
       preferences = next;
       if (prior.enabled && !next.enabled) deactivate();
+      if (!next.effectsVolume) endNarration(true);
+      if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
+      else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
       if (!next.effects || !next.effectsVolume) stopVoice();
       syncAmbient();
       notify();
@@ -230,9 +267,11 @@ export function createAudioEngine({
         stopVoice();
         lastTone = -Infinity;
         endScience('interrupted', true);
+        endNarration(true);
       }
     },
     setScope(next) {
+      if (scope !== next) endNarration(true);
       scope = next;
       syncAmbient();
       notify();
@@ -243,6 +282,19 @@ export function createAudioEngine({
     },
     activate: () => unlock(true, true),
     startSonification,
+    startNarration(owner, stop, media) {
+      if (!preferences.enabled || !preferences.effectsVolume || !visible || science) return false;
+      if (narration?.owner === owner) return true;
+      endNarration(true);
+      stopVoice();
+      const bus = narrationOutput(media);
+      if (media && !bus) media.volume = preferences.effectsVolume / 100;
+      narration = { owner, stop, bus, media };
+      syncAmbient();
+      notify();
+      return true;
+    },
+    stopNarration(owner) { if (narration?.owner === owner) endNarration(false); },
     stopSonification(owner) { if (science?.owner === owner) endScience('stopped', false); },
     preview: (event) => trigger(event, true),
     navigate: () => trigger(audioEvents.navigation, false),

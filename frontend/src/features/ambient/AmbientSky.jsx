@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { mountAmbientSky } from './ambientSky.js';
+import { useReducedMotion } from '../accessibility/useReducedMotion.js';
 import './ambient.css';
 
 const scenes = {
@@ -10,11 +11,12 @@ const scenes = {
 
 export default function AmbientSky({ scene }) {
   const canvas = useRef(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
-    const field = mountAmbientSky(canvas.current, scenes[scene]);
+    const field = mountAmbientSky(canvas.current, { ...scenes[scene], reduced });
     return () => field?.dispose();
-  }, [scene]);
+  }, [scene, reduced]);
 
   return <canvas ref={canvas} className={`ambient-sky ambient-sky--${scene}`} aria-hidden="true" />;
 }

@@ -49,11 +49,11 @@ function AnalyticalIllustration() {
 export default function AnalyticsDiscovery() {
   return (
     <div className="analytics-workspace" data-destination="analytics">
-      <header className="analytics-hero">
+      <header className="analytics-hero observatory-intro">
         <div>
           <p className="analytics-meta"><ChartNoAxesCombined size={17} aria-hidden="true" /> Analytics &amp; Insights</p>
           <h1>Beyond the numbers. Into understanding.</h1>
-          <p>Explore patterns across scientific datasets and see how your own data could become an interactive dashboard.</p>
+          <p>Browse Scientific Analytics to explore NVIP’s published summaries. If you have a CSV of your own, open Dashboard Builder to check your data and make an interactive chart in this browser.</p>
         </div>
         <AnalyticalIllustration />
       </header>

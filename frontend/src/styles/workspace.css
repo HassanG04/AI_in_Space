@@ -15,7 +15,6 @@
   text-wrap: balance;
 }
 .workspace-main :is(.exo-heading, .earth-heading, .analytics-intro, .literature-intro, .ask-intro) p { max-inline-size: var(--reading-width); }
-.workspace-main nav[aria-label="Breadcrumb"] { margin-block-end: 0; }
 .workspace-main :is(.exo-label, .earth-label, .analytics-meta) { color: var(--accent); }
 .workspace-main :is(input, textarea)::placeholder { color: var(--cosmic-dust); opacity: 1; }
 .workspace-main :is(.field select, .field textarea, .analytics-cohort-controls select) { border-color: var(--control-border); }
@@ -124,3 +123,19 @@
   .workspace-main .exo-measurement-grid .exo-measurements > div { grid-template-columns: 1fr; }
   .workspace-main .workspace-sections ul { column-gap: var(--space-2); }
 }
+.observatory-intro {
+  position: relative;
+  isolation: isolate;
+  border-block-end: 1px solid color-mix(in srgb, var(--accent) 48%, var(--control-border));
+}
+.observatory-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 90% 10%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 58%);
+}
+.observatory-intro h1 { text-wrap: balance; }
+.observatory-intro figure { min-width: 0; }

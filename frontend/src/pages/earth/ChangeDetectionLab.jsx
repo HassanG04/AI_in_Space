@@ -164,7 +164,7 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
 
   return (
     <div className="earth-page" data-destination="earth">
-      {!gallery && <><header className="earth-heading"><nav aria-label="Breadcrumb"><Link to="/earth">Earth Observation</Link></nav>
+      {!gallery && <><header className="earth-heading">
         <p className="earth-label">Paired raster analysis</p><h1>Compare images</h1>
         <p>{researcher ? 'Compare aligned RGB rasters and inspect directional model outputs, joint support and release provenance.'
           : 'Compare two views of the same place to see where the model estimates gains or losses in vegetation and surface water.'}</p>

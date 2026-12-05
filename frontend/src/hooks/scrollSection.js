@@ -1,3 +1,5 @@
+import { motionIsReduced } from '../features/accessibility/useReducedMotion.js';
+
 let cancelScroll;
 export function scrollSection(target) {
   cancelScroll?.();
@@ -7,6 +9,10 @@ export function scrollSection(target) {
   const offset = (header?.getBoundingClientRect().height || 0) + 12;
   const start = window.scrollY;
   const delta = target.getBoundingClientRect().top - offset;
+  if (motionIsReduced()) {
+    window.scrollTo({ top: start + delta, behavior: 'instant' });
+    return;
+  }
   const begin = performance.now();
   let frame;
   function stop() {
@@ -16,6 +22,11 @@ export function scrollSection(target) {
     cancelScroll = null;
   }
   function step(now) {
+    if (motionIsReduced()) {
+      window.scrollTo({ top: start + delta, behavior: 'instant' });
+      stop();
+      return;
+    }
     const t = Math.min(1,(now-begin)/520);
     window.scrollTo({top:start+delta*(1-(1-t)**3),behavior:'instant'});
     if(t<1) frame=requestAnimationFrame(step); else stop();

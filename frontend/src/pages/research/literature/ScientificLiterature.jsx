@@ -71,7 +71,6 @@ export default function ScientificLiterature() {
     <div className="literature-workspace" data-destination="research">
       <header className="literature-intro">
         <div>
-          <Link to="/research">Research Discovery</Link>
           <h1>Scientific Literature</h1>
           <p>{researcher
             ? 'Search scientific papers and project references. Inspect publication details and the evidence behind a result.'
@@ -140,7 +139,7 @@ export default function ScientificLiterature() {
       </div>
 
       <nav className="literature-related actions" aria-label="Related workspaces">
-        <Link to="/research">Research Discovery</Link>
+        <Link to="/research">Research Center overview</Link>
         <Link to="/research/assistant">Ask NVIP</Link>
         <Link to="/exoplanets/light-curves">Light Curve Lab</Link>
         <Link to="/earth/gallery">Satellite Gallery</Link>

@@ -33,7 +33,7 @@ export default function Methodology() {
   }, [hash]);
   return (
     <div className={session ? 'methodology methodology--workspace' : 'frame methodology'} data-destination="methodology">
-      <header className="methods-hero">
+      <header className="methods-hero observatory-intro">
         <div>
           <h1>Behind the Science</h1>
           <p className="methods-headline">Every discovery has a story. Every insight has a pipeline.</p>

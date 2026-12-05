@@ -10,7 +10,7 @@ const educationalImage = imagery.earth;
 export default function SatelliteGallery() {
   return (
     <div className="earth-page" data-destination="earth">
-      <header className="earth-heading"><nav aria-label="Breadcrumb"><Link to="/earth">Earth Observation</Link></nav>
+      <header className="earth-heading">
         <p className="earth-label">Observation archive</p><h1>Satellite Gallery</h1>
         <p>Inspect the two dates, then run a trained model here to map estimated vegetation and water changes.</p>
       </header>

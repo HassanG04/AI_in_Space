@@ -31,7 +31,6 @@ export default function LightCurveLab() {
   return (
     <div className="exo-page lc-page" data-destination="exoplanets">
       <header className="exo-heading">
-        <nav aria-label="Breadcrumb"><Link to="/exoplanets">Exoplanet Explorer</Link></nav>
         <p className="exo-label">Photometry workspace</p>
         <h1>Light Curve Lab</h1>
         <p>{researcher ? 'Inspect supplied time-series photometry, apply explicit transformations, and review provenance and uncertainty.'

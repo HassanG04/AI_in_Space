@@ -4,14 +4,15 @@ import { defaultPreferences, preferenceKey, readPreferences, validatePreferences
 
 export default function AccessibilityProvider({ children }) {
   const [preferences, setPreferences] = useState(() => readPreferences(() => window.localStorage));
-  const { high_contrast, text_scale, chart_palette } = preferences;
+  const { high_contrast, reduced_motion, text_scale, chart_palette } = preferences;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.highContrast = String(high_contrast);
+    root.dataset.reducedMotion = String(reduced_motion);
     root.dataset.textScale = String(text_scale);
     root.dataset.chartPalette = chart_palette;
-  }, [high_contrast, text_scale, chart_palette]);
+  }, [high_contrast, reduced_motion, text_scale, chart_palette]);
 
   useLayoutEffect(() => {
     try {

@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, LoadingState, ScientificNotice } from '../../components/common/primitives.jsx';
 import WorkspaceSections from '../../components/common/WorkspaceSections.jsx';
 import { useResearcherPresentation } from './useResearcherPresentation.js';
@@ -141,10 +141,6 @@ export default function CandidateObservatory() {
   return (
     <div className="exo-page" data-destination="exoplanets">
       <header className="exo-heading">
-        <nav aria-label="Breadcrumb">
-          <Link to="/exoplanets">Exoplanet Explorer</Link><span aria-hidden="true"> / </span>
-          <Link to={catalog}>Exoplanet Catalog</Link>
-        </nav>
         <p className="exo-label">Candidate Observatory</p>
         <h1>{data?.row?.id ?? (invalid ? 'Candidate Observatory' : id)}</h1>
         <Button to={catalog} variant="secondary">Back to Catalog</Button>

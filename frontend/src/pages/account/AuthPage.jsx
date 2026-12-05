@@ -1,11 +1,14 @@
 import { magneticCard } from '../../components/common/magneticCard.js';
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, Telescope } from 'lucide-react';
-import { Button, FormField } from '../../components/common/primitives.jsx';
+import { AlertCircle, Compass, Eye, EyeOff, Telescope } from 'lucide-react';
+import { Button } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { ApiError } from '../../services/api.js';
+
+const registrationRejected = 'Could not create your account. Check your details and try again.';
 
 const rolePresentation = {
   explorer: {
@@ -46,37 +49,115 @@ function RoleChoice({ selectedRole, onChange }) {
   );
 }
 
+function CredentialField({ id, label, type = 'text', error, hint, ...props }) {
+  const password = type === 'password';
+  const [visible, setVisible] = useState(false);
+  const input = useRef(null);
+  const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ');
+  const control = <input {...props} id={id} ref={input} type={visible ? 'text' : type}
+    aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy || undefined} />;
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {password ? <div className="auth-password-control">
+        {control}
+        <button type="button" className="auth-password-toggle" aria-controls={id}
+          aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+          onMouseDown={(event) => {
+            if (event.button === 0 && document.activeElement === input.current) event.preventDefault();
+          }} onClick={() => setVisible(value => !value)}>
+          {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+        </button>
+      </div> : control}
+      {error && <small className="field-error" id={`${id}-error`}>{error}</small>}
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+    </div>
+  );
+}
+
+function validateCredentials(form, register) {
+  const { name, email, password, confirm } = form.elements;
+  const errors = {};
+  if (register && !name.value.trim()) errors.name = 'Enter your full name.';
+
+  const address = email.value.trim();
+  if (!address) errors.email = 'Enter your email address.';
+  else if (email.validity.typeMismatch || /[^\x21-\x7E]/.test(address) || !address.split('@')[1]?.includes('.')) {
+    errors.email = 'Enter a valid email address.';
+  }
+
+  // The account service counts Unicode code points for passwords.
+  const length = Array.from(password.value).length;
+  if (!length) errors.password = 'Enter your password.';
+  else if (register && length < 12) errors.password = 'Use at least 12 characters.';
+  else if (length > 128) errors.password = 'Use no more than 128 characters.';
+
+  if (register && !confirm.value) errors.confirm = 'Confirm your password.';
+  else if (register && password.value && password.value !== confirm.value) errors.confirm = 'Passwords do not match.';
+  return errors;
+}
+
+function accountError(reason, register) {
+  if (reason instanceof ApiError && reason.status === undefined) return 'Could not connect. Check your internet connection and try again.';
+  if (reason?.status === 429) return 'Too many attempts. Try again shortly.';
+  if (!register && reason?.status === 401) return 'Incorrect email or password. Please try again.';
+  if (register && [400, 401, 409].includes(reason?.status)) return registrationRejected;
+  if (reason?.status === 400) return 'Check your email address and password, then try again.';
+  return 'The account service is unavailable. Try again shortly.';
+}
+
 export default function AuthPage({ register = false }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
   const { authenticate } = useAuth();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const focusError = useRef(null);
   const roleKey = params.get('role');
   const selectedRole = Object.hasOwn(roles, roleKey) ? roleKey : 'explorer';
   const title = register ? 'Create your account.' : 'Sign in.';
+  const showRegistrationRecovery = register && formError === registrationRejected;
+  const signInPrompt = <>Already have an account? <Link to="/login" state={state}>Sign in</Link></>;
+
+  useLayoutEffect(() => {
+    focusError.current?.focus();
+    focusError.current = null;
+  }, [fieldErrors]);
+
+  function editCredentials(event) {
+    if (formError) setFormError('');
+    if (Object.keys(fieldErrors).length) setFieldErrors(validateCredentials(event.currentTarget.form, register));
+  }
 
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
-    if (register && fields.password !== fields.confirm) { setError('The passwords differ.'); return; }
+    const form = event.currentTarget;
+    const errors = validateCredentials(form, register);
+    const firstError = Object.keys(errors)[0];
+    setFormError('');
+    setFieldErrors(errors);
+    if (firstError) {
+      focusError.current = form.elements.namedItem(firstError);
+      return;
+    }
+    const fields = Object.fromEntries(new FormData(form));
     setBusy(true);
-    setError('');
     try {
-      const account = await authenticate(register ? 'register' : 'login', register
+      await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
         : { email: fields.email, password: fields.password });
-      navigate(state?.from || (account.role === 'researcher' ? '/research/workspaces' : '/hub'), { replace: true });
+      navigate(state?.from || '/hub', { replace: true });
     } catch (reason) {
-      setError(({ 400: 'Check your name, email and password.', 401: 'Unable to sign in. Check your credentials or try again later.',
-        409: 'Unable to create an account with this email. Try signing in.', 429: 'Sign-in is busy. Try again shortly.' })[reason.status] ||
-        'The account service is unavailable. Try again shortly.');
+      setFormError(accountError(reason, register));
     } finally { setBusy(false); }
   }
 
   function selectRole(role) {
+    setFormError('');
     const next = new URLSearchParams(params);
     next.set('role', role);
     setParams(next, { replace: true, preventScrollReset: true, state });
@@ -90,27 +171,32 @@ export default function AuthPage({ register = false }) {
         <h1 id="auth-title">{title}</h1>
         <p>{register ? 'Choose how you want to explore the universe.' : 'Your next discovery awaits.'}</p>
       </header>
-      <form aria-labelledby="auth-title" onSubmit={submit}>
+      <form aria-labelledby="auth-title" onSubmit={submit} noValidate>
         {register && <RoleChoice selectedRole={selectedRole} onChange={selectRole} />}
-        {error && <p className="auth-availability" role="alert">{error}</p>}
-        <fieldset className="auth-credentials" aria-label="Account credentials" disabled={busy}>
-          {register && <FormField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} />}
-          <FormField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'} required maxLength={255} />
-          <FormField id="password" name="password" label="Password" type="password" required minLength={register ? 12 : undefined} maxLength={128}
-            hint={register ? 'Use at least 12 characters.' : undefined}
-            autoComplete={register ? 'new-password' : 'current-password'} />
-          {register && <FormField id="confirm-password" name="confirm" label="Confirm password" type="password" autoComplete="new-password" required />}
+        <fieldset className="auth-credentials" aria-label="Account credentials" onChange={editCredentials} disabled={busy}>
+          {register && <CredentialField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} error={fieldErrors.name} />}
+          <CredentialField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'}
+            required maxLength={255} error={fieldErrors.email} />
+          <CredentialField id="password" name="password" label="Password" type="password" required
+            hint={register ? 'Use 12 to 128 characters.' : undefined} autoCapitalize="none" spellCheck={false}
+            autoComplete={register ? 'new-password' : 'current-password'} error={fieldErrors.password} />
+          {register && <CredentialField id="confirm-password" name="confirm" label="Confirm password" type="password"
+            autoComplete="new-password" autoCapitalize="none" spellCheck={false} required error={fieldErrors.confirm} />}
         </fieldset>
+        {formError && <div className="auth-availability">
+          <AlertCircle size={18} aria-hidden="true" />
+          <div>
+            <p role="alert">{formError}</p>
+            {showRegistrationRecovery && <p className="auth-recovery">{signInPrompt}</p>}
+          </div>
+        </div>}
         <Button className="auth-submit" type="submit" disabled={busy}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>
       </form>
-      <p className="auth-switch">
-        {register ? 'Already have an account?' : 'New to NVIP?'}{' '}
-        <Link to={register ? '/login' : '/register'} state={state}>
-          {register ? 'Sign in' : 'Create an account'}
-        </Link>
-      </p>
+      {!showRegistrationRecovery && <p className="auth-switch">
+        {register ? signInPrompt : <>New to NVIP? <Link to="/register" state={state}>Create an account</Link></>}
+      </p>}
     </section>
   );
 }

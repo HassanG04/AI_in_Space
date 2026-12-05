@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Database, Layers3, ScanLine } from 'lucide-react';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
@@ -8,6 +8,7 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { useAudio } from '../../features/audio/context.js';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
+import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
 import './hub.css';
@@ -58,6 +59,40 @@ function HubDestination({ destination }) {
   );
 }
 
+function OrbitalNavigation() {
+  const [key, setKey] = useState(destinations[0].key);
+  const { onNavigationClick } = useAudio();
+  const current = destinations.find((destination) => destination.key === key);
+  return (
+    <div className="hub-orbital" data-destination={key}>
+      <svg className="hub-orbital-path" viewBox="0 0 780 420" aria-hidden="true">
+        <ellipse cx="390" cy="210" rx="320" ry="125" transform="rotate(-13 390 210)" />
+        <ellipse cx="390" cy="210" rx="297" ry="104" transform="rotate(15 390 210)" />
+        <ellipse cx="390" cy="210" rx="170" ry="166" />
+        <path d="M50 210H730 M390 24V396" />
+      </svg>
+      <nav aria-label="Orbital workspace navigation">
+        <ul>{destinations.map(({ key: destinationKey, path, name, Icon }) => (
+          <li key={destinationKey} data-destination={destinationKey}>
+            <Link to={path} aria-label={`Open ${name}`} aria-description={hubDestinationCopy[destinationKey]}
+              data-preview={destinationKey === key} onClick={onNavigationClick}
+              onFocus={() => setKey(destinationKey)} onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') setKey(destinationKey);
+              }}>
+              <Icon size={19} aria-hidden="true" />{name}
+            </Link>
+          </li>
+        ))}</ul>
+      </nav>
+      <div className="hub-orbital-preview" aria-hidden="true">
+        <current.Icon size={25} />
+        <strong>{current.name}</strong>
+        <p>{hubDestinationCopy[key]}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Hub() {
   const { session } = useAuth();
   const role = session?.role;
@@ -79,6 +114,7 @@ export default function Hub() {
           <p>{content.description}</p>
           <div className="actions">
             <a className="button button--primary" href="#hub-destinations">Explore destinations</a>
+            <AmbientMotionControl />
           </div>
         </div>
         <div className="hub-hero-credit">
@@ -87,13 +123,16 @@ export default function Hub() {
         </div>
       </section>
 
-      <p className="compare-entry"><Link to="/earth/change-detection">Compare images</Link> to see where vegetation or water changed between two dates.</p>
       <section className="hub-section" aria-labelledby="hub-destinations" data-reveal>
         <SectionHeading id="hub-destinations" tabIndex={-1} title="Scientific destinations"
           description="Open a workspace to explore its observations, models, and analytical tools." />
-        <div className="hub-destination-grid">
-          {destinations.map((destination) => <HubDestination key={destination.key} destination={destination} />)}
-        </div>
+        <OrbitalNavigation />
+        <details className="hub-destination-directory" open>
+          <summary>Browse destination cards</summary>
+          <div className="hub-destination-grid">
+            {destinations.map((destination) => <HubDestination key={destination.key} destination={destination} />)}
+          </div>
+        </details>
       </section>
 
       <section className="hub-section hub-activities" aria-labelledby="hub-recommendations" data-reveal>

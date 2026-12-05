@@ -9,6 +9,7 @@ import './styles/interface.css';
 import './styles/motion.css';
 import './styles/workspace.css';
 import './styles/accessibility.css';
+import './styles/navigation.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);

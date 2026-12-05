@@ -8,7 +8,7 @@ for (const [role, width] of [['Explorer', 390], ['Researcher', 1440]]) {
     await enterDestination(page, 'Exoplanet Explorer');
     await workspaceLink(page, 'Behind the Science');
     await expect(page).toHaveURL(/\/methodology$/);
-    await expect(page.locator('.science-shortcut')).toHaveAttribute('aria-current','page');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Behind the Science')).toHaveAttribute('aria-current', 'page');
     await page.getByRole('link', { name: 'Data Engineering Pipeline', exact: true }).press('Enter');
     await expect(page.getByRole('region', { name: 'Data Engineering Pipeline' })).toBeFocused();
     await page.goBack();
@@ -22,7 +22,7 @@ for (const [role, width] of [['Explorer', 390], ['Researcher', 1440]]) {
 
 test('public navigation opens a keyboard-ready architecture with honest service states', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.science-shortcut').click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About' }).click();
   await expect(page).toHaveURL(/\/methodology$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Behind the Science' })).toBeVisible();
   await expect(page.locator('.methods-overview-counts').getByText('9,564', { exact: true })).toBeVisible();
@@ -93,7 +93,7 @@ test('preview roles share metrics and status, and Researcher has extra reference
   const summaries = [];
   for (const role of ['Explorer', 'Researcher']) {
     await preview(page, role);
-    await page.locator('.science-shortcut').click();
+    await workspaceLink(page, 'Behind the Science');
     const toc = page.getByRole('navigation', { name: 'Behind the Science sections' });
     await toc.getByRole('link', { name: 'AI & Methodology' }).click();
     const evaluations = page.getByRole('table', { name: 'Offline DynamicEarthNet test evidence by release' });

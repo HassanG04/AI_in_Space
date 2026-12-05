@@ -11,7 +11,6 @@
 }
 .landing-header.is-scrolled { background: var(--midnight); }
 .landing-header .navbar { min-height: var(--landing-header-height); }
-.landing-header .navbar-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .landing-header .navbar nav .button--primary { background: var(--celestial-blue); color: var(--deep-space); }
 .landing-header .navbar nav .button--primary:hover { background: var(--starlight); }
 
@@ -36,9 +35,6 @@
   background: var(--deep-space);
 }
 .landing-hero-media { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.landing .ambient-sky--landing {
-  z-index: -1;
-}
 .landing-hero-media img {
   display: block;
   position: absolute;
@@ -47,20 +43,6 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-}
-.landing-hero-media .hero-jupiter {
-  /* Keep the mask registered to the JunoCam disk as it drifts and scales. */
-  width: max(75%, 38rem);
-  height: auto;
-  max-width: none;
-  top: 5%;
-  mask-image: radial-gradient(ellipse 36.5% 65% at 51.5% 72%, black 98%, transparent 103%),
-    linear-gradient(to bottom, black 76%, transparent 100%);
-  mask-composite: intersect;
-  animation: jupiter-drift 18s ease-in-out infinite alternate;
-}
-@keyframes jupiter-drift {
-  to { transform: scale(1.08) rotate(-12deg); }
 }
 .landing-hero-media::after {
   position: absolute;
@@ -266,7 +248,7 @@
 .transit-axis-y span:last-child { grid-row: 3; }
 .transit-guide { fill: none; stroke: var(--control-border); stroke-dasharray: 4 5; }
 .transit-axis-line { fill: none; stroke: var(--control-border); }
-.transit-star { fill: url(#landing-transit-star); stroke: var(--analytics); }
+.transit-star { stroke: var(--analytics); }
 [data-high-contrast="true"] .transit-star { fill: var(--analytics); }
 .transit-planet { fill: var(--deep-space); stroke: var(--starlight); stroke-width: 1.5; }
 .transit-curve { fill: none; stroke: var(--accent); stroke-width: 2.5; }
@@ -340,18 +322,6 @@
 
 @media (max-width: 58rem) {
   .landing-transit-inner { grid-template-columns: minmax(0, 1fr); }
-  .landing-header .menu-toggle { display: grid; }
-  .landing-header .navbar nav { display: none; }
-  .landing-header .navbar nav.is-open {
-    display: grid;
-    align-items: start;
-    position: absolute;
-    inset: 100% 0 auto;
-    gap: var(--space-4);
-    padding: var(--space-6) var(--gutter);
-    border-block: var(--border) solid var(--orbital-border);
-    background: var(--midnight);
-  }
   .landing-hero-media img { width: 100%; height: 84%; object-position: 62% center; }
   .landing-hero-media::after {
     background:
@@ -368,7 +338,6 @@
     align-content: end;
   }
   .landing-hero-media img { height: 79%; object-position: 60% 30%; }
-  .landing-hero-media .hero-jupiter { right: -23%; top: var(--landing-header-height); }
   .landing-hero-media::after {
     background: linear-gradient(to bottom, transparent 3rem, color-mix(in srgb, var(--deep-space) 12%, transparent) 8rem,
       color-mix(in srgb, var(--deep-space) 90%, transparent) 15rem, var(--deep-space) 29rem);
@@ -412,7 +381,7 @@
   transition: transform 950ms cubic-bezier(.55,.03,.23,1);
 }
 .orbit-slide--sun[aria-hidden="true"] { transform: translateX(105%); }
-.orbit-slide--jupiter[aria-hidden="true"] { transform: translateX(-108%); }
+.orbit-slide--saturn[aria-hidden="true"] { transform: translateX(-108%); }
 .orbit-slide[aria-hidden="true"] img { animation-play-state: paused; }
 .landing .hero--landing::before {
   content: '';

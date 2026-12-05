@@ -29,7 +29,7 @@ test('the orbital mark is shared across lockups and the favicon serves at small 
   expect(rendered).toBe(true);
 
   await page.goto('/login');
-  const primary = page.getByRole('banner').getByRole('link', { name: 'NVIP NASA Visual Intelligence Platform' });
+  const primary = page.getByRole('banner').getByRole('link', { name: 'NVIP NASA Visual Intelligence Platform Home' });
   await expect(primary).toBeVisible();
   await expect(primary.locator('.brand-orbit-back')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
@@ -45,14 +45,14 @@ test('contextual navigation keeps a distinct active state and credit links stay 
   const card = page.locator('.landing-portal').first();
   await expect(card.getByRole('link', { name: 'Exoplanet Explorer' })).toHaveCSS('text-decoration-line', 'none');
   await expect(card.locator('.image-credit')).toHaveCSS('text-decoration-line', 'underline');
-  const entry = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Accessibility' });
+  const entry = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About' });
   await entry.press('Enter');
   await expect(entry).toHaveAttribute('aria-current', 'page');
   expect(await activeStyle(entry)).toMatchObject({ line: 'none', indicator: expect.stringContaining('inset') });
 
   await preview(page);
   await enterDestination(page, 'Exoplanet Explorer');
-  const discovery = page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Discovery', exact: true });
+  const discovery = page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Overview', exact: true });
   await expect(discovery).toHaveAttribute('aria-current', 'page');
   expect(await activeStyle(discovery)).toMatchObject({ line: 'none', indicator: expect.stringContaining('inset') });
   await discovery.press('Tab');

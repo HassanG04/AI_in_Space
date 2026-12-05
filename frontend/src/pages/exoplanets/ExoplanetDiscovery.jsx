@@ -27,13 +27,13 @@ export default function ExoplanetDiscovery() {
   const image = imagery.exoplanets;
   return (
     <div className="exo-page" data-destination="exoplanets">
-      <section className="exo-discovery-hero" aria-labelledby="exo-discovery-title">
+      <section className="exo-discovery-hero observatory-intro" aria-labelledby="exo-discovery-title">
         <div>
           <p className="exo-label">Exoplanet Explorer</p>
           <h1 id="exo-discovery-title">Beyond our solar system.</h1>
           <p>{researcher
             ? 'Explore Kepler and TESS source dispositions, transit measurements, and evidence used to prioritize follow-up.'
-            : 'Exoplanets orbit stars beyond our Sun. Studying them helps us understand how planetary systems form and how our solar system fits among them.'}</p>
+            : 'Exoplanets orbit stars beyond our Sun. Start in the catalog to find a candidate, then use the Light Curve Lab to see how its star’s brightness changes or the AI Analysis Lab to explore model predictions.'}</p>
           <nav className="actions" aria-label="Exoplanet tools">
             <Button to="/exoplanets/catalog">Explore the catalog</Button>
             <Button to="/exoplanets/light-curves" variant="secondary">Visit Light Curve Lab</Button>
