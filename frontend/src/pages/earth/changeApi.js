@@ -17,10 +17,22 @@ const dataImage = (kind, value) => typeof value === 'string' && value.startsWith
   value.length > 30 && /^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(value.indexOf(',') + 1));
 const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
+const withheldReasons = new Set(['global_color_transform', 'grid_translation', 'spatial_lighting',
+  'local_warp_and_lighting', 'insufficient_alignment_evidence', 'unreliable_alignment']);
+function validRegistration(result) {
+  const a = result.alignment;
+  if (!a || a.grid_size !== 256 || typeof a.method !== 'string') return false;
+  const shift = a.shift_px === null || (Array.isArray(a.shift_px) && a.shift_px.length === 2 && a.shift_px.every(Number.isFinite));
+  const residual = a.residual_px === null || (Number.isFinite(a.residual_px) && a.residual_px >= 0);
+  return shift && residual && (result.inconclusive_reason === null
+    ? positiveInt(result.valid_pixels) && a.shift_px !== null && a.residual_px !== null
+    : result.valid_pixels === 0 && withheldReasons.has(result.inconclusive_reason));
+}
+
 export function validateChange(result) {
   const geometry = result?.input_geometry;
   if (typeof result?.model_id !== 'string' || !result.model_id || !hash(result.model_sha256) || !hash(result.runtime_artifact_sha256) ||
-      !positiveInt(result.grid_size) || !positiveInt(result.valid_pixels) || result.valid_pixels > result.grid_size ** 2 ||
+      !positiveInt(result.grid_size) || (result.model_id === "change-registered-v3" ? !validRegistration(result) : !positiveInt(result.valid_pixels)) || result.valid_pixels > result.grid_size ** 2 ||
       !dimensions(result.source_dimensions) || !dimensions(geometry?.before_dimensions) ||
       !dimensions(geometry?.after_dimensions) || !dimensions(geometry?.comparison_dimensions) ||
       typeof geometry.earlier_resized !== 'boolean' || typeof geometry.aspect_ratio_adjusted !== 'boolean' ||
@@ -28,7 +40,7 @@ export function validateChange(result) {
       !Object.keys(classes).every((key) => Number.isSafeInteger(result.changes?.[key]?.pixels) &&
         within(result.changes[key].pixels, 0, result.valid_pixels) && within(result.changes[key].percent, 0, 100)) ||
       !['vegetation', 'water'].every((key) => within(result.net?.[key]?.percentage_points, -100, 100) &&
-        ['gain', 'loss', 'stable'].includes(result.net[key].direction)) ||
+        (['gain', 'loss', 'stable'].includes(result.net[key].direction) || (result.inconclusive_reason && result.net[key].direction === 'inconclusive'))) ||
       ((result.structural_change !== undefined || result.structural_overlay_png !== undefined) &&
         (!Number.isSafeInteger(result.structural_change?.pixels) || !within(result.structural_change.pixels, 0, result.valid_pixels) ||
          !within(result.structural_change.percent, 0, 100) || !dataImage('png', result.structural_overlay_png))) ||

@@ -89,7 +89,7 @@ invalid pixels. The April 2018–2019 DynamicEarthNet validation example has no
 cloud mask. The [model release](../models/rgb-change-v2/README.md) documents
 the multipart request, benchmark, limitations and attribution.
 
-The Azure package includes the three checked ONNX releases. Both web interfaces
+The Azure packaging workflow includes the three v2 choices and the optional registered vegetation v3 model. Both web interfaces
 read their IDs, display names, and recommended default from `/api/health`.
 The optional `model` query parameter selects the checkpoint for a comparison.
 Azure enables the route with `NVIP_ENABLE_SATELLITE_CHANGE=1`, uses one CPU
@@ -97,3 +97,10 @@ inference at a time and keeps uploads in memory for the request. To run the same
 site from the repo root locally, install `AI/runtime-requirements.txt` and set
 `NVIP_ENABLE_SATELLITE_CHANGE=1` before `python -m AI.app`. The app reports model
 availability at `/api/health` under `satellite_change`.
+
+
+### Registered vegetation comparison
+
+Select **Registered vegetation · RGB v3** in the Earth gallery or send the same multipart request with `?model=change-registered-v3`. The default remains `change-sentinel-v2`. The registered option reports `alignment.shift_px` as the later observation's displacement from the earlier observation (x right, y down, on a 256-pixel analysis canvas). `alignment.residual_px` is the 65th percentile disagreement among tile or feature displacement estimates. A missing estimate is JSON null. `inconclusive_reason` is null on evaluated pairs. On abstention the overlay marks excluded cells, `valid_pixels` is zero, and the gallery withholds the estimate. Treat zero count fields on an abstention as unavailable. RGB water remains inconclusive.
+
+Run locally with the existing AI requirements and satellite environment setting above. The small trained ONNX is in [models/rgb-change-v3](../models/rgb-change-v3/manifest.json) and uses the existing Sentinel v2 weights as a second input to the decision. The [evaluation and reproduction instructions](evaluations/2026-12-05/README.md#registered-rgb-vegetation-release) describe the eligible result and its limits.

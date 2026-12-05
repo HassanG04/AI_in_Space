@@ -35,3 +35,19 @@ class RegistrationTests(unittest.TestCase):
         _, usable, info = self.reg.align(self.first, np.zeros_like(later), self.mask)
         self.assertIsNotNone(info["reason"])
         self.assertFalse(usable.any())
+
+    def test_feature_fallback_and_excessive_residual(self):
+        from unittest.mock import patch
+
+        later = np.roll(self.first, 1, axis=1)
+        with patch.object(self.reg, "_phase", return_value=(None, 0)):
+            info = self.reg.estimate(self.first, later, self.mask)
+            self.assertEqual(info["method"], "tracked_features")
+            self.assertIsNone(info["reason"])
+            np.testing.assert_allclose(info["shift_px"], [1, 0], atol=0.25)
+            conflicting = np.tile([[-3.0, 0.0], [3.0, 0.0]], (12, 1))
+            with patch.object(self.reg, "feature_shifts", return_value=conflicting):
+                _, valid, info = self.reg.align(self.first, later, self.mask)
+                self.assertEqual(info["reason"], "unreliable_alignment")
+                self.assertGreater(info["residual_px"], 1.5)
+                self.assertFalse(valid.any())

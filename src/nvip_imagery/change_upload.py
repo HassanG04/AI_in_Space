@@ -158,7 +158,7 @@ def estimate_translation_shift(before, after, grid=256):
     return 0, 0, False
 
 
-def prepare_comparison(images):
+def prepare_comparison(images, *, register=True):
     """Place the earlier image on the later image's grid, preserving aspect ratio when mismatched and registering small shifts."""
     from .yolo_pairs import border_padding_mask
 
@@ -213,7 +213,7 @@ def prepare_comparison(images):
                 aligned["valid_mask"] = mask.resize(after.size, Image.Resampling.NEAREST)
 
     # Attempt safe shift registration on real-world shifted frames when dimensions >= 32.
-    if min(after.size) >= 32 and "valid_mask" not in images:
+    if register and min(after.size) >= 32 and "valid_mask" not in images:
         dx, dy, shifted = estimate_translation_shift(aligned["before"], after)
         if shifted:
             shifted_canvas = Image.new("RGB", after.size)

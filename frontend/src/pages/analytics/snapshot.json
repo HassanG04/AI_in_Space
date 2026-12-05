@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedOn": "2026-12-03",
+  "generatedOn": "2026-12-05",
   "conventions": {
     "catalog": "Count one source row per unique mission-qualified signal ID. Hosts are distinct source host identifiers within each mission.",
     "completeness": "Missing, invalid, passes screening and screening exclusions partition the disposition cohort. Present includes invalid values. Available values are finite numeric values.",
@@ -2887,7 +2887,7 @@
     },
     {
       "path": "AI/README.md",
-      "sha256": "1f7bacf9c105f80241a510e0da9c47c58a11372e5c48a211ed57edd852664f29",
+      "sha256": "b68134722c9c46672f89a3745091e4788ff4a6f1340ca0b2fad8e7c07a98f347",
       "releaseDate": null,
       "checksumBasis": "LF-normalized text"
     },

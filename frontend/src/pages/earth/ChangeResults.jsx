@@ -8,6 +8,12 @@ const count = (value) => value.toLocaleString('en-US');
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
 
 function Evaluation({ benchmark, model }) {
+  if (model === 'change-registered-v3' && benchmark?.vegetation) {
+    const v = benchmark.vegetation;
+    return <details className="earth-evaluation"><summary>Model evaluation and scientific limitations</summary>
+      <p>On 120 pairs from 10 locations, {(100*v.precision).toFixed(1)}% of vegetation flags matched the reference direction and {(100*v.recall).toFixed(1)}% of reference changes were found.</p>
+    </details>;
+  }
   const valid = Number.isInteger(benchmark?.test_pairs) && benchmark.test_pairs > 0 &&
     typeof benchmark.dataset === 'string' && Number.isFinite(benchmark.change_miou) &&
     benchmark.change_miou >= 0 && benchmark.change_miou <= 1;
@@ -43,6 +49,21 @@ export default function ChangeResults({ completed, researcher }) {
   const [opacity, setOpacity] = useState(68);
   const [width, height] = result.source_dimensions;
   const urban = result.urban_vegetation;
+  if (result.inconclusive_reason) {
+    return <section className="earth-panel earth-results" aria-labelledby="earth-result-title">
+      <h2 id="earth-result-title">Comparison inconclusive</h2>
+      <p>{({
+        grid_translation: 'A shift explains the difference between these images.',
+        global_color_transform: 'A uniform color adjustment explains the difference.',
+        spatial_lighting: 'A spatial lighting adjustment explains the difference.',
+        local_warp_and_lighting: 'Local displacement and lighting explain the difference.',
+        insufficient_alignment_evidence: 'Too few corresponding features could be verified.',
+        unreliable_alignment: 'The alignment residual or displacement is too large.',
+      })[result.inconclusive_reason] || 'Too little evidence to estimate change.'}</p>
+      <p>Water change: inconclusive.</p>
+      <Button variant="secondary" onClick={() => download('nvip-change.json', JSON.stringify(result, null, 2), 'application/json')}>Download comparison details</Button>
+    </section>;
+  }
   const total = result.grid_size ** 2;
   const excluded = total - result.valid_pixels;
   const scale = Math.max(1, ...['vegetation', 'water'].map((key) => Math.abs(result.net[key].percentage_points)));

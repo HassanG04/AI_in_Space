@@ -97,3 +97,13 @@ test('swipe boundaries and ordered change legend match the service contract', ()
   assert.match(comparisonError({ status: 429 }), /another comparison/);
   assert.match(comparisonError(new TypeError('Could not reach the API.')), /unavailable/);
 });
+
+test('registered comparisons distinguish excluded coverage from a measured zero', () => {
+  const withheld = { ...fixture, model_id: 'change-registered-v3', grid_size: 256, valid_pixels: 0,
+    alignment: {grid_size: 256, method: 'phase_correlation', shift_px: [2, 0], residual_px: 0.1},
+    inconclusive_reason: 'grid_translation' };
+  assert.equal(validateChange(withheld), withheld);
+  assert.throws(() => validateChange({...withheld, inconclusive_reason: null}));
+  assert.throws(() => validateChange({...withheld, valid_pixels: 10}));
+  assert.throws(() => validateChange({...withheld, alignment: {...withheld.alignment, shift_px: [NaN, 0]}}));
+});

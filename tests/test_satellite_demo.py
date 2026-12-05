@@ -138,6 +138,29 @@ class SatelliteDemoTests(unittest.TestCase):
         self.assertTrue(urban["overlay_png"].startswith("data:image/png;base64,"))
         self.request(ROUTE+"?urban_vegetation=bad", body, kind, status=400)
 
+    @unittest.skipUnless(importlib.util.find_spec("cv2") and importlib.util.find_spec("onnxruntime"), "requires registered imagery runtime")
+    def test_registered_option_uses_same_multipart_and_withholds_shift(self):
+        import numpy as np
+        rng = np.random.default_rng(20261205)
+        rgb = rng.integers(0, 255, (256, 256, 3), dtype=np.uint8)
+        earlier = png(Image.fromarray(rgb))
+        later = png(Image.fromarray(np.roll(rgb, 2, axis=1)))
+        health = json.loads(self.request("/api/health"))
+        self.assertIn("change-registered-v3", [m["id"] for m in health["satellite_models"]])
+        self.assertEqual(health["satellite_default_model"], "change-sentinel-v2")
+        uri = ROUTE + "?model=change-registered-v3&previews=1"
+        for file, reason in [(later,"grid_translation"),(earlier,None)]:
+            body, ctype = multipart([("before","first.png",earlier),("after","last.png",file)])
+            res = json.loads(self.request(uri,body,ctype))
+            self.assertEqual(res["model_id"],"change-registered-v3")
+            self.assertEqual(res["water_assessment"],"inconclusive")
+            self.assertEqual(res["inconclusive_reason"],reason)
+            self.assertEqual(res["valid_pixels"],0 if reason else 65536)
+            self.assertEqual(res["alignment"]["grid_size"],256)
+            self.assertLess(res["alignment"]["residual_px"],.3)
+            self.assertAlmostEqual(res["alignment"]["shift_px"][0],2 if reason else 0,delta=.2)
+            self.assertEqual(res["changes"]["vegetation_gain"]["pixels"],0)
+
     def test_same_origin_navigation_and_sample(self):
         if (FRONTEND / "index.html").is_file():
             for path in ("/", "/satellite-change", "/earth/change-detection"):
@@ -225,19 +248,19 @@ class SatelliteDemoTests(unittest.TestCase):
             self.skipTest("ONNX Runtime is optional in data-only CI")
         body, ctype = multipart([("before", "before.jpg", self.before), ("after", "after.jpg", self.after)])
         models = self.predictor.options
-        self.assertEqual(len(models), 3)
+        self.assertEqual(len(models), 4)
         weights, masks = set(), set()
         for option in models:
             model_id = option["id"]
             result = json.loads(self.request(f"{ROUTE}?previews=1&model={model_id}", body, ctype))
             self.assertEqual(result["model_id"], model_id)
             self.assertEqual(result["benchmark"]["test_pairs"], 120)
-            self.assertIn("water_precision", result["benchmark"])
+            self.assertIn("vegetation" if model_id == "change-registered-v3" else "water_precision", result["benchmark"])
             self.assertIn("after", result["previews"])
             weights.add(result["runtime_artifact_sha256"])
             masks.add(result["mask_png"])
-        self.assertEqual(len(weights), 3)
-        self.assertEqual(len(masks), 3)
+        self.assertEqual(len(weights), len(models))
+        self.assertEqual(len(masks), len(models))
         for query in ("model=", "model=unknown", "model=../model", "model=a&model=b"):
             self.request(f"{ROUTE}?{query}", body, ctype, status=400)
 

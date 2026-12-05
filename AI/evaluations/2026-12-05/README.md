@@ -145,3 +145,43 @@ python scripts/verify_change_release.py EXP/city-cover-78 EXP/change-errors-v3 E
 ```
 
 The last command verifies the shipped artifact against the committed scores. The 20 reserved cities now belong to this recorded evaluation. Future tuning requires another untouched cohort.
+
+## Registered RGB vegetation release
+
+The gates were committed at `0bafc7e` before evaluation. The 660 training, 120 validation and 120 test pairs come from 55, 10 and 10 distinct DynamicEarthNet locations respectively. Earlier releases had already published results from the test locations. This is a single frozen comparison on a historical benchmark. All model and threshold decisions used training or validation. The final policy and checksums were committed at `fb054f7`. All random sampling and the 2,000 paired location-bootstrap draws used seed 20261205.
+
+| Final directional vegetation metrics | Default Sentinel v2 | Registered v3 |
+|---|---:|---:|
+| Strict precision | 23.38% | 25.06% |
+| Strict recall | 36.46% | 34.81% |
+| Strict F1 | 28.49% | 29.14% |
+| Precision within 2 pixels | 33.70% | 35.62% |
+| Recall within 2 pixels | 52.41% | 50.20% |
+| Eligible cells evaluated | 100.00% | 96.50% |
+
+Four test pairs had insufficient alignment evidence. The end-to-end recall denominator includes their reference changes. Strict scoring requires the correct direction at the pixel. The tolerant score allows a reference event of the same direction within a radius of two cells (many-to-one matches are possible). The paired 95% interval for the F1 difference was −0.61 to +2.48 percentage points. For recall the interval was −3.11 to −0.59 points. The observed F1 difference does not establish a regional improvement. The precision/recall release gates apply to pooled point estimates. [Final metrics, intervals and support by location](registered-final.json) · [Paired differences and gate decisions](registered-release-decision.json).
+
+Train-time examples included same-date images displaced by subpixel and 1–3 pixel translations and unchanged labels. Boundary cells had double the change-loss weight. Three candidates used alignment training alone, one-date photometric augmentation, or that augmentation plus valid-mask channel standardization. Validation F1 was 18.29%, 18.65% and 18.01% respectively when used alone. Combining their scores with the registered Sentinel prior gave 22.14%, 22.43% and 22.21%. Only the augmented combined option ships. This comparison does not isolate the effect of boundary weighting. [Training and validation](registered-consensus-validation.json).
+
+Registration uses masked phase correlation with local checks and a tracked-feature fallback. The runtime withholds estimates for insufficient correspondences, residuals above 1.5 grid pixels, or displacement above 12 grid pixels. A four-region tone and displacement fit checks held-out pixels for mixed lighting and local shifts. The final fit accounts for saturated highlights. The 20 known city controls were diagnostic during development. All 60 original perturbations and 80 new half-tint, gradient, local-shift and mixed perturbations abstained. All 20 identical controls had zero flags, all 20 localized edits retained an estimate, and all 20 real urban pairs retained some coverage. A retained estimate does not prove an edit was localized correctly. Irregular shadows, perspective changes, and other sensors remain open. [Per-scene controls](registered-controls.json).
+
+### Reproduction
+
+Use the existing catalog and a data root containing its bronze and silver files, Python 3.12, the AI runtime dependencies, PyTorch with an ONNX exporter, ONNX, and requests. The release weights can be used directly for inference. To reproduce training and validation, run the following from the repository root, placing intermediate artifacts outside Git.
+
+```sh
+python scripts/train_registered_vegetation.py DATA_ROOT EXP alignment
+python scripts/train_registered_vegetation.py DATA_ROOT EXP augmented
+python scripts/train_registered_vegetation.py DATA_ROOT EXP normalized
+python scripts/evaluate_registered_change.py DATA_ROOT EXP val EXP/validation.json
+python scripts/check_registered_controls.py PRIOR_CITY_DIAGNOSIS FROZEN_CITY_COHORT EXP EXP/validation.json EXP/controls.json
+```
+
+The previous section's collector restores the two city folders. To reproduce the historical final comparison from the exact shipped weights, copy `models/rgb-change-v3/model.onnx` to `EXP/augmented.onnx`. Use a fresh output path. The evaluator verifies the frozen weights, code and gate checksums before reading the test labels.
+
+```sh
+python scripts/evaluate_registered_change.py DATA_ROOT EXP test EXP/final-replay.json --frozen AI/evaluations/2026-12-05/registered-frozen.json
+python scripts/summarize_registered_release.py AI/evaluations/2026-12-05
+```
+
+Water training stopped at the data-acquisition gate. The paired infrared scenes have real water and cloud references but lack verified hard-negative subclasses. The [acquisition specification](water-acquisition.md) records regional separation, bands, labels, sources, licensing and expected size. No new water checkpoint or directional water metrics are claimed.

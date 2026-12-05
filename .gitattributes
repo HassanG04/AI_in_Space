@@ -28,3 +28,7 @@
 /AI/data/** text eol=lf
 /AI/models/rgb-change-v2/**/model.onnx binary
 /AI/models/urban-vegetation-v3.onnx binary
+/models/rgb-change-v3/model.onnx binary
+
+# Preserve the exact pre-evaluation gate bytes used by the frozen model policy.
+/AI/evaluations/2026-12-05/gates.json -text whitespace=cr-at-eol

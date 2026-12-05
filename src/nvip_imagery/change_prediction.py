@@ -17,6 +17,9 @@ MODEL_CATALOG = Path(__file__).resolve().parents[2] / "AI/models/rgb-change-v2"
 LEGACY_CATALOG = DEFAULT_RELEASE.parent / "rgb-change-v2"
 
 
+REGISTERED_RELEASE = DEFAULT_RELEASE.parent / "rgb-change-v3"
+
+
 def release_directory(folder):
     path = Path(folder)
     if path.resolve() == LEGACY_CATALOG:
@@ -140,6 +143,17 @@ class ChangePredictor:
         else:
             raise ValueError("Unknown change model runtime")
 
+    @classmethod
+    def registered(cls, folder, sentinel):
+        from .registered_inference import RegisteredVegetation
+
+        obj = cls.__new__(cls)
+        obj.pipeline = RegisteredVegetation(folder, sentinel)
+        obj.manifest = obj.pipeline.manifest
+        obj.size, obj.grid = obj.manifest["input_size"], obj.manifest["output_size"]
+        obj.artifact_sha256 = obj.manifest["weights_sha256"]
+        return obj
+
     def _forward_torch(self, inputs):
         import torch
 
@@ -173,7 +187,8 @@ class ChangePredictor:
             after = ImageOps.contain(after, (2048, 2048), Image.Resampling.LANCZOS)
         if before.size != after.size:
             prepared, _ = prepare_comparison(
-                {"before": before, "after": after, **({"valid_mask": valid_mask} if valid_mask is not None else {})}
+                {"before": before, "after": after, **({"valid_mask": valid_mask} if valid_mask is not None else {})},
+                register=not hasattr(self, "pipeline"),
             )
             before = prepared["before"]
             after = prepared["after"]
@@ -191,23 +206,34 @@ class ChangePredictor:
         count = int(valid.sum())
         if not count:
             raise ValueError("No jointly valid pixels in these images")
-        bits = self._forward(inputs)
+        quality = {}
+        reason = None
+        if hasattr(self, "pipeline"):
+            from .robust_policy import registered_grid
+
+            bits, valid, _, registration, reason = self.pipeline.run(before, after, valid_mask)
+            count = int(valid.sum())
+            quality = dict(alignment=registration, inconclusive_reason=reason)
+            if not reason:
+                inputs = registered_grid(inputs, registration)
+        else:
+            bits = self._forward(inputs)
         changes = {}
         for i, key in enumerate(KEYS):
             pixels = int((((bits & (1 << i)) != 0) & valid).sum())
-            changes[key] = dict(pixels=pixels, percent=100 * pixels / count)
-        structural_mask = structural_change_map(inputs, valid, self.grid)
+            changes[key] = dict(pixels=pixels, percent=100 * pixels / max(1, count))
+        structural_mask = structural_change_map(inputs, valid, self.grid) if count else np.zeros_like(valid)
         structural_pixels = int(structural_mask.sum())
         structural_change = {
             "pixels": structural_pixels,
-            "percent": 100.0 * structural_pixels / count,
+            "percent": 100.0 * structural_pixels / max(1, count),
         }
         net = {}
         descriptions = []
         for name in ("vegetation", "water"):
             pp = changes[name+"_gain"]["percent"] - changes[name+"_loss"]["percent"]
             direction = "stable" if abs(pp) <= .25 else ("gain" if pp > 0 else "loss")
-            net[name] = dict(percentage_points=pp, direction=direction)
+            net[name] = dict(percentage_points=pp, direction="inconclusive" if reason else direction)
             if name == "water":
                 descriptions.append("Water change is inconclusive for this pair. Experimental model flags require independent water evidence.")
             elif direction == "stable":
@@ -215,6 +241,8 @@ class ChangePredictor:
             else:
                 verb = "increase" if direction == "gain" else "decrease"
                 descriptions.append(f"{name.title()} cover is estimated to {verb} by {abs(pp):.2f} percentage points.")
+        if reason:
+            descriptions = ["Comparison inconclusive: " + reason.replace("_", " ") + ".", "Water change is inconclusive."]
         overlay = draw_overlay(bits, valid)
         struct_overlay = draw_structural_overlay(structural_mask, valid)
         crop = tuple(v * self.grid / self.size for v in box)
@@ -225,7 +253,7 @@ class ChangePredictor:
         overlay = overlay.resize(target_size, Image.Resampling.NEAREST, box=crop)
         struct_overlay = struct_overlay.resize(target_size, Image.Resampling.NEAREST, box=crop)
         bits[~valid] = 255
-        return dict(model_id=self.manifest["model_id"], model_sha256=self.manifest["sha256"],
+        return dict(**quality, model_id=self.manifest["model_id"], model_sha256=self.manifest["sha256"],
                     runtime_artifact_sha256=self.artifact_sha256, benchmark=self.manifest["benchmark"],
                     source_dimensions=list(before.size), grid_size=self.grid, valid_pixels=count,
                     quality_mask_applied=valid_mask is not None, changes=changes, net=net,
@@ -252,6 +280,14 @@ class ChangeModelCatalog:
             manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             if manifest["model_id"] != model_id or not (folder / "model.onnx").is_file():
                 raise ValueError(f"Incomplete satellite release: {model_id}")
+        self.registered_id = None
+        if self.root.resolve() == MODEL_CATALOG.resolve() and (REGISTERED_RELEASE / "manifest.json").is_file():
+            extra = json.loads((REGISTERED_RELEASE / "manifest.json").read_bytes())
+            self.registered_id = extra["model_id"]
+            if self.registered_id in self.ids or not (REGISTERED_RELEASE / "model.onnx").is_file():
+                raise ValueError("Invalid registered vegetation release")
+            self.ids.add(self.registered_id)
+            self.options.append({"id": self.registered_id, "label": extra["label"]})
         self.lock = Lock()
         self.sessions = {}
         self.active = None
@@ -263,7 +299,10 @@ class ChangeModelCatalog:
         with self.lock:
             predictor = self.sessions.get(model_id)
             if predictor is None:
-                predictor = ChangePredictor(self.root / model_id, runtime="onnx")
+                if model_id == self.registered_id:
+                    predictor = ChangePredictor.registered(REGISTERED_RELEASE, self.root / "change-sentinel-v2/model.onnx")
+                else:
+                    predictor = ChangePredictor(self.root / model_id, runtime="onnx")
                 self.sessions[model_id] = predictor
             self.active = predictor
             return predictor

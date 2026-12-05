@@ -451,7 +451,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             details = {}
-            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details))
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=model_id != "change-registered-v3")
             if isinstance(predictor, ChangeModelCatalog):
                 try:
                     predictor = predictor.select(model_id)
@@ -459,7 +459,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.log_error("Satellite release unavailable: %s", type(error).__name__)
                     return self.respond(503, {"error": "The selected satellite model is unavailable."})
             result = predictor.predict(**images)
-            if urban:
+            if urban and not result.get("inconclusive_reason"):
                 try:
                     result["urban_vegetation"] = analyze_urban_pair(**images)
                 except UrbanModelUnavailable:
