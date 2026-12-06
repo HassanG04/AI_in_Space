@@ -2,6 +2,7 @@ import { scrollSection } from '../../hooks/scrollSection.js';
 import { ArrowUpRight, Cpu, Database, FlaskConical, Layers3, ShieldCheck } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import AccessLink from '../../features/access/AccessLink.jsx';
 import WorkspaceBanner from '../../components/common/WorkspaceBanner.jsx';
 import { useAudio } from '../../features/audio/context.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -109,7 +110,7 @@ export default function Methodology() {
             </div>
             <DataCatalog researcher={researcher} />
             <div className="methods-links">
-              <Link to="/analytics/scientific" onClick={onNavigationClick}>Explore Scientific Analytics <ArrowUpRight aria-hidden="true" size={16} /></Link>
+              <AccessLink to="/analytics/scientific" onClick={onNavigationClick}>Explore Scientific Analytics <ArrowUpRight aria-hidden="true" size={16} /></AccessLink>
               <Link to="/exoplanets/catalog" onClick={onNavigationClick}>Open Exoplanet Catalog <ArrowUpRight aria-hidden="true" size={16} /></Link>
             </div>
           </section>

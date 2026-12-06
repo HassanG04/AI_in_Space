@@ -2,48 +2,41 @@ import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { enterDestination, preview, test, workspaceLink } from './helpers/navigation.js';
 
-async function openScientificAnalytics(page, role) {
-  await preview(page, role);
+async function openScientificAnalytics(page) {
+  await preview(page, 'Researcher');
   await enterDestination(page, 'Analytics & Insights');
   await workspaceLink(page, 'Scientific Analytics');
   await expect(page.getByRole('heading', { name: 'Scientific Analytics', exact: true })).toBeVisible();
   return page.getByRole('region', { name: 'Explore catalog cohorts' });
 }
 
-test('verified cohorts, exact bin totals, provenance and release metrics are role-independent', async ({ page }) => {
-  let first;
-  for (const role of ['Explorer', 'Researcher']) {
-    const section = await openScientificAnalytics(page, role);
-    await expect(section.getByRole('status')).toContainText('9,564 selected records');
-    await section.getByRole('combobox', { name: 'Mission' }).selectOption('TESS');
-    await section.getByRole('combobox', { name: 'Disposition' }).selectOption('CP');
-    await section.getByRole('combobox', { name: 'Measurement' }).selectOption({ label: 'Planetary radius' });
-    await section.getByRole('combobox', { name: 'Analysis cohort' }).selectOption('screened');
-    await expect(section.getByRole('status')).toHaveText('TESS · CP · Planetary radius · 812 selected records');
-    await expect(section.getByText(/8,148 mission records · 814 in disposition cohort/)).toBeVisible();
-    await expect(section.getByRole('row', { name: 'Missing 2 0.25%' })).toBeVisible();
-    await section.getByText('View exact values', { exact: true }).click();
-    const counts = await section.getByRole('table', { name: 'Planetary radius distribution (Earth radii)' }).locator('tbody tr').evaluateAll((rows) =>
-      rows.map((row) => row.cells[2].textContent));
-    expect(counts.slice(0, 2)).toEqual(['0', '21']);
-    expect(counts.reduce((total, count) => total + Number(count.replaceAll(',', '')), 0)).toBe(812);
-    if (first) expect(counts).toEqual(first);
-    first = counts;
-    const details = section.getByText('Measurement, screening, and source', { exact: true });
-    if (role === 'Explorer') await details.click();
-    await expect(section.getByText('pl_rade', { exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'Research & Provenance' }).click();
-    await page.getByText('Repository sources, releases, and SHA-256 checksums').click();
-    await expect(page.locator('#analytics-provenance').getByText('Source release 2026-10-01')).toBeVisible();
-    await page.getByRole('tab', { name: 'Earth Observation' }).click();
-    await expect(page.getByRole('heading', { name: /Historical benchmark.*paired-land-cover-v1/ })).toBeVisible();
-    const sentinel = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /change-sentinel-v2/ }) });
-    await expect(sentinel).toContainText('13.08%');
-    await expect(sentinel).toContainText('Water threshold 0.7');
-    await expect(page.getByText('13.81%', { exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'Stellar Photometry' }).click();
-    await expect(page.getByText(/served Gold-tier light-curve product is not yet published/)).toHaveCount(1);
-  }
+test('Researcher cohort totals reconcile with provenance and release metrics', async ({ page }) => {
+  const section = await openScientificAnalytics(page);
+  await expect(section.getByRole('status')).toContainText('9,564 selected records');
+  await section.getByRole('combobox', { name: 'Mission' }).selectOption('TESS');
+  await section.getByRole('combobox', { name: 'Disposition' }).selectOption('CP');
+  await section.getByRole('combobox', { name: 'Measurement' }).selectOption({ label: 'Planetary radius' });
+  await section.getByRole('combobox', { name: 'Analysis cohort' }).selectOption('screened');
+  await expect(section.getByRole('status')).toHaveText('TESS · CP · Planetary radius · 812 selected records');
+  await expect(section.getByText(/8,148 mission records · 814 in disposition cohort/)).toBeVisible();
+  await expect(section.getByRole('row', { name: 'Missing 2 0.25%' })).toBeVisible();
+  await section.getByText('View exact values', { exact: true }).click();
+  const counts = await section.getByRole('table', { name: 'Planetary radius distribution (Earth radii)' }).locator('tbody tr').evaluateAll((rows) =>
+    rows.map((row) => row.cells[2].textContent));
+  expect(counts.slice(0, 2)).toEqual(['0', '21']);
+  expect(counts.reduce((total, count) => total + Number(count.replaceAll(',', '')), 0)).toBe(812);
+  await expect(section.getByText('pl_rade', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Research & Provenance' }).click();
+  await page.getByText('Repository sources, releases, and SHA-256 checksums').click();
+  await expect(page.locator('#analytics-provenance').getByText('Source release 2026-10-01')).toBeVisible();
+  await page.getByRole('tab', { name: 'Earth Observation' }).click();
+  await expect(page.getByRole('heading', { name: /Historical benchmark.*paired-land-cover-v1/ })).toBeVisible();
+  const sentinel = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /change-sentinel-v2/ }) });
+  await expect(sentinel).toContainText('13.08%');
+  await expect(sentinel).toContainText('Water threshold 0.7');
+  await expect(page.getByText('13.81%', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Stellar Photometry' }).click();
+  await expect(page.getByText(/served Gold-tier light-curve product is not yet published/)).toHaveCount(1);
 });
 
 test('synthetic snapshot exercises an empty measurement and a release with no evaluation', async ({ page }) => {

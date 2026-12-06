@@ -71,7 +71,7 @@ test('settings activate native audio and suppress playback while muted', async (
       window.oscillatorsStarted++;
     };
   });
-  await preview(page);
+  await preview(page, 'Researcher');
   await workspaceLink(page, 'Accessibility and sound');
   const master = page.getByRole('checkbox', { name: 'Master sound' });
   const toggle = button(page, 'NVIP sound');
@@ -106,7 +106,7 @@ test('desktop keyboard access reaches navigation, upload, filters and chart sett
   await tabTo(page, skip);
   await verifyFocusIndicator(skip);
   await page.keyboard.press('Enter');
-  await preview(page);
+  await preview(page, 'Researcher');
   const analytics = page.locator('main').getByRole('link', { name: 'Analytics & Insights', exact: true });
   await tabTo(page, analytics);
   await page.keyboard.press('Enter');

@@ -48,8 +48,8 @@ test('keyboard scrubbing keeps the planet, brightness and marker in sync', async
   await expect(position).toHaveValue('-150');
 
   await demo.getByRole('link', { name: 'Light Curve Lab' }).click();
-  await expect(page).toHaveURL(/\/exoplanets\/light-curves$/);
-  await expect(page.getByRole('heading', { name: 'Light Curve Lab' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Light Curve Lab requires a Researcher account.');
+  await expect(page).toHaveURL(/\/#overview$/);
 });
 
 test('playback pauses, finishes once, and stops when scrolled away without playing sound', async ({ page }) => {

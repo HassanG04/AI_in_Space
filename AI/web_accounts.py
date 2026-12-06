@@ -11,6 +11,7 @@ from threading import BoundedSemaphore
 from uuid import UUID
 
 from AI.sql_catalog import connect
+from AI.permissions import researcher_denial
 
 COOKIE = "__Host-nvip-session"
 EDIT_HEADER = "X-NVIP-Request"
@@ -199,6 +200,9 @@ def run_action(cursor, path, method, body, token):
         return update_profile(cursor, body, token)
     if path == "/api/web/auth/password":
         return update_password(cursor, body, token)
+    current = cursor.execute("EXEC auth.WebSession ?", token).fetchone()
+    if denial := researcher_denial(current.role if current else None, "research-workspaces"):
+        return (*denial, None)
     room = title = code_hash = invitation = None
     if path == "/api/workspaces" and method == "GET":
         action = "list"
@@ -234,11 +238,13 @@ def handle_account(handler, path):
     try:
         if path in ACCOUNT_EDITS and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             raise RequestError(403, "Submit through the website.")
-        body = read_body(handler) if method in ("POST", "PATCH") else {}
         token = session_hash(handler.headers)
+        if not token and path.startswith("/api/workspaces"):
+            return handler.respond(401, {"error": "Sign in to open private workspaces."})
+        body = read_body(handler) if method in ("POST", "PATCH") else {}
         if not token and path == "/api/web/auth/me":
             return handler.respond(200, {"user": None})
-        if not token and (path.startswith("/api/workspaces") or path in ("/api/web/auth/profile", "/api/web/auth/password")):
+        if not token and path in ACCOUNT_EDITS:
             raise RequestError(401, "Sign in to manage your account or open private workspaces.")
         server = os.environ.get("NVIP_SQL_SERVER")
         if not server:

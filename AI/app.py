@@ -36,6 +36,8 @@ from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
+from AI.permissions import SCIENTIFIC_PERMISSIONS
+from AI.request_access import scientific_denial
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.city_cover import ARTIFACT as URBAN_MODEL, UrbanModelUnavailable, analyze_urban_pair
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
@@ -128,6 +130,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
+            if denial := scientific_denial(self, permission):
+                return self.respond(*denial)
         if url.path in ACCOUNT_PATHS:
             return handle_account(self, url.path)
         if url.path == "/api/auth/me":
@@ -292,7 +297,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
             if self.headers.get_content_type()!="application/json":
                 return self.respond(415,{"error":"Use application/json."})
-            payload=json.loads(self.rfile.read(size))
+            raw = self.rfile.read(size)
+            if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
+                if denial := scientific_denial(self, permission):
+                    return self.respond(*denial)
+            payload=json.loads(raw)
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
             if url.path == "/api/auth/register":

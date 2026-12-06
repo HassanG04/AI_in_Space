@@ -108,7 +108,11 @@ test('preview roles share metrics and status, and Researcher has extra reference
     await expect(integrity).toContainText('browser Web Workers without transmitting uploaded user datasets to any server');
     await expect(integrity.getByRole('heading', { name: 'Reproduce the scientific snapshot' })).toHaveCount(role === 'Researcher' ? 1 : 0);
     await page.getByRole('link', { name: 'Explore Scientific Analytics' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Scientific Analytics' })).toBeVisible();
+    if (role === 'Explorer') {
+      await expect(page.getByRole('dialog')).toContainText('Analytics & Insights requires a Researcher account.');
+    } else {
+      await expect(page.getByRole('heading', { level: 1, name: 'Scientific Analytics' })).toBeVisible();
+    }
   }
   expect(summaries[0]).toEqual(summaries[1]);
 });

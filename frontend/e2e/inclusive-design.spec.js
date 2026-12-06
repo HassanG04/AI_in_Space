@@ -150,7 +150,7 @@ test('320px and 200% text keep public navigation, sign-in, and workspace setting
 
 test('workspace palette changes preserve light-curve values and expose the measurement table', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await preview(page);
+  await preview(page, 'Researcher');
   await enterDestination(page, 'Exoplanet Explorer');
   await workspaceLink(page, 'Light Curve Lab');
   await page.getByRole('button', { name: 'Upload Your Own Light Curve' }).click();

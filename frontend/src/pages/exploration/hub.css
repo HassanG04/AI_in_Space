@@ -383,7 +383,7 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .hub-node-label {
   font-size: .9375rem;
   overflow-wrap: anywhere;
 }
-html:is([data-text-scale="150"], [data-text-scale="200"]) .hub-node-label svg { display: none; }
+html:is([data-text-scale="150"], [data-text-scale="200"]) .hub-node-label svg:not(.access-lock) { display: none; }
 html:is([data-text-scale="150"], [data-text-scale="200"]) .hub-orbital-preview { display: none; }
 html[data-high-contrast="true"] .hub-orbital nav a { color: var(--starlight); }
 html[data-high-contrast="true"] .hub-orbital nav a:focus-visible { outline-color: var(--focus-ring); }

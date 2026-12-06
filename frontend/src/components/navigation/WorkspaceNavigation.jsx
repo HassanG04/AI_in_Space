@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useAudio } from '../../features/audio/context.js';
 import { workspaceTrail } from './workspaceRoutes.js';
+import AccessLink from '../../features/access/AccessLink.jsx';
 
 export function WorkspaceBreadcrumbs() {
   const { pathname } = useLocation();
@@ -15,7 +16,7 @@ export function WorkspaceBreadcrumbs() {
           <li key={label}>
             {index > 0 && <ChevronRight size={14} aria-hidden="true" />}
             {index === trail.length - 1 ? <span aria-current="page">{label}</span>
-              : <Link to={path} onClick={onNavigationClick}>{label}</Link>}
+              : <AccessLink to={path} onClick={onNavigationClick}>{label}</AccessLink>}
           </li>
         ))}
       </ol>
@@ -49,8 +50,8 @@ export default function WorkspaceNavigation({ workspace }) {
           const to = `${workspace.path}/${path}`;
           const isCandidateDetail = path === 'catalog' && normalizedPath.startsWith(`${workspace.path}/catalog/`);
           return (
-            <NavLink key={path} to={to} end={path !== 'catalog'} onClick={onNavigationClick}
-              aria-current={isCandidateDetail ? 'location' : undefined}>{name}</NavLink>
+            <AccessLink as={NavLink} key={path} to={to} end={path !== 'catalog'} onClick={onNavigationClick}
+              aria-current={isCandidateDetail ? 'location' : undefined}>{name}</AccessLink>
           );
         })}
       </nav>

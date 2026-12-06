@@ -13,12 +13,10 @@ const rolePresentation = {
   explorer: {
     accent: 'exoplanets',
     Icon: Compass,
-    description: 'Explore science through interactive learning and accessible explanations.',
   },
   researcher: {
     accent: 'research',
     Icon: Telescope,
-    description: 'Investigate in depth with scientific analysis, full literature discovery, and private research collaboration.',
   },
 };
 
@@ -27,8 +25,8 @@ function RoleChoice({ selectedRole, onChange }) {
     <fieldset className="auth-role-group">
       <legend>Choose an account type</legend>
       <div className="auth-role-options">
-        {Object.entries(roles).map(([key, { label }]) => {
-          const { accent, description, Icon } = rolePresentation[key];
+        {Object.entries(roles).map(([key, { label, description }]) => {
+          const { accent, Icon } = rolePresentation[key];
           return (
             <div key={key} className="role-choice" data-destination={accent}>
               <label className="auth-role">

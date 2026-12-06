@@ -19,6 +19,7 @@ import { destinations } from '../../destinations.js';
 import { useDarkTheme } from '../../features/accessibility/useDarkTheme.js';
 import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import AccessLink from '../../features/access/AccessLink.jsx';
 import SolarSphere from './SolarSphere.jsx';
 import { imagery } from './imagery.js';
 import './landing.css';
@@ -64,9 +65,9 @@ function DestinationPortal({ destination }) {
         </div>
         <div className="landing-portal-copy">
           <p className="landing-label">{image.title} · {image.kind}</p>
-          <h3 id={`destination-${destination.key}-title`} tabIndex={-1}><Link className="card-target" to={destination.path} aria-describedby={`portal-${destination.key}-description`}>
+          <h3 id={`destination-${destination.key}-title`} tabIndex={-1}><AccessLink className="card-target" to={destination.path} aria-describedby={`portal-${destination.key}-description`}>
             {destination.name}
-          </Link></h3>
+          </AccessLink></h3>
           <p id={`portal-${destination.key}-description`}>{destinationCopy[destination.key]}</p>
           <ImageCredits className="landing-portal-credit" images={[image]} />
         </div>

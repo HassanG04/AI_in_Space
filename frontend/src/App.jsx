@@ -9,6 +9,10 @@ import { ExplorationLayout, MethodologyLayout, PublicLayout, WorkspaceLayout } f
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
 import AuthPage from './pages/account/AuthPage.jsx';
+import RegistrationEntry from './pages/account/RegistrationEntry.jsx';
+import AccessProvider from './features/access/AccessProvider.jsx';
+import RequirePermission from './layouts/RequirePermission.jsx';
+import { permissionForPath } from './features/access/policy.js';
 import './pages/exoplanets/exoplanets.css';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
@@ -18,6 +22,11 @@ import RouteTransition from './components/navigation/RouteTransition.jsx';
 
 function RoutePending(props) {
   return <div data-route-pending><LoadingState {...props} /></div>;
+}
+
+function workspaceAccess(path, element) {
+  const permission = permissionForPath(path);
+  return permission ? <RequirePermission permission={permission}>{element}</RequirePermission> : element;
 }
 
 const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCurveLab.jsx'));
@@ -81,7 +90,7 @@ function AppFrame() {
     previousRoute.current = { pathname, key };
   }, [pathname, hash, key, navigationType]);
 
-  return <RouteTransition><Outlet /></RouteTransition>;
+  return <RouteTransition><AccessProvider><Outlet /></AccessProvider></RouteTransition>;
 }
 
 const router = createBrowserRouter(createRoutesFromElements(
@@ -96,7 +105,7 @@ const router = createBrowserRouter(createRoutesFromElements(
       </Route>
       <Route element={<AuthLayout />}>
         <Route path="login" element={<AuthPage key="login" />} />
-        <Route path="register" element={<AuthPage key="register" register />} />
+        <Route path="register" element={<RegistrationEntry />} />
       </Route>
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
@@ -106,15 +115,16 @@ const router = createBrowserRouter(createRoutesFromElements(
           <Route path="exoplanets" element={<Navigate to="/exoplanets/catalog" replace />} />
           <Route path="earth" element={<Navigate to="/earth/gallery" replace />} />
           <Route path="research" element={<Navigate to="/research/assistant" replace />} />
-          <Route path="analytics" element={<Navigate to="/analytics/scientific" replace />} />
+          <Route path="analytics" element={workspaceAccess('/analytics', <Navigate to="/analytics/scientific" replace />)} />
+          <Route path="analytics/*" element={workspaceAccess('/analytics', <NotFound />)} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ExoplanetCatalog /></Suspense>} />;
             if (path === '/exoplanets/catalog/:id') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><CandidateObservatory /></Suspense>} />;
             if (path === '/exoplanets/light-curves') {
-              return <Route key={path} path={path} element={
+              return <Route key={path} path={path} element={workspaceAccess(path,
                 <Suspense fallback={<RoutePending message="Loading Light Curve Lab…" />}><LightCurveLab /></Suspense>
-              } />;
+              )} />;
             }
             if (path === '/exoplanets/ai-lab') {
               return <Route key={path} path={path} element={
@@ -124,11 +134,11 @@ const router = createBrowserRouter(createRoutesFromElements(
             if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><SatelliteGallery /></Suspense>} />;
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ChangeDetectionLab /></Suspense>} />;
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><AskNvip /></Suspense>} />;
-            if (path === '/research/workspaces') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ResearchWorkspaces /></Suspense>} />;
+            if (path === '/research/workspaces') return <Route key={path} path={path} element={workspaceAccess(path, <Suspense fallback={<RoutePending />}><ResearchWorkspaces /></Suspense>)} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificLiterature /></Suspense>} />;
-            if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificAnalytics /></Suspense>} />;
-            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense key={path} fallback={<RoutePending />}><DashboardBuilder /></Suspense>} />;
-            return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ToolPage destination={destination} tool={tool} /></Suspense>} />;
+            if (path === '/analytics/scientific') return <Route key={path} path={path} element={workspaceAccess(path, <Suspense fallback={<RoutePending />}><ScientificAnalytics /></Suspense>)} />;
+            if (path === '/analytics/builder') return <Route key={path} path={path} element={workspaceAccess(path, <Suspense key={path} fallback={<RoutePending />}><DashboardBuilder /></Suspense>)} />;
+            return <Route key={path} path={path} element={workspaceAccess(path, <Suspense fallback={<RoutePending />}><ToolPage destination={destination} tool={tool} /></Suspense>)} />;
           }))}
           <Route path="account" element={<Suspense fallback={<RoutePending />}><Account /></Suspense>} />
         </Route>

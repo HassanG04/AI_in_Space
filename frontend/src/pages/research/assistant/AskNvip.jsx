@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import AccessLink from '../../../features/access/AccessLink.jsx';
 import { ArrowUpRight, CircleHelp, Pause, Play, RotateCcw, Send, Square, Telescope, Volume2 } from 'lucide-react';
 import ImageCredits from '../../../components/common/ImageCredits.jsx';
 import { Button } from '../../../components/common/primitives.jsx';
@@ -253,9 +254,9 @@ function AssistantWorkspace({ initial, researcher }) {
 
       <nav className="ask-related actions" aria-label="Related workspaces">
         <Link to="/research/literature">Scientific Literature &amp; Corpus</Link>
-        <Link to="/research/workspaces">Research Workspaces</Link>
+        <AccessLink to="/research/workspaces">Research Workspaces</AccessLink>
         <Link to="/exoplanets/catalog">Exoplanet Catalog</Link>
-        <Link to="/exoplanets/light-curves">Light Curve Lab</Link>
+        <AccessLink to="/exoplanets/light-curves">Light Curve Lab</AccessLink>
         <Link to="/earth/change-detection">Change Detection Lab</Link>
       </nav>
     </div>

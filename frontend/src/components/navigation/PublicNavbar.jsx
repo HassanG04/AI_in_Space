@@ -10,6 +10,7 @@ import { useAudio } from '../../features/audio/context.js';
 import Logo from '../branding/Logo.jsx';
 import { Button } from '../common/primitives.jsx';
 import { workspaceForPath } from './workspaceRoutes.js';
+import AccessLink from '../../features/access/AccessLink.jsx';
 
 function NavigationDisclosure({ label, id, active, expanded, trigger, onToggle, children }) {
   return (
@@ -67,7 +68,7 @@ export default function PublicNavbar({ landing = false }) {
   useEffect(() => {
     if (!expanded && !mobileOpen) return;
     function dismiss(event) {
-      if (!header.current?.contains(event.target)) {
+      if (!header.current?.contains(event.target) && !document.querySelector('dialog[open]')) {
         setOpenMenu(null);
         setMobileKey(null);
       }
@@ -101,7 +102,7 @@ export default function PublicNavbar({ landing = false }) {
 
   return (
     <header ref={header} onKeyDown={handleEscape}
-      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && !document.querySelector('dialog[open]')) close(); }}
       className={`site-header navigation-header${landing ? ' landing-header' : ''}${scrolled ? ' is-scrolled' : ''}`}>
       <div className="frame navbar">
         <Link to="/" className="brand-link" onClick={followLink} data-own-audio><Logo alt="NVIP home" /></Link>
@@ -125,9 +126,9 @@ export default function PublicNavbar({ landing = false }) {
               {destinations.map(({ key, path, defaultPath, name, Icon, description }) => (
                 <li key={key} data-destination={key}>
                   {session ? (
-                    <NavLink to={defaultPath ?? path} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio>
+                    <AccessLink as={NavLink} to={defaultPath ?? path} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio>
                       <Icon aria-hidden="true" size={19} />{name}
-                    </NavLink>
+                    </AccessLink>
                   ) : (
                     <Link to={`/#destination-${key}`} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio>
                       <Icon aria-hidden="true" size={19} />{name}

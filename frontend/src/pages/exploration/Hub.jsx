@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import AccessLink from '../../features/access/AccessLink.jsx';
 import { ArrowRight, ArrowUpRight, Database, Layers3, ScanLine } from 'lucide-react';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
@@ -51,19 +51,21 @@ function OrbitalNavigation() {
           <ul>{destinations.map(({ key: destinationKey, path, defaultPath, name }) => {
             const art = destinationArt[destinationKey];
             return <li key={destinationKey} data-destination={destinationKey}>
-              <Link to={defaultPath ?? path} aria-description={hubDestinationCopy[destinationKey]}
+              <AccessLink to={defaultPath ?? path} aria-description={hubDestinationCopy[destinationKey]}
                 data-preview={destinationKey === key} onClick={onNavigationClick}
                 onFocus={() => setKey(destinationKey)} onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setKey(destinationKey);
                 }}>
-                <span className="hub-node-orb" aria-hidden="true">
-                  <span className="hub-node-surface">
-                    {art && <img src={`${import.meta.env.BASE_URL}imagery/${art.file}.webp`}
-                      alt="" width={360} height={360} loading="lazy" decoding="async" />}
+                {(lock) => <>
+                  <span className="hub-node-orb" aria-hidden="true">
+                    <span className="hub-node-surface">
+                      {art && <img src={`${import.meta.env.BASE_URL}imagery/${art.file}.webp`}
+                        alt="" width={360} height={360} loading="lazy" decoding="async" />}
+                    </span>
                   </span>
-                </span>
-                <span className="hub-node-label">{name}<ArrowUpRight size="1em" aria-hidden="true" /></span>
-              </Link>
+                  <span className="hub-node-label">{name}{lock ?? <ArrowUpRight size="1em" aria-hidden="true" />}</span>
+                </>}
+              </AccessLink>
             </li>;
           })}</ul>
         </nav>
@@ -129,7 +131,7 @@ export default function Hub() {
             const { Icon } = destinations.find((destination) => destination.key === key);
             return (
               <li key={path} data-destination={key}>
-                <Link to={path}><Icon size={19} aria-hidden="true" /><span>{label}</span><ArrowRight size={17} aria-hidden="true" /></Link>
+                <AccessLink to={path}><Icon size={19} aria-hidden="true" /><span>{label}</span><ArrowRight size={17} aria-hidden="true" /></AccessLink>
               </li>
             );
           })}

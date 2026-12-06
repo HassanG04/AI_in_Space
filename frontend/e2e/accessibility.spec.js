@@ -130,7 +130,7 @@ for (const [title, destination, child, heading] of [
   ['Analytics default view', 'Analytics & Insights', null, 'Scientific Analytics'],
 ]) {
   test(title, async ({ page }, info) => {
-    await preview(page);
+    await preview(page, ['Light Curve Lab', 'Analytics default view'].includes(title) ? 'Researcher' : 'Explorer');
     await enterDestination(page, destination);
     if (child) await workspaceLink(page, child);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
@@ -139,7 +139,7 @@ for (const [title, destination, child, heading] of [
 }
 
 test('Scientific Analytics with rendered scientific plots', async ({ page }, info) => {
-  await preview(page);
+  await preview(page, 'Researcher');
   await enterDestination(page, 'Analytics & Insights');
   await workspaceLink(page, 'Scientific Analytics');
   await expect(page.getByRole('heading', { name: 'Scientific Analytics', exact: true })).toBeVisible();

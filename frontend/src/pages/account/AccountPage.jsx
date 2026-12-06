@@ -142,9 +142,7 @@ function AccountWorkspace({ session, signOut, updateSessionUser }) {
           </div>
           <p className="account-role-note">
             <Shield size={15} aria-hidden="true" />
-            {roleKey === 'researcher'
-              ? 'Researcher accounts include full technical detail views and access to private Research Workspaces. Account roles are fixed at registration.'
-              : 'Explorer accounts provide guided access to NVIP catalogs, light curves, Earth observation, and research discovery. Account roles are fixed at registration.'}
+            {roleMeta.description} Account roles are fixed at registration.
           </p>
         </section>
 
