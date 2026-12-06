@@ -81,3 +81,5 @@ The integration response includes `status` (answered or inconclusive) and `incon
 Zeina’s commit `977c91e` supplies the website frontend, including landing, role permissions, account settings and companion audio. The satellite browser tests follow the released one-model inventory. The analytics snapshot records the merged backend documentation checksum. The companion requests WAV audio from `POST /api/research/speak` and supports browser speech fallback.
 
 The account screen uses PATCH `/api/web/auth/profile` and POST `/api/web/auth/password`. Requests use the existing account session. Password changes require the current password. The SQL update needs a separate DBA rollout. See the [administrator handoff](docs/setup/account-management.md).
+
+The header toggles music independently of interaction tones. Music starts enabled and waits for a user gesture. Master sound and Reduce motion are browser-local settings. Brave desktop and mobile checks confirmed playback and the site motion override. [Audio behavior](frontend/AUDIO_SYSTEM.md) · [Accessibility](frontend/ACCESSIBILITY.md)
