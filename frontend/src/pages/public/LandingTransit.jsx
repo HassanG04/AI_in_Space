@@ -4,6 +4,7 @@ import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { simulateTransit, transitBrightness } from '../exoplanets/lightCurves/photometry.js';
 import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { useAccessibility } from '../../features/accessibility/context.js';
+import AccessLink from '../../features/access/AccessLink.jsx';
 import { imagery } from './imagery.js';
 import ImageCredits from '../../components/common/ImageCredits.jsx';
 
@@ -138,7 +139,7 @@ export default function LandingTransit({ cinematic = false }) {
             <p>{copy}</p>
           </article>)}
           <nav className="actions" aria-label="Transit investigation tools">
-            <Button to="/exoplanets/light-curves" variant="secondary">Light Curve Lab</Button>
+            <AccessLink as={Button} to="/exoplanets/light-curves" variant="secondary">Light Curve Lab</AccessLink>
             <Button to="/exoplanets/ai-lab" variant="secondary">AI Analysis Lab</Button>
             <Button to="/methodology" variant="tertiary">Read the methodology</Button>
           </nav>
@@ -147,7 +148,7 @@ export default function LandingTransit({ cinematic = false }) {
           <SectionHeading id="science-title" title="Some discoveries begin with a shadow." tabIndex={-1} />
           <p>When a planet passes in front of its star, even a small dip in brightness can reveal a world we cannot see directly.</p>
           <p>The curve drops as the planet covers more of the stellar disk and rises as it moves away. In this central crossing, the planet blocks about 2% of the star’s light at mid-transit.</p>
-          <Button to="/exoplanets/light-curves" variant="tertiary">Visit the Light Curve Lab <ArrowRight size={18} aria-hidden="true" /></Button>
+          <AccessLink as={Button} to="/exoplanets/light-curves" variant="tertiary">Visit the Light Curve Lab <ArrowRight size={18} aria-hidden="true" /></AccessLink>
         </div>}
 
         <div className="transit-demo" ref={demo}>

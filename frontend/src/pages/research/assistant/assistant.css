@@ -56,6 +56,23 @@
   cursor: pointer;
 }
 .ask-voice-note { font-size: .82rem; color: var(--cosmic-dust); }
+.ask-voice-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .82rem;
+  color: var(--cosmic-dust);
+}
+.ask-voice-choice select {
+  min-height: 2.25rem;
+  max-width: 15rem;
+  padding: .25rem .5rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--orbital-border);
+  background: var(--midnight);
+  color: var(--starlight);
+  font: inherit;
+}
 .ask-backdrop-credit { font-size: .75rem; color: var(--cosmic-dust); }
 .ask-backdrop-credit a { color: var(--starlight); }
 .ask-answer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }

@@ -27,6 +27,7 @@ from AI.auth import (
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
+from AI.speech import SPEECH_ROUTE, SPEECH_SLOT, SpeechUnavailable, synthesize_local_speech
 from AI.studentchatbot import (
     get_student_chatbot,
     validate_chat_payload,
@@ -284,11 +285,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
-                             STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE,
+                             SPEECH_ROUTE, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE,
                              "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
+            if self.path == SPEECH_ROUTE and size > 8_192:
+                return self.respond(413, {"error":"Speech request exceeds 8 KiB."})
             if self.path == RESEARCH_ROUTE and size > 32_768:
                 return self.respond(413, {"error":"Research request exceeds 32 KiB."})
             if self.path in (CONVERSATION, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE) and size > 65_536:
@@ -367,6 +370,23 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(503, {"error": "The student simulator is unavailable."})
                 inputs = validate_simulation_payload(payload, chatbot.store)
                 return self.respond(200, chatbot.simulator.run(inputs))
+            if self.path == SPEECH_ROUTE:
+                if self.headers.get("X-NVIP-Request") != "1":
+                    return self.respond(403, {"error": "Submit through the website."})
+                if not SPEECH_SLOT.acquire(blocking=False):
+                    return self.respond(429, {"error": "Speech synthesis is busy. Please retry."})
+                try:
+                    wav_bytes = synthesize_local_speech(payload.get("text"))
+                except SpeechUnavailable as error:
+                    return self.respond(501, {"error": str(error)})
+                except ValueError as error:
+                    return self.respond(400, {"error": str(error)})
+                except Exception as error:
+                    self.log_error("Local speech synthesis failed: %s", type(error).__name__)
+                    return self.respond(503, {"error": "Local speech synthesis is unavailable."})
+                finally:
+                    SPEECH_SLOT.release()
+                return self.respond(200, wav_bytes, "audio/wav")
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):

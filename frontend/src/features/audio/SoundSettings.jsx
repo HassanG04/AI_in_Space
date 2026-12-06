@@ -58,6 +58,16 @@ export default function SoundSettings() {
             {unavailable && <p>Background music is unavailable. These settings will apply when music is installed.</p>}
           </fieldset>;
         })}
+        <fieldset>
+          <legend>Companion voice</legend>
+          <p>Controls Ask NVIP spoken response volume independently of interface tones and site audio.</p>
+          <label className="sound-volume">
+            <span>Voice volume<span aria-hidden="true">{preferences.speechVolume}%</span></span>
+            <input type="range" min="0" max="100" step="1" value={preferences.speechVolume}
+              aria-valuetext={preferences.speechVolume + '%'}
+              onChange={(event) => update({ speechVolume: event.target.valueAsNumber })} />
+          </label>
+        </fieldset>
       </div>
       <p className="sound-status" role="status">{!preferences.enabled ? 'Master sound is off.' :
         playbackState === 'retry' ? 'The background track could not play. Select Start sound to retry.' :

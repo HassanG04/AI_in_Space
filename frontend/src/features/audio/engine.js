@@ -70,7 +70,8 @@ export function createAudioEngine({
     const allowed = preferences.enabled && preferences.ambient && atmosphereRequested;
     const asset = allowed && Object.hasOwn(registry, scope) ? registry[scope] : null;
     const volume = allowed ? preferences.ambientVolume / 100 : 0;
-    try { atmosphere.sync(context, asset, volume, Boolean(science || narration), retry); }
+    const ducked = narration?.silenceAmbient ? 0 : Boolean(science || narration);
+    try { atmosphere.sync(context, asset, volume, ducked, retry); }
     catch { atmosphere.stop(); }
   }
 
@@ -261,7 +262,8 @@ export function createAudioEngine({
       const prior = preferences;
       preferences = next;
       if (prior.enabled && !next.enabled) deactivate();
-      if (!next.effectsVolume) endNarration(true);
+      const speechLevel = Number.isFinite(next.speechVolume) ? next.speechVolume : 100;
+      if (narration && (narration.media ? !next.effectsVolume : !speechLevel)) endNarration(true);
       if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
       else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
       if (!next.effects || !next.effectsVolume) stopVoice();
@@ -291,14 +293,16 @@ export function createAudioEngine({
     hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),
     startSonification,
-    startNarration(owner, stop, media) {
-      if (!preferences.enabled || !preferences.effectsVolume || !visible || science) return false;
+    startNarration(owner, stop, media, options = {}) {
+      const activeSpeech = Number.isFinite(preferences.speechVolume) ? preferences.speechVolume : 100;
+      const channelReady = media ? preferences.effectsVolume : activeSpeech;
+      if (!preferences.enabled || !channelReady || !visible || science) return false;
       if (narration?.owner === owner) return true;
       endNarration(true);
       stopVoice();
       const bus = narrationOutput(media);
       if (media && !bus) media.volume = preferences.effectsVolume / 100;
-      narration = { owner, stop, bus, media };
+      narration = { owner, stop, bus, media, silenceAmbient: Boolean(options?.silenceAmbient) };
       syncAmbient();
       notify();
       return true;
