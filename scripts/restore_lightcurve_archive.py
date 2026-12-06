@@ -109,6 +109,9 @@ def flux_column(name):
 
 def ffi_products(observations, targets, qlp=False):
     """Accept only the requested TIC light curves and their exact MAST paths."""
+    def revision(product):
+        return int(product.rsplit("_v",1)[1].split("_",1)[0])
+
     rows = {}
     for row in observations:
         uri = str(row["dataURL"])
@@ -123,8 +126,6 @@ def ffi_products(observations, targets, qlp=False):
                 or uri != "mast:HLSP/" + path):
             raise ValueError("Unexpected full-frame product identity or path")
         key=(tic,sector)
-        def revision(product):
-            return int(product.rsplit("_v",1)[1].split("_",1)[0])
         if key not in rows or revision(rows[key][3]) < revision(name):
             rows[key] = ("TESS",int(tic),int(sector),name,FFI_ROOT+path,None)
     return list(rows.values())
