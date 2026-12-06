@@ -5,7 +5,7 @@ const layers = [
 ];
 
 export function mountAmbientSky(canvas, {
-  shootingStar, glow, density = 1, radiusScale = 1, speedScale = 1, twinkleDepth = .15, reduced = false,
+  shootingStar, glow, density = 1, radiusScale = 1, speedScale = 1, twinkleDepth = .15, cometDelay = 3.2, reduced = false,
 }) {
   const context = canvas.getContext('2d');
   if (!context) return null;
@@ -22,7 +22,7 @@ export function mountAmbientSky(canvas, {
   function nextComet(start) {
     return { start, x:Math.random()*.65, y:Math.random()*.55, slope:(Math.random()-.35)*.7, duration:.8+Math.random() };
   }
-  let comet = nextComet(2 + Math.random()*5);
+  let comet = nextComet(0.8 + Math.random() * cometDelay);
   function draw() {
     context.clearRect(0, 0, width, height);
     if (light) {
@@ -46,18 +46,23 @@ export function mountAmbientSky(canvas, {
       if (progress < 1) {
         const x = width * (comet.x + .4 * progress);
         const y = height * comet.y + width * .4 * progress * comet.slope;
-        const tail = Math.min(60, width * .24);
+        const tail = Math.min(130, width * .24);
         const gradient = context.createLinearGradient(x - tail, y - tail * comet.slope, x, y);
         gradient.addColorStop(0, 'transparent');
-        gradient.addColorStop(1, '#bdd8f8');
-        context.globalAlpha = .64 * Math.sin(progress * Math.PI);
+        gradient.addColorStop(0.65, '#8cb9f5cc');
+        gradient.addColorStop(1, '#ffffff');
+        context.globalAlpha = .88 * Math.sin(progress * Math.PI);
         context.strokeStyle = gradient;
-        context.lineWidth = 1.4;
+        context.lineWidth = 2.0;
         context.beginPath();
         context.moveTo(x - tail, y - tail * comet.slope);
         context.lineTo(x, y);
         context.stroke();
-      } else comet = nextComet(elapsed + 5 + Math.random()*16);
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.arc(x, y, 2.2, 0, Math.PI * 2);
+        context.fill();
+      } else comet = nextComet(elapsed + 2.2 + Math.random()*7);
     }
     context.globalAlpha = 1;
   }
@@ -72,7 +77,7 @@ export function mountAmbientSky(canvas, {
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    const count = Math.min(68, Math.max(14, Math.round(width * height * density / 7800)));
+    const count = Math.min(125, Math.max(16, Math.round(width * height * density / 6400)));
     stars = Array.from({ length: count }, (_, index) => {
       const layer = layers[index % layers.length];
       return {

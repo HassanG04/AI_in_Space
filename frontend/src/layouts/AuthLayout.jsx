@@ -7,6 +7,8 @@ import AmbientSky from '../features/ambient/AmbientSky.jsx';
 import { useSceneActivity } from '../features/ambient/useSceneActivity.js';
 import SoundToggle from '../features/audio/SoundToggle.jsx';
 import { useAudio } from '../features/audio/context.js';
+import { AuthPortalContext } from '../context/authPortal.js';
+import { markHomeShowcaseTransition, pulseBlackHole } from '../pages/account/accretionExit.js';
 import { useCallback, useRef } from 'react';
 import '../pages/account/auth.css';
 
@@ -29,6 +31,7 @@ function tiltHorizon(event) {
 
 export default function AuthLayout() {
   const { onNavigationClick } = useAudio();
+  const layout = useRef(null);
   const disk = useRef(null);
   const sync = useCallback((active) => {
     const video = disk.current;
@@ -42,18 +45,29 @@ export default function AuthLayout() {
   }, []);
   useSceneActivity(disk, sync);
   return (
-    <div className="auth-layout" data-departing="false">
+    <div
+      className="auth-layout"
+      ref={layout}
+      data-departing="false"
+      onClick={(event) => {
+        if (event.target?.closest?.('button, a[href], label.auth-role')) {
+          pulseBlackHole(disk.current);
+        }
+      }}
+    >
       <a className="skip-link" href="#main-content">Skip to account form</a>
       <header className="auth-header">
-        <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo variant="primary" size={46} alt="NVIP — NASA Visual Intelligence Platform home" /></Link>
+        <Link to="/" className="auth-brand" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><Logo variant="primary" size={46} alt="NVIP — NASA Visual Intelligence Platform home" /></Link>
         <div className="sound-nav-actions">
-          <Link to="/" className="auth-back" onClick={onNavigationClick}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
+          <Link to="/" className="auth-back" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
           <ThemeToggle /><SoundToggle />
           <Link to="/accessibility" className="auth-back" onClick={onNavigationClick}>Accessibility</Link>
         </div>
       </header>
       <main id="main-content" className="auth-main" tabIndex={-1}>
-        <Outlet />
+        <AuthPortalContext.Provider value={{ layoutRef: layout, diskRef: disk }}>
+          <Outlet />
+        </AuthPortalContext.Provider>
       </main>
       <figure className="auth-image" data-surface="dark-media" aria-label={accretion.title}>
         <AmbientSky scene="saturn" />
@@ -61,7 +75,7 @@ export default function AuthLayout() {
         <div className="auth-horizon" onPointerMove={tiltHorizon} onPointerLeave={event => {
           event.currentTarget.style.removeProperty('--tilt-x');
           event.currentTarget.style.removeProperty('--tilt-y');
-        }}><video className="auth-disk" ref={disk} muted loop playsInline preload="none"
+        }}><video className="auth-disk" ref={disk} muted loop playsInline preload="metadata"
           poster={`${import.meta.env.BASE_URL}imagery/accretion-disk.webp`}
           src={`${import.meta.env.BASE_URL}imagery/accretion-disk.webm`}
           aria-label="Glowing gas orbiting a black hole in a NASA simulation" /></div>

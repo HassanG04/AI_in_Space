@@ -233,7 +233,11 @@ function AssistantWorkspace({ initial, researcher }) {
             </p>}
             <form className="ask-form" onSubmit={(event) => { event.preventDefault(); void send(draft.trim()); }}>
               <div className="ask-availability research-service-state" id="ask-availability"><CircleHelp size={18} aria-hidden="true" />
-                <p>Ask about the curated public reference collection. Write each question with the context it needs.</p>
+                {researcher ? (
+                  <p>Researcher RAG over curated papers and documents. Click any source button below an answer to inspect the research paper &amp; excerpt, or visit <Link to="/research/literature">Scientific Literature</Link> and <Link to="/research/workspaces">Research Workspaces</Link>.</p>
+                ) : (
+                  <p>Ask about the curated public reference collection. Looking for Student Learning Cards and the interactive Space Mission Simulator? Open <Link to="/research/student">Student Cards &amp; Mission Simulator</Link>.</p>
+                )}
               </div>
               <label htmlFor="ask-question">Scientific question</label>
               <textarea ref={composer} id="ask-question" rows={5} maxLength={questionLimit * 2}
@@ -272,6 +276,7 @@ function AssistantWorkspace({ initial, researcher }) {
       </div>
 
       <nav className="ask-related actions" aria-label="Related workspaces">
+        {!researcher && <Link to="/research/student">Student Cards &amp; Mission Simulator</Link>}
         <Link to="/research/literature">Scientific Literature &amp; Corpus</Link>
         <AccessLink to="/research/workspaces">Research Workspaces</AccessLink>
         <Link to="/exoplanets/catalog">Exoplanet Catalog</Link>

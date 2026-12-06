@@ -75,6 +75,7 @@ export default function AudioProvider({ children }) {
     restoreDefaults: () => update(defaultPreferences),
     preview: engine.preview,
     play: engine.play,
+    press: engine.press,
     onNavigationClick,
     select: engine.select,
     activate: engine.activate,

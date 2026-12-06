@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const AUTO_READ_KEY = 'nvip.ask.autoread';
 export const VOICE_KEY = 'nvip.ask.voice';
 const MAX_BACKEND_TEXT = 1450;
-const BACKEND_GAIN_BOOST = 1.45;
+const BACKEND_GAIN_BOOST = 0.55;
+const SPEECH_VOLUME_CAP = 0.45;
 const VOICE_LOUDNESS_ORDER = [
   /\bsusan\b/i,
   /\bhazel\b/i,
@@ -18,7 +19,7 @@ const VOICE_LOUDNESS_ORDER = [
 export function resolveSpeechVolume(preferences) {
   if (!preferences?.enabled) return 0;
   const raw = Number.isFinite(preferences.speechVolume) ? preferences.speechVolume : 100;
-  return Math.min(1, Math.max(0, raw / 100));
+  return Math.min(SPEECH_VOLUME_CAP, Math.max(0, (raw / 100) * SPEECH_VOLUME_CAP));
 }
 
 export function prepareSpokenAnswer(reply) {

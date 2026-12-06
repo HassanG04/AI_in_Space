@@ -1,4 +1,4 @@
-import { scrollSection } from './hooks/scrollSection.js';
+import { scrollSection, scrollToHeader } from './hooks/scrollSection.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { createBrowserRouter, createRoutesFromElements, matchPath, Navigate, Outlet, Route, RouterProvider, useLocation, useNavigationType } from 'react-router-dom';
 import AuthProvider from './context/AuthProvider.jsx';
@@ -19,6 +19,7 @@ import NotFound from './pages/public/NotFound.jsx';
 
 import { LoadingState } from './components/common/primitives.jsx';
 import RouteTransition from './components/navigation/RouteTransition.jsx';
+import SpaceChrome from './features/ambient/SpaceChrome.jsx';
 
 function RoutePending(props) {
   return <div data-route-pending><LoadingState {...props} /></div>;
@@ -42,6 +43,8 @@ const AIAnalysisLab = lazy(() => import('./pages/exoplanets/aiLab/AIAnalysisLab.
 const SatelliteGallery = lazy(() => import('./pages/earth/SatelliteGallery.jsx'));
 const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.jsx'));
 
+const ResearchDiscovery = lazy(() => import('./pages/research/ResearchDiscovery.jsx'));
+const StudentChatbot = lazy(() => import('./pages/research/student/StudentChatbot.jsx'));
 const ResearchWorkspaces = lazy(() => import('./pages/research/ResearchWorkspaces.jsx'));
 const AskNvip = lazy(() => import('./pages/research/assistant/AskNvip.jsx'));
 const ScientificLiterature = lazy(() => import('./pages/research/literature/ScientificLiterature.jsx'));
@@ -84,13 +87,21 @@ function AppFrame() {
     const changedPage = previousRoute.current.pathname !== pathname;
     const selectedHome = pathname === '/' && previousRoute.current.key !== key;
     if (!hash && (changedPage || selectedHome)) {
-      if (navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+      if (navigationType !== 'POP') {
+        if (changedPage) window.scrollTo({ top: 0, behavior: 'instant' });
+        else scrollToHeader();
+      }
       document.getElementById('main-content')?.focus({ preventScroll: true });
     }
     previousRoute.current = { pathname, key };
   }, [pathname, hash, key, navigationType]);
 
-  return <RouteTransition><AccessProvider><Outlet /></AccessProvider></RouteTransition>;
+  return (
+    <RouteTransition>
+      <SpaceChrome />
+      <AccessProvider><Outlet /></AccessProvider>
+    </RouteTransition>
+  );
 }
 
 const router = createBrowserRouter(createRoutesFromElements(
@@ -114,7 +125,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route element={<WorkspaceLayout />}>
           <Route path="exoplanets" element={<Navigate to="/exoplanets/catalog" replace />} />
           <Route path="earth" element={<Navigate to="/earth/gallery" replace />} />
-          <Route path="research" element={<Navigate to="/research/assistant" replace />} />
+          <Route path="research" element={<Suspense fallback={<RoutePending />}><ResearchDiscovery /></Suspense>} />
           <Route path="analytics" element={workspaceAccess('/analytics', <Navigate to="/analytics/scientific" replace />)} />
           <Route path="analytics/*" element={workspaceAccess('/analytics', <NotFound />)} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
@@ -133,6 +144,7 @@ const router = createBrowserRouter(createRoutesFromElements(
             }
             if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><SatelliteGallery /></Suspense>} />;
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ChangeDetectionLab /></Suspense>} />;
+            if (path === '/research/student') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><StudentChatbot /></Suspense>} />;
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><AskNvip /></Suspense>} />;
             if (path === '/research/workspaces') return <Route key={path} path={path} element={workspaceAccess(path, <Suspense fallback={<RoutePending />}><ResearchWorkspaces /></Suspense>)} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificLiterature /></Suspense>} />;

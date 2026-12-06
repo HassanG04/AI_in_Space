@@ -4,7 +4,7 @@ import { playScientificSequence } from './scientificVoice.js';
 import { audioEvents, tones } from './tones.js';
 
 const cooldown = 160;
-const gainCeiling = 0.075;
+const gainCeiling = 0.24;
 
 export function createAudioEngine({
   getContext = () => globalThis.AudioContext ?? globalThis.webkitAudioContext,
@@ -135,18 +135,20 @@ export function createAudioEngine({
     if (voice && !fromPress && !replacesHover) return false;
     if (fromPress || replacesHover) stopVoice();
 
-    const [from, to, duration] = tones[event];
+    const [baseFrom, baseTo, duration] = tones[event];
+    const from = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseTo : baseFrom;
+    const to = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseFrom : baseTo;
     let oscillator, envelope;
     try {
       oscillator = context.createOscillator();
       envelope = context.createGain();
       const start = context.currentTime;
       const end = start + duration;
-      oscillator.type = 'sine';
+      oscillator.type = event === audioEvents.themeTransform ? 'triangle' : 'sine';
       oscillator.frequency.setValueAtTime(from, start);
       oscillator.frequency.linearRampToValueAtTime(to, end);
       envelope.gain.setValueAtTime(0, start);
-      const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .26 : 1);
+      const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .38 : 1);
       envelope.gain.linearRampToValueAtTime(level, start + (hover ? .012 : .008));
       envelope.gain.linearRampToValueAtTime(0, end);
       oscillator.connect(envelope);
@@ -286,9 +288,9 @@ export function createAudioEngine({
       syncAmbient();
       notify();
     },
-    async press(cue) {
+    async press(cue, direction = true) {
       const atPress = revision;
-      if (await unlock(true, !atmosphereRequested) && revision === atPress) play(cue, true);
+      return await unlock(true, !atmosphereRequested) && revision === atPress && play(cue, direction);
     },
     hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),

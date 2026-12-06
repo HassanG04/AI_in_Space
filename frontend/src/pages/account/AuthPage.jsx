@@ -4,8 +4,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { AlertCircle, Compass, Eye, EyeOff, Telescope } from 'lucide-react';
 import { Button } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
+import { useAuthPortal } from '../../context/authPortal.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useAudio } from '../../features/audio/context.js';
+import { audioEvents } from '../../features/audio/tones.js';
 import { ApiError } from '../../services/api.js';
+import { beginAuthVerificationPull } from './accretionExit.js';
 
 const registrationRejected = 'Could not create your account. Check your details and try again.';
 
@@ -98,12 +102,17 @@ function validateCredentials(form, register) {
 const credentialsRejected = 'Incorrect email or password. Please try again.';
 
 function accountError(reason, register) {
-  if (reason instanceof ApiError && reason.status === undefined) return 'Could not connect. Check your internet connection and try again.';
+  if (reason instanceof ApiError && reason.status === undefined) {
+    return 'Database or network connection failed. Check your connection and try again.';
+  }
   if (reason?.status === 429) return 'Too many attempts. Try again shortly.';
   if (!register && reason?.status === 401) return credentialsRejected;
   if (register && reason?.status === 409) return registrationRejected;
   if (register && reason?.status === 400) return 'Check your name, email address and password, then try again.';
   if (reason?.status === 400) return 'Check your email address and password, then try again.';
+  if ([500, 502, 503, 504].includes(reason?.status)) {
+    return 'Database error or account service unavailable. Unable to verify credentials right now.';
+  }
   return 'The account service is unavailable. Try again shortly.';
 }
 
@@ -112,6 +121,8 @@ export default function AuthPage({ register = false }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { authenticate } = useAuth();
+  const authPortal = useAuthPortal();
+  const audio = useAudio();
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [recoveryEmail, setRecoveryEmail] = useState('');
@@ -151,12 +162,21 @@ export default function AuthPage({ register = false }) {
     }
     const fields = Object.fromEntries(new FormData(form));
     setBusy(true);
+    const pull = beginAuthVerificationPull(authPortal?.layoutRef?.current, authPortal?.diskRef?.current);
+    const minPullDelay = new Promise((resolve) => window.setTimeout(resolve, 1300));
     try {
-      await authenticate(register ? 'register' : 'login', register
-        ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
-        : { email: fields.email, password: fields.password });
+      await Promise.all([
+        authenticate(register ? 'register' : 'login', register
+          ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
+          : { email: fields.email, password: fields.password }),
+        minPullDelay,
+      ]);
+      await pull.suckIn();
       navigate(state?.from || '/hub', { replace: true });
     } catch (reason) {
+      await minPullDelay;
+      await pull.revert();
+      audio?.play?.(audioEvents.warning);
       if (register && reason?.status === 409) setRecoveryEmail(fields.email.trim());
       setFormError(accountError(reason, register));
     } finally { setBusy(false); }

@@ -8,7 +8,7 @@ export const hubContent = {
       ['exoplanets', '/exoplanets/catalog', 'Discover planetary candidates'],
       ['exoplanets', '/exoplanets/ai-lab', 'Classify transit features'],
       ['earth', '/earth/gallery', 'Observe Earth from orbit'],
-      ['research', '/research/assistant', 'Explore scientific questions'],
+      ['research', '/research/student', 'Learn with cards & mission simulator'],
     ],
   },
   researcher: {

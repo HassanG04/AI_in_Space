@@ -33,7 +33,7 @@ export function soundscapeScope(pathname) {
 
 const crossfadeSeconds = 1.4;
 const adjustmentSeconds = .12;
-const gainCeiling = .12;
+const gainCeiling = .085;
 
 export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis), reportFailure = () => {}) {
   const cache = new Map();

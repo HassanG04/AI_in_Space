@@ -45,10 +45,10 @@ test('pickPreferredVoice prioritizes natural and clearer on-device voices over q
   assert.equal(pickPreferredVoice([]), null);
 });
 
-test('resolveSpeechVolume keeps companion speech clear independently of UI effects volume', () => {
-  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 100 }), 1);
-  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 0 }), 1);
-  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 45 }), 0.45);
+test('resolveSpeechVolume keeps companion speech softly capped and independent of UI effects volume', () => {
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 100 }), 0.45);
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 0 }), 0.45);
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 50 }), 0.225);
   assert.equal(resolveSpeechVolume({ enabled: false, effectsVolume: 100, speechVolume: 100 }), 0);
   assert.equal(resolveSpeechVolume({ enabled: true, speechVolume: 0 }), 0);
 });
