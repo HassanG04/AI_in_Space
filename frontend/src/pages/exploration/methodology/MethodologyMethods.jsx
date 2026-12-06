@@ -46,7 +46,7 @@ export function MethodologyMethods({ researcher }) {
           <tbody>
             <tr><th scope="row">{earth.benchmark.model} · historical</th><td>{earth.benchmark.pairs}</td><td>{percent(earth.benchmark.meanIou, 1)}</td><td>Original rule</td></tr>
             {earth.modelReleases.releases.map(({ id, evaluation }) => <tr key={id}>
-              <th scope="row">{id}{id === earth.modelReleases.default ? ' · historical benchmark default' : ''}</th>
+              <th scope="row">{id}{id === earth.modelReleases.default ? ' · repository default' : ''}</th>
               {evaluation ? <><td>{evaluation.pairs}</td><td>{percent(evaluation.meanIou, 1)}</td><td>{evaluation.waterThreshold}</td></>
                 : <td colSpan={3}>No verified evaluation available for this release.</td>}
             </tr>)}

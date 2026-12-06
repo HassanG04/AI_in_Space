@@ -63,7 +63,7 @@ Errors use an object such as `{"error":"The catalog database is unavailable."}`.
 
 ### Verification and smoke checklist
 
-The new frontend includes the regenerated analytics snapshot, Zeina’s account and role screens, and Shahd’s planet viewer and chart theme support. Local verification included backend tests (261 run, 14 skipped) and frontend unit tests (111 passed).
+Zeina’s latest frontend passed all 112 unit tests, ESLint, and the production build. The backend ran 264 tests with 13 skipped. All three browser tests for role dialogs, account controls and companion defaults passed using account fixtures.
 
 - Verify the homepage and primary navigation at desktop and mobile widths.
 - Confirm health shows the intended commit and model, then request Kepler and TESS records and check `source`.
@@ -78,6 +78,6 @@ The integration response includes `status` (answered or inconclusive) and `incon
 
 ### Frontend and account integration
 
-Zeina’s cinematic landing, navigation and role-specific screens take precedence. Shahd’s interactive planet inspection, credited texture assets and theme-aware plots are included. Her alternate landing and navigation layout remain in branch history.
+Zeina’s commit `977c91e` supplies the website frontend, including landing, role permissions, account settings and companion audio. The satellite browser tests follow the released one-model inventory. The analytics snapshot records the merged backend documentation checksum. The companion requests WAV audio from `POST /api/research/speak` and supports browser speech fallback.
 
 The account screen uses PATCH `/api/web/auth/profile` and POST `/api/web/auth/password`. Requests use the existing account session. Password changes require the current password. The SQL update needs a separate DBA rollout. See the [administrator handoff](docs/setup/account-management.md).

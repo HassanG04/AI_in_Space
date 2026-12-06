@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pickPreferredVoice, prepareSpokenAnswer, splitSpeechChunks } from '../src/pages/research/assistant/useCompanionSpeech.js';
+import { pickPreferredVoice, prepareSpokenAnswer, resolveSpeechVolume, splitSpeechChunks } from '../src/pages/research/assistant/useCompanionSpeech.js';
 
 test('prepareSpokenAnswer formats grounded answers cleanly for speech synthesis', () => {
   assert.equal(
@@ -28,14 +28,28 @@ test('splitSpeechChunks breaks long responses on sentence boundaries without dro
   assert.equal(chunks.join(' '), text);
 });
 
-test('pickPreferredVoice prioritizes natural English voices safely', () => {
+test('pickPreferredVoice prioritizes natural and clearer on-device voices over quiet defaults', () => {
   const voices = [
     { name: 'French Default', lang: 'fr-FR', localService: true },
-    { name: 'Basic English', lang: 'en-US', localService: true },
+    { name: 'Microsoft George - English (United Kingdom)', lang: 'en-GB', localService: true },
+    { name: 'Microsoft Susan - English (United Kingdom)', lang: 'en-GB', localService: true },
     { name: 'Microsoft Aria Online (Natural)', lang: 'en-US', localService: false },
   ];
-  assert.equal(pickPreferredVoice(voices).name, 'Basic English');
-  assert.equal(pickPreferredVoice(voices.slice(2)), null);
+  assert.equal(pickPreferredVoice(voices).name, 'Microsoft Susan - English (United Kingdom)');
+  assert.equal(
+    pickPreferredVoice(voices, 'Microsoft George - English (United Kingdom)').name,
+    'Microsoft George - English (United Kingdom)',
+  );
+  assert.equal(pickPreferredVoice(voices.slice(3)), null);
   assert.equal(pickPreferredVoice([{ name: 'Unknown', lang: 'en-US' }]), null);
   assert.equal(pickPreferredVoice([]), null);
 });
+
+test('resolveSpeechVolume keeps companion speech clear independently of UI effects volume', () => {
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 100 }), 1);
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 0 }), 1);
+  assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 45 }), 0.45);
+  assert.equal(resolveSpeechVolume({ enabled: false, effectsVolume: 100, speechVolume: 100 }), 0);
+  assert.equal(resolveSpeechVolume({ enabled: true, speechVolume: 0 }), 0);
+});
+

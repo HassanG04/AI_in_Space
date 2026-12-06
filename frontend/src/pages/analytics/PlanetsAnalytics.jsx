@@ -72,3 +72,4 @@ export default function PlanetsAnalytics({ planets, researcher }) {
     </section>
   );
 }
+

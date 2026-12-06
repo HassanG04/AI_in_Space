@@ -8,13 +8,6 @@ const count = (value) => value.toLocaleString('en-US');
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
 
 function Evaluation({ benchmark, model }) {
-  if (Number.isFinite(benchmark?.rennes_all_pairs_directional_f1) && Number.isFinite(benchmark.city_localization_recall)) {
-    return <details className="earth-evaluation"><summary>Model evaluation and scientific limitations</summary>
-      <p>The model found {(100 * benchmark.city_localization_recall).toFixed(1)}% of annotated vegetation changes across {benchmark.city_pairs} city pairs.
-        In Rennes it answered {benchmark.rennes_answered} of {benchmark.rennes_pairs} pairs. Its directional F1 across all Rennes pairs was {(100 * benchmark.rennes_all_pairs_directional_f1).toFixed(1)}%.
-        These benchmarks do not establish accuracy in other regions.</p>
-    </details>;
-  }
   if (['change-registered-v3', 'change-registered-v3-1'].includes(model) && benchmark?.vegetation) {
     const v = benchmark.vegetation;
     return <details className="earth-evaluation"><summary>Model evaluation and scientific limitations</summary>
@@ -99,9 +92,9 @@ export default function ChangeResults({ completed, researcher }) {
           'urban-vegetation-v3': 'On 20 held-out cities, 70% of flagged vegetation changes matched the reference direction, and 54% of reference changes were found.',
         }[urban.model_id]} Unmarked cells may contain change.</p>
       </section>}
-      {view === 'overlay' && <><ScientificNotice>Vegetation estimates can miss changes or reverse their direction. Check both original images before interpreting these labels.</ScientificNotice>
+      {view === 'overlay' && <><ScientificNotice>Experimental land-cover estimates. Dry ground can appear as water, and vegetation gain and loss can be reversed. Check both original images before interpreting these labels.</ScientificNotice>
       <div className="earth-net">
-        {(result.water_assessment === 'inconclusive' ? ['vegetation'] : ['vegetation', 'water']).map((key) => {
+        {['vegetation', 'water'].map((key) => {
           const net = result.net[key];
           const size = Math.abs(net.percentage_points) / scale * 50;
           return <article key={key}><h3>Net {key} model flags</h3><strong>{signed(net.percentage_points)} <small>pp</small></strong>

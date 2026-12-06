@@ -130,11 +130,13 @@ test('shared navigation and menu gestures obey master mute, effects preference, 
 test('preferences default to enabled and accept only validated, versioned browser-local preferences', () => {
   const data = new Map();
   const getStorage = () => ({ getItem: (key) => data.get(key), setItem: (...args) => data.set(...args) });
-  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, hoverEffects: true, ambientVolume: 20, effectsVolume: 30 });
+  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, hoverEffects: true, ambientVolume: 20, effectsVolume: 30, speechVolume: 100 });
   for (const value of ['bad JSON', '{"version":2,"preferences":{"enabled":true}}', 'null']) {
     data.set(storageKey, value);
     assert.deepEqual(readPreferences(getStorage), defaultPreferences);
   }
+  data.set(storageKey, JSON.stringify({ version: 1, preferences: { enabled: true, ambient: true, effects: true, hoverEffects: true, ambientVolume: 20, effectsVolume: 30 } }));
+  assert.deepEqual(readPreferences(getStorage), { ...defaultPreferences, speechVolume: 100 });
   assert.equal(writePreferences({ ...enabled, effects: false, effectsVolume: 0, ambientVolume: 101, account: 'discard' }, getStorage), true);
   assert.deepEqual(JSON.parse(data.get(storageKey)), { version: 1, preferences: { ...enabled, effects: false, effectsVolume: 0 } });
   assert.deepEqual(readPreferences(getStorage), { ...enabled, effects: false, effectsVolume: 0 });
@@ -451,7 +453,13 @@ test('one narration ducks music, releases the mix and yields to mute or scientif
   engine.stopNarration(first);
   assert.deepEqual(calls.gains[0].ramps.at(-1), [.048 * .08, 2.12]);
   engine.stopNarration(second);
+  assert.equal(calls.gains[0].ramps.at(-1)[0], .048);
+  engine.setPreferences({ ...enabled, effectsVolume: 0, speechVolume: 100 });
+  assert.equal(engine.startNarration(first, interrupt, undefined, { silenceAmbient: true }), true);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [0, 2.12]);
+  engine.stopNarration(first);
   assert.deepEqual(calls.gains[0].ramps.at(-1), [.048, 2.12]);
+  engine.setPreferences(enabled);
   engine.startNarration(first, interrupt);
   await engine.startSonification(second, { frames: [{ frequency: 330 }], duration: 8, offset: 0, volume: .25 }, () => {});
   assert.equal(stops, 2);

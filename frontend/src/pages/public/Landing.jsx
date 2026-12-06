@@ -21,8 +21,6 @@ import { useReducedMotion } from '../../features/accessibility/useReducedMotion.
 import { useAuth } from '../../hooks/useAuth.js';
 import AccessLink from '../../features/access/AccessLink.jsx';
 import SolarSphere from './SolarSphere.jsx';
-import PlanetViewer from './PlanetViewer.jsx';
-import './planet.css';
 import { imagery } from './imagery.js';
 import './landing.css';
 import './cinematic.css';
@@ -198,10 +196,6 @@ export default function Landing() {
         <div className="landing-portals">
           {destinations.map((destination) => <DestinationPortal key={destination.key} destination={destination} />)}
         </div>
-      </section>
-
-      <section className="frame landing-section planet-observation" aria-label="Interactive planetary observation">
-        <PlanetViewer key={dark ? 'jupiter' : 'sun'} body={dark ? 'jupiter' : 'sun'} />
       </section>
 
       {session ? <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>

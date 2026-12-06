@@ -188,9 +188,28 @@ function AssistantWorkspace({ initial, researcher }) {
               </div>
             )}
             {!speech.supported && (
-              <p className="ask-voice-note">Browser speech synthesis is unavailable here; written answers and citations remain fully accessible.</p>
+              <p className="ask-voice-note">Speech playback is unavailable here; written answers and citations remain fully accessible.</p>
             )}
-            {speech.supported && <p className="ask-voice-note">Spoken answers use voices your browser identifies as on-device.</p>}
+            {speech.supported && (
+              <>
+                <p className="ask-voice-note">Spoken answers synthesize on-device with no external cloud speech services.</p>
+                {speech.voices.length > 1 && (
+                  <label className="ask-voice-choice">
+                    <span>Fallback voice</span>
+                    <select
+                      aria-label="Fallback browser voice"
+                      value={speech.selectedVoiceUri}
+                      onChange={(event) => speech.setSelectedVoiceUri(event.target.value)}
+                    >
+                      {speech.voices.map((voice) => {
+                        const uri = voice.voiceURI || voice.name;
+                        return <option key={uri} value={uri}>{voice.name}</option>;
+                      })}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
             {speech.errorMessage && (
               <p role="status" className="ask-voice-note">{speech.errorMessage}</p>
             )}

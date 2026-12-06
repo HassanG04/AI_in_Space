@@ -178,3 +178,4 @@ export default function SolarSphere({ src, active }) {
   if (!active) return null;
   return <canvas ref={canvasRef} className="hero-sun-sphere" data-ready={ready} aria-hidden="true" />;
 }
+

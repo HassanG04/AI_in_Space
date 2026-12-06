@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedOn": "2026-12-06",
+  "generatedOn": "2026-12-05",
   "conventions": {
     "catalog": "Count one source row per unique mission-qualified signal ID. Hosts are distinct source host identifiers within each mission.",
     "completeness": "Missing, invalid, passes screening and screening exclusions partition the disposition cohort. Present includes invalid values. Available values are finite numeric values.",

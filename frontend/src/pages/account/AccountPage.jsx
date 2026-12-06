@@ -12,7 +12,7 @@ import './account.css';
 
 function formatError(error, fallback) {
   if (error instanceof ApiError) {
-    if (error.status === 501 || error.status === 503) {
+    if ([404, 405, 501, 503].includes(error.status)) {
       return 'Account updates are temporarily unavailable. Try again later.';
     }
     if (error.payload?.error) return error.payload.error;

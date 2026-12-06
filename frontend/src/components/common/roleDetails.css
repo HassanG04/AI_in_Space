@@ -3,9 +3,9 @@
   --role-light: #314f81;
   position: fixed;
   inset: 0;
-  width: min(35rem, calc(100vi - 1.5rem));
+  width: min(44rem, calc(100vi - 1.5rem));
   max-width: none;
-  max-height: min(88dvh, 52rem);
+  max-height: min(90dvh, 58rem);
   margin: auto;
   padding: 0;
   overflow: auto;
@@ -98,28 +98,67 @@ html:has(.role-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   overflow-wrap: anywhere;
 }
 .role-dialog-content > p { max-width: 42ch; color: #e3ebfa; }
+.role-dialog-capabilities {
+  display: grid;
+  gap: 1.1rem;
+  margin-block: 1.25rem 1.5rem;
+}
+.role-capability-section {
+  display: grid;
+  gap: .55rem;
+}
+.role-dialog .role-capability-section > h3 {
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--role-tone);
+}
+.role-dialog .role-capability-section--locked > h3 {
+  color: #d4c1fa;
+}
 .role-dialog .role-dialog-features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .6rem .8rem;
+  gap: .55rem .7rem;
   list-style: none;
   padding: 0;
-  margin-block: 1.3rem 1.6rem;
+  margin: 0;
 }
 .role-dialog-features li {
   display: flex;
-  align-items: center;
-  gap: .5rem;
+  align-items: flex-start;
+  gap: .55rem;
   padding: .6rem .7rem;
   min-width: 0;
   border-radius: .65rem;
   border: 1px solid #425470;
-  background: #0a1424d9;
+  background: #0a1424e3;
   color: #edf3ff;
-  font-size: .875rem;
+  font-size: .84rem;
   overflow-wrap: anywhere;
 }
-.role-dialog-features svg { flex: none; color: var(--role-tone); }
+.role-dialog-features li > span {
+  display: grid;
+  gap: .15rem;
+  min-width: 0;
+}
+.role-dialog-features strong {
+  color: #f4f7ff;
+  font-weight: 620;
+  line-height: 1.28;
+}
+.role-dialog-features small {
+  color: #c5d3ea;
+  font-size: .78rem;
+  line-height: 1.4;
+}
+.role-dialog-features svg { flex: none; margin-top: .15rem; color: var(--role-tone); }
+.role-dialog-features--locked li { border-color: color-mix(in srgb, #d4c1fa 36%, #2c3852); }
+.role-dialog-features--locked svg { color: #d4c1fa; }
 .role-dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .role-dialog .button.role-dialog-primary { gap: .5rem; background: var(--role-tone); color: #101b2a; border-color: var(--role-tone); }
 .role-dialog .button.role-dialog-primary:hover { background: #f0f5ff; color: #101b2a; border-color: #f0f5ff; }

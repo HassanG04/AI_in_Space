@@ -45,7 +45,7 @@ export default function SatelliteGallery() {
           <div>
             <ScanSearch size={20} aria-hidden="true" />
             <h3>3. Detect</h3>
-            <p>Compare vegetation gain and loss using the trained model. Water change remains inconclusive.</p>
+            <p>Run trained ONNX models to estimate directional vegetation and water change alongside alignment diagnostics.</p>
           </div>
         </div>
       </section>

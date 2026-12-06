@@ -1,4 +1,3 @@
-import { useDarkTheme } from '../../features/accessibility/useDarkTheme.js';
 import { useEffect, useRef, useState } from 'react';
 import { barTrace, number, percent } from './analyticsData.js';
 import { chartFont, chartSeries } from '../../features/accessibility/charts.js';
@@ -7,7 +6,6 @@ import { useAccessibility } from '../../features/accessibility/context.js';
 export default function AnalyticsChart({ title, series, axis, asPercent = false, description }) {
   const graph = useRef(null);
   const [failed, setFailed] = useState(false);
-  const dark = useDarkTheme();
   const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
 
   useEffect(() => {
@@ -57,7 +55,7 @@ export default function AnalyticsChart({ title, series, axis, asPercent = false,
     }
     void render();
     return () => { active = false; cleanup?.(); };
-  }, [series, axis, asPercent, chart_palette, high_contrast, text_scale, dark]);
+  }, [series, axis, asPercent, chart_palette, high_contrast, text_scale]);
 
   return (
     <figure className="analytics-chart">

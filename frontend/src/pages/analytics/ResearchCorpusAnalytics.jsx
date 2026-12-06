@@ -87,3 +87,4 @@ export default function ResearchCorpusAnalytics({ researchCorpus, snapshot, doma
     </>
   );
 }
+

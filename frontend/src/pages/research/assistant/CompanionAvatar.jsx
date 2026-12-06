@@ -164,3 +164,4 @@ export default function CompanionAvatar({ state = 'idle', speechLevel = 0 }) {
     </figure>
   );
 }
+

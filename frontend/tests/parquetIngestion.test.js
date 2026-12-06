@@ -111,3 +111,4 @@ test('rejects corrupted Parquet files and oversized row counts before decoding',
   const tceBuf = await readParquetBuffer('data/lightcurves/catalogs/tce.parquet');
   await assert.rejects(() => parseParquet(tceBuf), /exceeding the 25,000-row limit/);
 });
+

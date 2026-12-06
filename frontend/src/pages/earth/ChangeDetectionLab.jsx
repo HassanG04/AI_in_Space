@@ -171,8 +171,8 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
         eyebrow="Earth Observation · Paired Raster Analysis"
         title="Compare images"
         description={researcher
-          ? 'Compare aligned RGB satellite scenes and inspect directional vegetation change, alignment diagnostics, and model provenance.'
-          : 'Compare two satellite views of the same region to visualize estimated vegetation change and visible surface differences.'}
+          ? 'Compare aligned RGB satellite scenes and inspect directional vegetation, water, alignment diagnostics, and release provenance.'
+          : 'Compare two satellite views of the same region to visualize estimated vegetation, water, and structural surface changes.'}
         image={imagery.earth}
         motif="scan"
       />

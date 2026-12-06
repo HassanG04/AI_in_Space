@@ -192,3 +192,4 @@ html[data-reduced-motion="true"] .pipeline-packet {
 @media (prefers-reduced-motion: reduce) {
   .pipeline-packet { display: none; }
 }
+

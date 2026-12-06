@@ -47,3 +47,4 @@ test('Planets cleaned dataset and research corpus keep distinct counts and SHA-2
   assert.equal(researchCorpus.indexedSearchWindows, 1640);
   for (const src of researchCorpus.sources) assert.match(src.sha256, /^[a-f0-9]{64}$/);
 });
+
