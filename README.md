@@ -94,7 +94,7 @@ The transit classifiers use mission-and-star partitions. Their scores are **unca
 
 The diagram below illustrates how NVIP integrates multi-source NASA and scientific inputs through the Bronze–Silver–Gold pipeline into a cloud-hosted application on Microsoft Azure. It highlights the interaction between the React (Vite) frontend, the Python REST API service layer, ONNX/RAG inference modules, Azure SQL persistence, external Crossref metadata services, and the automated GitHub Actions CI/CD workflow.
 
-![NVIP End-to-End System Architecture across NASA data sources, Medallion pipeline, Azure App Service, AI models, and CI/CD](docs/assets/readme/NVIP End-to-End System Architecture.png)
+![NVIP End-to-End System Architecture across NASA data sources, Medallion pipeline, Azure App Service, AI models, and CI/CD](docs/assets/readme/NVIP$20End-to-End%20System%20Architecture.png)
 
 ![Browser, Python service, SQL, inference, Crossref and Azure deployment architecture](docs/assets/readme/system-architecture.svg)
 
