@@ -135,7 +135,11 @@ def retrieve(archive, cache, row):
 
 
 def database(cache):
-    db = sqlite3.connect(cache / "manifest.sqlite")
+    db = sqlite3.connect(cache / "manifest.sqlite", timeout=60)
+    # Gold builders read a consistent snapshot while the archive records completed files.
+    if db.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() != "wal":
+        db.close()
+        raise RuntimeError("The local archive volume must support SQLite write-ahead logging")
     db.executescript("""
     CREATE TABLE IF NOT EXISTS target(mission TEXT,star INTEGER, PRIMARY KEY(mission,star));
     CREATE TABLE IF NOT EXISTS inventory(mission TEXT,unit INTEGER,status TEXT,error TEXT,

@@ -1,4 +1,7 @@
 """Offline contracts for acquisition, transit preservation and phase coverage."""
+from pathlib import Path
+import sqlite3
+import tempfile
 import unittest
 from unittest.mock import Mock
 
@@ -6,10 +9,28 @@ import numpy as np
 import pandas as pd
 
 from scripts.lightcurve_views import binned, clean, phase, views
-from scripts.restore_lightcurve_archive import discover
+from scripts.restore_lightcurve_archive import database, discover
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_live_snapshot_does_not_block_verified_download(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            writer = database(cache)
+            reader = sqlite3.connect((cache/"manifest.sqlite").as_uri()+"?mode=ro",uri=True)
+            try:
+                reader.execute("BEGIN")
+                self.assertEqual(reader.execute("SELECT COUNT(*) FROM target").fetchone()[0],0)
+                writer.execute("PRAGMA busy_timeout=100")
+                writer.execute("INSERT INTO target VALUES ('TESS',23)")
+                writer.commit()
+                self.assertEqual(reader.execute("SELECT COUNT(*) FROM target").fetchone()[0],0)
+                reader.commit()
+                self.assertEqual(reader.execute("SELECT COUNT(*) FROM target").fetchone()[0],1)
+            finally:
+                reader.close()
+                writer.close()
+
     def test_sector_index_deduplicates_and_filters_targets(self):
         a = Mock()
         name = "tess2018206045859-s0001-0000000000000002-0120-s_lc.fits"
