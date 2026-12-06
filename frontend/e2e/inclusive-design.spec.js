@@ -34,6 +34,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(page.getByRole('main')).toBeFocused();
   await page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Accessibility and sound' }).press('Enter');
   await expect(page).toHaveTitle('Accessibility and sound | NVIP');
+  await expect(page.locator('[data-route-transition]')).toHaveCount(0);
   const panel = settings(page);
   const contrastToggle = panel.getByRole('checkbox', { name: 'High contrast' });
   const size = panel.getByRole('combobox', { name: 'Text size' });
@@ -41,6 +42,7 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
   await expect(size).toHaveValue('100');
   await expect(panel.getByRole('radio', { name: 'NVIP default' })).toBeChecked();
   await contrastToggle.press('Space');
+  await expect(contrastToggle).toBeChecked();
   for (const [value, pixels] of [['125', '20px'], ['150', '24px'], ['200', '32px'], ['100', '16px']]) {
     await size.selectOption(value);
     await expect.poll(() => fontSize(page)).toBe(pixels);
@@ -64,8 +66,27 @@ test('public preferences apply by keyboard, persist on navigation and refresh, a
 
 test('landing and Hub links expose their visible names and credit targets', async ({ page }) => {
   await page.goto('/');
+  const header = page.getByRole('banner');
+  const home = header.getByRole('link', { name: 'Home', exact: true });
+  await expect(home).toHaveAttribute('aria-current', 'page');
+  await expect(home).toHaveAttribute('title', 'Home');
+  await expect(home.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  const navigation = header.getByRole('navigation', { name: 'Main navigation' });
+  await expect(navigation.locator('a[href="/methodology"] + a')).toHaveText('Accessibility');
+  await navigation.getByRole('link', { name: 'About', exact: true }).press('Tab');
+  await expect(navigation.getByRole('link', { name: 'Accessibility', exact: true })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Scroll to explore', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Exoplanet Explorer', exact: true })).toBeVisible();
+  const portals = page.locator('.landing-destinations');
+  await expect(portals.locator('.card-target')).toHaveCount(4);
+  await expect(portals.getByRole('link', { name: 'Exoplanet Explorer', exact: true })).toHaveAttribute('href', '/exoplanets');
+  await expect(portals.getByRole('navigation')).toHaveCount(0);
+  const media = page.locator('.landing :is(.landing-portal-media, .landing-account-media, .encounter-picture) img');
+  const images = await media.evaluateAll(nodes => nodes.map(node => new URL(node.src).pathname));
+  expect(new Set(images).size).toBe(7);
+  await expect(portals.getByRole('link', { name: 'NASA, ESA, CSA, L. Hustak (STScI)' }))
+    .toHaveAttribute('href', 'https://esawebb.org/images/weic2302b/');
+  await expect(page.locator('.landing-account[data-destination="exoplanets"]').getByRole('link', { name: 'NASA, ESA, CSA, and STScI' }))
+    .toHaveAttribute('href', 'https://esawebb.org/images/weic2205a/');
   const creditDimensions = await page.locator('.image-credit').evaluateAll((nodes) => nodes.map((node) => {
     const { width, height } = node.getBoundingClientRect();
     return Math.min(width, height);
@@ -91,13 +112,21 @@ test('320px and 200% text keep public navigation, sign-in, and workspace setting
   await menu.press('Enter');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const entry = nav.getByRole('link', { name: 'Sign in', exact: true });
+  const accessibility = nav.getByRole('link', { name: 'Accessibility', exact: true });
   await expect(entry).toBeVisible();
+  await nav.getByRole('link', { name: 'About', exact: true }).press('Tab');
+  await expect(accessibility).toBeFocused();
   await entry.press('Escape');
   await expect(menu).toBeFocused();
   await expect.poll(() => overflow(page)).toBe(0);
   expect(await contrast(page.getByRole('heading', { level: 1 }), page.locator('.hero-content'))).toBeGreaterThan(4.5);
   const bottom = await page.locator('.hero-content').evaluate((node) => node.getBoundingClientRect().bottom);
   expect(await page.locator('.landing-hero-footer').evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom);
+  await menu.press('Enter');
+  await accessibility.press('Enter');
+  await expect(page).toHaveURL('/accessibility');
+  await menu.press('Enter');
+  await expect(accessibility).toHaveAttribute('aria-current', 'page');
   await preview(page);
   await expect.poll(() => overflow(page)).toBe(0);
   const hubBottom = await page.locator('.hub-welcome').evaluate((node) => node.getBoundingClientRect().bottom);
@@ -114,6 +143,7 @@ test('320px and 200% text keep public navigation, sign-in, and workspace setting
 });
 
 test('workspace palette changes preserve light-curve values and expose the measurement table', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await preview(page);
   await enterDestination(page, 'Exoplanet Explorer');
   await workspaceLink(page, 'Light Curve Lab');
@@ -134,7 +164,7 @@ test('workspace palette changes preserve light-curve values and expose the measu
   const before = await data();
   const initial = await color();
   await page.getByText('Accessibility settings', { exact: true }).press('Enter');
-  for (const [name, expected] of [['Colorblind-friendly', '#f3c354'], ['Monochrome', '#fafafa'], ['NVIP default', initial]]) {
+  for (const [name, expected] of [['Colorblind-friendly', '#8c5b00'], ['Monochrome', '#263241'], ['NVIP default', initial]]) {
     await settings(page).getByRole('radio', { name }).check();
     await expect.poll(color).toBe(expected);
     expect(await data()).toEqual(before);

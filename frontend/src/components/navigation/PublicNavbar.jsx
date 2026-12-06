@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Menu, UserRound, X } from 'lucide-react';
+import { ChevronDown, House, Menu, UserRound, X } from 'lucide-react';
 import { destinations } from '../../destinations.js';
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -114,7 +114,9 @@ export default function PublicNavbar({ landing = false }) {
           </button>
         </div>
         <nav id="site-navigation" aria-label="Main navigation" className={`primary-navigation${mobileOpen ? ' is-open' : ''}`}>
-          <NavLink to="/" end onClick={followLink} data-own-audio>Home</NavLink>
+          <NavLink to="/" end className="navigation-home" aria-label="Home" title="Home" onClick={followLink} data-own-audio>
+            <House size={19} aria-hidden="true" />
+          </NavLink>
           {session && <NavLink to="/hub" end onClick={followLink} data-own-audio>Exploration Hub</NavLink>}
           <NavigationDisclosure id={exploreId} label={session ? 'Workspaces' : 'Explore'} trigger={exploreTrigger}
             active={Boolean(workspaceForPath(location.pathname)) || (session && location.pathname === '/methodology')}
@@ -139,6 +141,8 @@ export default function PublicNavbar({ landing = false }) {
             {session ? <NavLink className="navigation-panel-secondary" to="/methodology" end onClick={followLink} data-own-audio>Behind the Science</NavLink>
               : <Link className="navigation-panel-secondary" to="/#destinations" onClick={followLink} data-own-audio>Browse all destinations</Link>}
           </NavigationDisclosure>
+          {!session && <NavLink to="/methodology" onClick={followLink} data-own-audio>About</NavLink>}
+          <NavLink to="/accessibility" onClick={followLink} data-own-audio>Accessibility</NavLink>
           {session ? (
             <NavigationDisclosure id={profileId} label={<><UserRound size={17} aria-hidden="true" /> Profile</>}
               trigger={profileTrigger} active={location.pathname === '/account'} expanded={expanded === 'profile'} onToggle={() => toggleMenu('profile')}>
@@ -153,7 +157,6 @@ export default function PublicNavbar({ landing = false }) {
             </NavigationDisclosure>
           ) : (
             <>
-              <NavLink to="/methodology" onClick={followLink} data-own-audio>About</NavLink>
               <NavLink to="/login" onClick={followLink} data-own-audio>Sign in</NavLink>
               <Button to="/#accounts" onClick={followLink} data-own-audio>Get started</Button>
             </>

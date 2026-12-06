@@ -4,6 +4,7 @@ import { useAudio } from '../../features/audio/context.js';
 import MusicCredits from '../../features/audio/MusicCredits.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { imagery } from '../../pages/public/imagery.js';
+import ReferenceLink from '../common/ReferenceLink.jsx';
 
 export default function Footer({ landing = false }) {
   const { onNavigationClick } = useAudio();
@@ -26,9 +27,9 @@ export default function Footer({ landing = false }) {
             <div>
               <details>
                 <summary>Scientific imagery and credits</summary>
-                <ul>
+                <ul className="reference-note reference-list">
                   {Object.values(imagery).map((image) => (
-                    <li key={image.src}><a href={image.source}>{image.title}</a> · {image.kind} · {image.credit}</li>
+                    <li key={image.src}><ReferenceLink href={image.source}>{image.title}</ReferenceLink> · {image.kind} · {image.credit}</li>
                   ))}
                 </ul>
               </details>

@@ -98,11 +98,14 @@ function validateCredentials(form, register) {
   return errors;
 }
 
+const credentialsRejected = 'Incorrect email or password. Please try again.';
+
 function accountError(reason, register) {
   if (reason instanceof ApiError && reason.status === undefined) return 'Could not connect. Check your internet connection and try again.';
   if (reason?.status === 429) return 'Too many attempts. Try again shortly.';
-  if (!register && reason?.status === 401) return 'Incorrect email or password. Please try again.';
-  if (register && [400, 401, 409].includes(reason?.status)) return registrationRejected;
+  if (!register && reason?.status === 401) return credentialsRejected;
+  if (register && reason?.status === 409) return registrationRejected;
+  if (register && reason?.status === 400) return 'Check your name, email address and password, then try again.';
   if (reason?.status === 400) return 'Check your email address and password, then try again.';
   return 'The account service is unavailable. Try again shortly.';
 }
@@ -114,13 +117,17 @@ export default function AuthPage({ register = false }) {
   const { authenticate } = useAuth();
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
+  const [recoveryEmail, setRecoveryEmail] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const focusError = useRef(null);
   const roleKey = params.get('role');
   const selectedRole = Object.hasOwn(roles, roleKey) ? roleKey : 'explorer';
   const title = register ? 'Create your account.' : 'Sign in.';
   const showRegistrationRecovery = register && formError === registrationRejected;
-  const signInPrompt = <>Already have an account? <Link to="/login" state={state}>Sign in</Link></>;
+  const showLoginRecovery = !register && formError === credentialsRejected;
+  const signInPrompt = <>Already have an account? <Link to="/login" state={recoveryEmail
+    ? { ...state, signInEmail: recoveryEmail } : state}>Sign in</Link></>;
+  const createAccount = <>New to NVIP? <Link to="/register" state={state}>Create an account</Link></>;
 
   useLayoutEffect(() => {
     focusError.current?.focus();
@@ -129,6 +136,7 @@ export default function AuthPage({ register = false }) {
 
   function editCredentials(event) {
     if (formError) setFormError('');
+    if (recoveryEmail) setRecoveryEmail('');
     if (Object.keys(fieldErrors).length) setFieldErrors(validateCredentials(event.currentTarget.form, register));
   }
 
@@ -152,12 +160,14 @@ export default function AuthPage({ register = false }) {
         : { email: fields.email, password: fields.password });
       navigate(state?.from || '/hub', { replace: true });
     } catch (reason) {
+      if (register && reason?.status === 409) setRecoveryEmail(fields.email.trim());
       setFormError(accountError(reason, register));
     } finally { setBusy(false); }
   }
 
   function selectRole(role) {
     setFormError('');
+    setRecoveryEmail('');
     const next = new URLSearchParams(params);
     next.set('role', role);
     setParams(next, { replace: true, preventScrollReset: true, state });
@@ -176,7 +186,8 @@ export default function AuthPage({ register = false }) {
         <fieldset className="auth-credentials" aria-label="Account credentials" onChange={editCredentials} disabled={busy}>
           {register && <CredentialField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} error={fieldErrors.name} />}
           <CredentialField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'}
-            required maxLength={255} error={fieldErrors.email} />
+            required maxLength={255} error={fieldErrors.email} defaultValue={!register && typeof state?.signInEmail === 'string'
+              ? state.signInEmail : undefined} />
           <CredentialField id="password" name="password" label="Password" type="password" required
             hint={register ? 'Use 12 to 128 characters.' : undefined} autoCapitalize="none" spellCheck={false}
             autoComplete={register ? 'new-password' : 'current-password'} error={fieldErrors.password} />
@@ -188,14 +199,15 @@ export default function AuthPage({ register = false }) {
           <div>
             <p role="alert">{formError}</p>
             {showRegistrationRecovery && <p className="auth-recovery">{signInPrompt}</p>}
+            {showLoginRecovery && <p className="auth-recovery">{createAccount}</p>}
           </div>
         </div>}
         <Button className="auth-submit" type="submit" disabled={busy}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>
       </form>
-      {!showRegistrationRecovery && <p className="auth-switch">
-        {register ? signInPrompt : <>New to NVIP? <Link to="/register" state={state}>Create an account</Link></>}
+      {!showRegistrationRecovery && !showLoginRecovery && <p className="auth-switch">
+        {register ? signInPrompt : createAccount}
       </p>}
     </section>
   );

@@ -1,4 +1,5 @@
 import { scrollSection } from '../../hooks/scrollSection.js';
+import ReferenceLink from '../../components/common/ReferenceLink.jsx';
 import { ArrowUpRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -47,7 +48,7 @@ export default function Methodology() {
         </div>
         <figure className="methods-hero-image">
           <img src={image.src} width={image.width} height={image.height} alt={image.alt} />
-          <figcaption><strong>WASP-39 b transit light curves</strong> · Observational illustration. <a href={image.source}>{image.credit}</a></figcaption>
+          <figcaption className="reference-note"><strong>WASP-39 b transit light curves</strong> · Observational illustration. <ReferenceLink href={image.source}>{image.credit}</ReferenceLink></figcaption>
         </figure>
       </header>
       <nav className="methods-nav" aria-label="Behind the Science sections">

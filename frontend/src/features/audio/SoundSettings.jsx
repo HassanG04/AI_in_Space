@@ -11,6 +11,7 @@ const channelControls = [
   { key: 'effects', title: 'Interface effects', label: 'Interface effects preference', volume: 'Effects volume' },
 ];
 const availableTones = [
+  [audioEvents.hover, 'Hover shimmer'], [audioEvents.menu, 'Menu opening'],
   [audioEvents.navigation, 'Navigation'], [audioEvents.selection, 'Selection'],
   [audioEvents.success, 'Action completed'], [audioEvents.analysisComplete, 'Analysis completed'],
   [audioEvents.warning, 'Input warning'],
@@ -52,6 +53,8 @@ export default function SoundSettings() {
                 aria-valuetext={preferences[volumeKey] + '%'}
                 onChange={(event) => update({ [volumeKey]: event.target.valueAsNumber })} />
             </label>
+            {key === 'effects' && <label className="sound-setting"><input data-own-audio="" type="checkbox"
+              checked={preferences.hoverEffects} onChange={event => update({ hoverEffects: event.target.checked })} />Hover sounds</label>}
             {unavailable && <p>Background music is unavailable. These settings will apply when music is installed.</p>}
           </fieldset>;
         })}

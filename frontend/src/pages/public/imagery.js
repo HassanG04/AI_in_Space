@@ -8,6 +8,13 @@ export const imagery = {
     credit: 'NASA / Solar Dynamics Observatory',
     source: 'https://science.nasa.gov/resource/pumpkin-sun/',
   },
+  activeSun: {
+    src: asset('sdo-active-sun'), width: 1280, height: 1280,
+    title: 'The Active Sun at 171 Å', kind: 'SDO / AIA observation',
+    alt: 'Golden coronal loops trace magnetic activity across the Sun and around its edge in extreme ultraviolet light.',
+    credit: 'NASA/Goddard Space Flight Center Scientific Visualization Studio, the SDO Science Team, and the Virtual Solar Observatory',
+    source: 'https://svs.gsfc.nasa.gov/3980/',
+  },
   jupiter: {
     src: asset('crescent-jupiter'),
     width: 1920,
@@ -53,6 +60,19 @@ export const imagery = {
     credit: 'NASA, ESA, CSA, and J. Olmsted (STScI)',
     source: 'https://esawebb.org/images/weic2213a/',
   },
+  rockyExoplanet: {
+    src: asset('lhs-475-b'), smallSrc: asset('lhs-475-b-small'), width: 1600, height: 900,
+    title: 'LHS 475 b', kind: 'Artist’s concept',
+    alt: 'A rocky, partially illuminated exoplanet against a fine starfield.',
+    credit: 'NASA, ESA, CSA, L. Hustak (STScI)',
+    source: 'https://esawebb.org/images/weic2302b/',
+  },
+  cosmicCliffs: {
+    src: asset('cosmic-cliffs'), width: 1280, height: 741,
+    title: 'Cosmic Cliffs in Carina', kind: 'Webb NIRCam observation',
+    credit: 'NASA, ESA, CSA, and STScI',
+    source: 'https://esawebb.org/images/weic2205a/',
+  },
   earth: {
     src: asset('yukon-delta'),
     width: 1120,
@@ -72,6 +92,13 @@ export const imagery = {
     alt: 'Thousands of galaxies and bright foreground stars surround gravitationally lensed arcs in the SMACS 0723 field.',
     credit: 'NASA, ESA, CSA, and STScI',
     source: 'https://esawebb.org/images/webb-first-deep-field/',
+  },
+  einsteinRing: {
+    src: asset('webb-einstein-ring'), width: 1146, height: 1146,
+    title: 'Einstein ring', kind: 'Webb and Hubble composite',
+    alt: 'The distorted light of a distant spiral galaxy curls around the brighter core of a foreground galaxy.',
+    credit: 'ESA/Webb, NASA & CSA, G. Mahler. Acknowledgement: M. A. McDonald',
+    source: 'https://esawebb.org/images/potm2503a/',
   },
   analytics: {
     src: asset('wasp-39b-transits'),

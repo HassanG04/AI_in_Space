@@ -60,6 +60,11 @@ jobs:
             | tar -x -C "$package_dir"
           mkdir "$package_dir/frontend"
           cp -R frontend/dist "$package_dir/frontend/dist"
+          for chapter in 1 2 3; do
+            asset="audio/narration/starlight-$chapter.mp3"
+            test -s "$package_dir/frontend/dist/$asset"
+            cmp "frontend/public/$asset" "$package_dir/frontend/dist/$asset"
+          done
           printf '%s\n' "$GITHUB_SHA" > "$package_dir/AI/deployment-commit.txt"
           python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile \
             --target "$package_dir/.python_packages" -r AI/runtime-requirements.txt
@@ -138,6 +143,13 @@ jobs:
           cmp "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html"
           asset=$(python -c 'import re,sys; print(re.search(r"src=\"(/assets/[^\"]+\.js)\"",open(sys.argv[1]).read()).group(1))' "$RUNNER_TEMP/landing.html")
           curl --fail --silent --show-error --max-time 20 "https://$host$asset" -o /dev/null
+          for chapter in 1 2 3; do
+            asset="audio/narration/starlight-$chapter.mp3"
+            media_type=$(curl --fail --silent --show-error --max-time 20 \
+              --output "$RUNNER_TEMP/starlight-$chapter.mp3" --write-out '%{content_type}' "https://$host/$asset")
+            test "$media_type" = 'audio/mpeg'
+            cmp "frontend/public/$asset" "$RUNNER_TEMP/starlight-$chapter.mp3"
+          done
           sql_server=$(az webapp config appsettings list --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" \
             --query "[?name=='NVIP_SQL_SERVER'].value | [0]" --output tsv)
           curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \

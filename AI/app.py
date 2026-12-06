@@ -203,11 +203,14 @@ class Handler(BaseHTTPRequestHandler):
             if paged:
                 response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
             return self.respond(200,response)
-        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/", "/audio/music/"))):
+        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(
+            ("/assets/", "/imagery/", "/audio/music/", "/audio/narration/")
+        )):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
             if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
-                media_type = "audio/ogg" if asset.suffix.lower() == ".ogg" else guess_type(asset.name)[0]
+                audio_types = {".ogg": "audio/ogg", ".mp3": "audio/mpeg"}
+                media_type = audio_types.get(asset.suffix.lower()) or guess_type(asset.name)[0]
                 media_type = media_type or "application/octet-stream"
                 return self.respond(200, asset.read_bytes(), media_type)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")

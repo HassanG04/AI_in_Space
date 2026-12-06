@@ -109,6 +109,7 @@ test('The NASA accretion disk accompanies both account routes, with role carryov
   await page.getByRole('button', { name: 'Explore Researcher' }).click();
   await page.getByRole('link', { name: 'Begin investigating' }).click();
   await expect(page.getByRole('radio', { name: 'Researcher' })).toBeChecked();
+  await expect(page.locator('[data-route-transition]')).toHaveCount(0);
   await page.getByRole('radio', { name: 'Researcher' }).press('ArrowLeft');
   const details = page.getByRole('dialog', {name:'Explorer'});
   if (await details.isVisible()) await page.keyboard.press('Escape');

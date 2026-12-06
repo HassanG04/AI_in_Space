@@ -30,6 +30,7 @@ export function createAudioEngine({
   let scope = null;
   let revision = 0;
   let lastTone = -Infinity;
+  let lastEvent;
   let status = 'waiting';
 
   function notify() {
@@ -125,9 +126,13 @@ export function createAudioEngine({
   function play(event, fromPress = false) {
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
       !preferences.effectsVolume || !visible || !activated || science || narration || status !== 'ready' || context?.state !== 'running') return false;
+    const hover = event === audioEvents.hover;
+    if (hover && (!preferences.hoverEffects || fromPress)) return false;
     const time = now();
-    if (!fromPress && (time - lastTone < cooldown || voice)) return false;
-    if (fromPress) stopVoice();
+    const replacesHover = !hover && lastEvent === audioEvents.hover;
+    if (!replacesHover && time - lastTone < (hover ? 320 : fromPress ? 80 : cooldown)) return false;
+    if (voice && !fromPress && !replacesHover) return false;
+    if (fromPress || replacesHover) stopVoice();
 
     const [from, to, duration] = tones[event];
     let oscillator, envelope;
@@ -140,15 +145,17 @@ export function createAudioEngine({
       oscillator.frequency.setValueAtTime(from, start);
       oscillator.frequency.linearRampToValueAtTime(to, end);
       envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(gainCeiling * preferences.effectsVolume / 100, start + 0.018);
+      const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .26 : 1);
+      envelope.gain.linearRampToValueAtTime(level, start + (hover ? .012 : .008));
       envelope.gain.linearRampToValueAtTime(0, end);
       oscillator.connect(envelope);
       envelope.connect(context.destination);
-      voice = { oscillator, envelope };
+      voice = { oscillator, envelope, event };
       oscillator.onended = () => stopVoice(false);
       oscillator.start(start);
       oscillator.stop(end);
       lastTone = time;
+      lastEvent = event;
       return true;
     } catch {
       if (voice) stopVoice();
@@ -258,6 +265,7 @@ export function createAudioEngine({
       if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
       else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
       if (!next.effects || !next.effectsVolume) stopVoice();
+      if (!next.hoverEffects && voice?.event === audioEvents.hover) stopVoice();
       syncAmbient();
       notify();
     },
@@ -280,6 +288,7 @@ export function createAudioEngine({
       const atPress = revision;
       if (await unlock(true, !atmosphereRequested) && revision === atPress) play(cue, true);
     },
+    hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),
     startSonification,
     startNarration(owner, stop, media) {

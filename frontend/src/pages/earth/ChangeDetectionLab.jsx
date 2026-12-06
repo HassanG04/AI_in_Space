@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, LoadingState, ScientificNotice } from '../../components/common/primitives.jsx';
+import ReferenceLink from '../../components/common/ReferenceLink.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useCatalogRequest } from '../exoplanets/useCatalogRequest.js';
 import ChangeResults from './ChangeResults.jsx';
@@ -182,7 +183,7 @@ export function ComparisonWorkbench({ example, unknownPair = false, gallery = fa
         </div>
         {example ? (
           <>
-            <p><a href={referencePair.sourceUrl}>{referencePair.source}</a> · {referencePair.license} · Compressed RGB · No supplied quality mask.</p>
+            <p className="reference-note"><ReferenceLink href={referencePair.sourceUrl}>{referencePair.source}</ReferenceLink> · {referencePair.license} · Compressed RGB · No supplied quality mask.</p>
             <ImageComparison before={shown.before} after={shown.after} />
           </>
         ) : (

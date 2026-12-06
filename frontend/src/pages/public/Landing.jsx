@@ -5,10 +5,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Telescope } from 'lucide-react';
 import HeroSection from '../../components/common/HeroSection.jsx';
+import ReferenceLink from '../../components/common/ReferenceLink.jsx';
+import ImageCredits from '../../components/common/ImageCredits.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
-import AmbientMotionControl from '../../features/ambient/AmbientMotionControl.jsx';
 import { useSceneActivity } from '../../features/ambient/useSceneActivity.js';
 import LandingTransit from './LandingTransit.jsx';
 import StardustHeadline from './StardustHeadline.jsx';
@@ -27,9 +28,16 @@ const destinationCopy = {
   analytics: 'Look for patterns across observations and explore what population-level analysis can reveal.',
 };
 
+const portalImages = {
+  exoplanets: imagery.rockyExoplanet,
+  earth: imagery.earth,
+  research: imagery.einsteinRing,
+  analytics: imagery.analytics,
+};
+
 const accountPaths = [
   {
-    role: 'explorer', accent: 'exoplanets', image: imagery.exoplanets, identity: 'Driven by curiosity.',
+    role: 'explorer', accent: 'exoplanets', image: imagery.cosmicCliffs, identity: 'Driven by curiosity.',
     features: ['Educational exploration', 'Interactive scientific tools', 'Accessible explanations', 'Limited literature retrieval'],
     action: 'Begin exploring', Icon: Asterisk,
   },
@@ -41,11 +49,11 @@ const accountPaths = [
 ];
 
 function ImageCredit({ image }) {
-  return <a className="image-credit" href={image.source}>{image.credit}</a>;
+  return <ReferenceLink className="image-credit" href={image.source}>{image.credit}</ReferenceLink>;
 }
 
 function DestinationPortal({ destination }) {
-  const image = imagery[destination.key];
+  const image = portalImages[destination.key];
   return (
     <article id={`destination-${destination.key}`} className="landing-portal" data-destination={destination.key} onPointerMove={(event) => {
       if (event.pointerType !== 'mouse') return;
@@ -54,10 +62,12 @@ function DestinationPortal({ destination }) {
     }}>
       <div className="landing-portal-link">
         <div className="landing-portal-media">
-          <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+          <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async"
+            srcSet={image.smallSrc ? `${image.smallSrc} 800w, ${image.src} ${image.width}w` : undefined}
+            sizes={image.smallSrc ? '(max-width: 42rem) calc(100vw - 2rem), (max-width: 80rem) 57vw, 46rem' : undefined} />
         </div>
         <div className="landing-portal-copy">
-          <p className="landing-label">{image.kind}</p>
+          <p className="landing-label">{image.title} · {image.kind}</p>
           <h3 id={`destination-${destination.key}-title`} tabIndex={-1}><Link className="card-target" to={destination.path} aria-describedby={`portal-${destination.key}-description`}>
             {destination.name}
           </Link></h3>
@@ -72,28 +82,47 @@ function DestinationPortal({ destination }) {
 
 function HeroEnvironment({ dark }) {
   const media = useRef(null);
+  const rotation = useRef(null);
+  const [active, setActive] = useState(false);
+  const [loadRotation, setLoadRotation] = useState(false);
   const visibleBody = dark ? 'saturn' : 'sun';
   const [seen, setSeen] = useState(() => ({ [visibleBody]: true }));
   if (!seen[visibleBody]) setSeen({ ...seen, [visibleBody]: true });
   const sync = useCallback((running) => {
-    if (media.current) media.current.dataset.active = String(running);
+    setActive(running);
   }, []);
   useSceneActivity(media, sync);
+  useEffect(() => {
+    const saturn = rotation.current;
+    if (!saturn) return;
+    if (dark && active) {
+      saturn.playbackRate = .45;
+      void saturn.play().catch(() => {});
+    } else saturn.pause();
+  }, [active, dark, loadRotation]);
 
   return (
-    <div className="landing-hero-media" data-theme-scene={visibleBody} ref={media}>
+    <div className="landing-hero-media" data-theme-scene={visibleBody} data-active={active} ref={media}>
       <div className="orbit-slide orbit-slide--saturn" aria-hidden={!dark}>
         <div className="saturn-scene">
-          {seen.saturn && <picture>
-            <source media="(max-width: 42rem)" srcSet={imagery.saturnJewel.mobileSrc} />
-            <img className="hero-saturn" src={imagery.saturnJewel.src} alt={imagery.saturnJewel.alt}
-              width={imagery.saturnJewel.width} height={imagery.saturnJewel.height} fetchPriority={dark ? 'high' : 'low'} />
-          </picture>}
+          {seen.saturn && <div className="saturn-plate">
+            <picture>
+              <source media="(max-width: 42rem)" srcSet={imagery.saturnJewel.mobileSrc} />
+              <img className="hero-saturn" src={imagery.saturnJewel.src} alt={imagery.saturnJewel.alt}
+                width={imagery.saturnJewel.width} height={imagery.saturnJewel.height} fetchPriority={dark ? 'high' : 'low'}
+                onLoad={() => setLoadRotation(true)} />
+            </picture>
+            {loadRotation && <video className="saturn-clouds" ref={rotation} muted loop playsInline preload="none"
+              aria-hidden="true" src={`${import.meta.env.BASE_URL}imagery/cassini-saturn-rotation.mp4`}
+              onPlaying={(event) => { event.currentTarget.dataset.ready = 'true'; }} />}
+          </div>}
         </div>
       </div>
       <div className="orbit-slide orbit-slide--sun" aria-hidden={dark}>
-        {seen.sun && <img className="hero-sun" src={imagery.sun.src} alt={imagery.sun.alt}
-          width={imagery.sun.width} height={imagery.sun.height} fetchPriority={dark ? 'low' : 'high'} />}
+        {seen.sun && <div className="sun-plate" style={{ '--solar-observation': `url("${imagery.activeSun.src}")` }}>
+          <img className="hero-sun" src={imagery.activeSun.src} alt={imagery.activeSun.alt}
+            width={imagery.activeSun.width} height={imagery.activeSun.height} fetchPriority={dark ? 'low' : 'high'} />
+        </div>}
       </div>
       <div className="landing-starfield"><AmbientSky scene="landing" /></div>
       <div className="saturn-atmosphere" aria-hidden="true" />
@@ -125,7 +154,7 @@ function AccountPath({ path }) {
 
 export default function Landing() {
   const dark = useDarkTheme();
-  const scene = dark ? imagery.saturnJewel : imagery.sun;
+  const scene = dark ? imagery.saturnJewel : imagery.activeSun;
   const { session } = useAuth();
   const { hash, key } = useLocation();
   const page = useRef(null);
@@ -140,7 +169,8 @@ export default function Landing() {
   return (
     <div className="landing" ref={page}>
       <HeroSection eyebrow="NASA Visual Intelligence Platform"
-        title={<><span className="static-headline">Beyond observation.<br /><span>Into discovery.</span></span><StardustHeadline /></>}
+        title={<span className="static-headline">Beyond observation.<br /><span>Into discovery.</span></span>}
+        decoration={<StardustHeadline />}
         description="NVIP connects astronomical observations, Earth imagery, scientific research, and artificial intelligence in one place to explore."
         media={<HeroEnvironment dark={dark} />}
         footer={
@@ -149,12 +179,13 @@ export default function Landing() {
               <Link to="/#overview" className="landing-scroll">
                 <ArrowDown size={17} aria-hidden="true" /> Scroll to explore
               </Link>
-              <AmbientMotionControl />
             </div>
             <div className="landing-hero-credit">
-              <p>{scene.title} · {scene.kind}</p>
-              <ImageCredit image={scene} />
-              {dark && <a className="image-credit rotation-credit" href={imagery.saturnRotation.source}>See Cassini’s Saturn rotation footage</a>}
+              {dark && <div className="landing-cassini-credit">
+                <ImageCredit image={scene} />
+                <ReferenceLink className="image-credit" href={imagery.saturnRotation.source}>{imagery.saturnRotation.credit}</ReferenceLink>
+              </div>}
+              <ImageCredits images={dark ? [scene, imagery.saturnRotation] : [scene]} />
             </div>
           </div>
         }>
@@ -171,13 +202,7 @@ export default function Landing() {
         <div className="landing-portals">
           {destinations.map((destination) => <DestinationPortal key={destination.key} destination={destination} />)}
         </div>
-        <nav className="actions landing-tool-links" aria-label="Featured scientific tools">
-          <Button to="/exoplanets/ai-lab" variant="secondary">AI Analysis Lab</Button>
-          <Button to="/earth/change-detection" variant="secondary">Compare satellite images</Button>
-          <Button to="/research/assistant" variant="secondary">Ask NVIP</Button>
-        </nav>
       </section>
-
 
       {session ? <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>
         <SectionHeading id="accounts-title" title="Continue exploring"

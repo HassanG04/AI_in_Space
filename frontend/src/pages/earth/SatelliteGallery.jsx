@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ReferenceLink from '../../components/common/ReferenceLink.jsx';
 import { ComparisonWorkbench } from './ChangeDetectionLab.jsx';
 import { ObservationImage } from './ImageComparison.jsx';
 import { imagery } from '../public/imagery.js';
@@ -26,7 +27,7 @@ export default function SatelliteGallery() {
           <p className="earth-label">Educational observation</p><h2>{educationalImage.title}</h2>
           <p>Landsat 7 ETM+ · September 22, 2002 · Natural-color observation. The winding channels and sediment trace the interaction between river and coast.</p>
           <p>This single scene has no compatible paired input in the gallery.</p>
-          <p><a href={educationalImage.source}>{educationalImage.credit}</a></p>
+          <p className="reference-note"><ReferenceLink href={educationalImage.source}>{educationalImage.credit}</ReferenceLink></p>
         </div>
       </section>
     </div>

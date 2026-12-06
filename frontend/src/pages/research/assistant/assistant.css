@@ -2,15 +2,75 @@
 .ask-intro {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  padding-block: var(--space-4) var(--space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 33%);
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-4) var(--space-6);
   border-bottom: var(--border) solid var(--orbital-border);
 }
 .ask-intro > div { max-width: 41rem; }
 .ask-intro nav { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: .875rem; color: var(--cosmic-dust); }
 .ask-intro h1 { max-width: 16ch; margin-block: var(--space-4); font-size: clamp(2.4rem, 5.5vw, 4.75rem); line-height: 1; letter-spacing: -.055em; }
 .ask-intro p { max-width: 52ch; }
-.ask-orbit { position: absolute; z-index: -1; right: 2%; top: 0; width: min(30%, 17rem); color: var(--accent); opacity: .65; }
+.ask-companion {
+  --companion-light: #52c6ff;
+  position: relative;
+  isolation: isolate;
+  justify-self: center;
+  width: min(100%, 17rem);
+  margin: 0;
+  text-align: center;
+}
+.ask-companion::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8% -8% 10%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--companion-light) 34%, transparent), transparent 70%);
+  opacity: .55;
+}
+.ask-companion-stars {
+  position: absolute;
+  inset: 5%;
+  background:
+    radial-gradient(circle at 14% 19%, var(--accent) 1px, transparent 2px),
+    radial-gradient(circle at 93% 27%, var(--accent) 1px, transparent 2px),
+    radial-gradient(circle at 86% 47%, var(--accent) .5px, transparent 1.5px),
+    radial-gradient(circle at 8% 54%, var(--accent) .5px, transparent 1.5px);
+  opacity: .48;
+  pointer-events: none;
+}
+.ask-companion-portrait { position: relative; isolation: isolate; }
+.ask-companion-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(#000 72%, transparent 100%);
+}
+.ask-companion-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 25% 22% 53% 39%;
+  background: radial-gradient(ellipse, var(--companion-light), transparent 69%);
+  mix-blend-mode: screen;
+  opacity: .08;
+  pointer-events: none;
+}
+.ask-companion figcaption { color: var(--cosmic-dust); font-size: .75rem; }
+.ask-companion[data-state="pending"] .ask-companion-portrait::after { opacity: .3; }
+.ask-companion[data-state="error"] { --companion-light: #e7ae64; }
+.ask-companion[data-state="error"] .ask-companion-portrait::after { opacity: .23; }
+.ask-companion[data-moving="true"] .ask-companion-portrait { animation: ask-companion-float 7s ease-in-out infinite; }
+.ask-companion[data-moving="true"] .ask-companion-stars { animation: ask-companion-stars 11s ease-in-out infinite; }
+.ask-companion[data-moving="true"][data-state="pending"] .ask-companion-portrait::after { animation: ask-companion-process 2s ease-in-out infinite; }
+.ask-companion[data-moving="true"][data-state="complete"] .ask-companion-portrait::after { animation: ask-companion-settle 1.25s ease-out; }
+@keyframes ask-companion-float { 50% { transform: translateY(-.35rem); } }
+@keyframes ask-companion-stars { 50% { opacity: .21; transform: translate(.35rem, -.4rem); } }
+@keyframes ask-companion-process { 50% { opacity: .48; } }
+@keyframes ask-companion-settle { from { opacity: .5; } }
+html[data-high-contrast="true"] .ask-companion-stars,
+html[data-high-contrast="true"] .ask-companion::before { opacity: 0; }
 .ask-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .ask-panel { display: grid; gap: var(--space-4); min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); background: var(--midnight); border: var(--border) solid var(--orbital-border); border-radius: var(--radius-card); }
 .ask-panel-title { display: flex; align-items: center; gap: var(--space-2); }
@@ -58,5 +118,6 @@
   .ask-suggestions ul { grid-template-columns: minmax(0, 1fr); }
   .ask-panel { padding-inline: 12px; }
   .ask-intro h1 { font-size: clamp(1.7rem, 9vw, 2.4rem); }
-  .ask-orbit { opacity: .24; }
+  .ask-intro { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 30%); }
+  .ask-companion figcaption { font-size: .7rem; }
 }

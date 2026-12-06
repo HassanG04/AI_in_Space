@@ -14,6 +14,11 @@ import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/public/NotFound.jsx';
 
 import { LoadingState } from './components/common/primitives.jsx';
+import RouteTransition from './components/navigation/RouteTransition.jsx';
+
+function RoutePending(props) {
+  return <div data-route-pending><LoadingState {...props} /></div>;
+}
 
 const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCurveLab.jsx'));
 const CandidateObservatory = lazy(() => import('./pages/exoplanets/CandidateObservatory.jsx'));
@@ -80,18 +85,18 @@ function AppFrame() {
     previousRoute.current = { pathname, key };
   }, [pathname, hash, key, navigationType]);
 
-  return <Outlet />;
+  return <RouteTransition><Outlet /></RouteTransition>;
 }
 
 const router = createBrowserRouter(createRoutesFromElements(
     <Route element={<AccessibilityProvider><AudioProvider><AuthProvider><AppFrame /></AuthProvider></AudioProvider></AccessibilityProvider>}>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
-        <Route path="accessibility" element={<Suspense fallback={<LoadingState />}><PreferencesPage /></Suspense>} />
+        <Route path="accessibility" element={<Suspense fallback={<RoutePending />}><PreferencesPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route element={<MethodologyLayout />}>
-        <Route path="methodology" element={<Suspense fallback={<LoadingState />}><Methodology /></Suspense>} />
+        <Route path="methodology" element={<Suspense fallback={<RoutePending />}><Methodology /></Suspense>} />
       </Route>
       <Route element={<AuthLayout />}>
         <Route path="login" element={<AuthPage key="login" />} />
@@ -99,37 +104,37 @@ const router = createBrowserRouter(createRoutesFromElements(
       </Route>
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
-          <Route path="hub" element={<Suspense fallback={<LoadingState />}><Hub /></Suspense>} />
+          <Route path="hub" element={<Suspense fallback={<RoutePending />}><Hub /></Suspense>} />
         </Route>
         <Route element={<WorkspaceLayout />}>
-          <Route path="exoplanets" element={<Suspense fallback={<LoadingState />}><ExoplanetDiscovery /></Suspense>} />
-          <Route path="earth" element={<Suspense fallback={<LoadingState />}><EarthDiscovery /></Suspense>} />
-          <Route path="research" element={<Suspense fallback={<LoadingState />}><ResearchDiscovery /></Suspense>} />
-          <Route path="analytics" element={<Suspense fallback={<LoadingState />}><AnalyticsDiscovery /></Suspense>} />
+          <Route path="exoplanets" element={<Suspense fallback={<RoutePending />}><ExoplanetDiscovery /></Suspense>} />
+          <Route path="earth" element={<Suspense fallback={<RoutePending />}><EarthDiscovery /></Suspense>} />
+          <Route path="research" element={<Suspense fallback={<RoutePending />}><ResearchDiscovery /></Suspense>} />
+          <Route path="analytics" element={<Suspense fallback={<RoutePending />}><AnalyticsDiscovery /></Suspense>} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
-            if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ExoplanetCatalog /></Suspense>} />;
-            if (path === '/exoplanets/catalog/:id') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><CandidateObservatory /></Suspense>} />;
+            if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ExoplanetCatalog /></Suspense>} />;
+            if (path === '/exoplanets/catalog/:id') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><CandidateObservatory /></Suspense>} />;
             if (path === '/exoplanets/light-curves') {
               return <Route key={path} path={path} element={
-                <Suspense fallback={<LoadingState message="Loading Light Curve Lab…" />}><LightCurveLab /></Suspense>
+                <Suspense fallback={<RoutePending message="Loading Light Curve Lab…" />}><LightCurveLab /></Suspense>
               } />;
             }
             if (path === '/exoplanets/ai-lab') {
               return <Route key={path} path={path} element={
-                <Suspense fallback={<LoadingState message="Loading AI Analysis Lab…" />}><AIAnalysisLab /></Suspense>
+                <Suspense fallback={<RoutePending message="Loading AI Analysis Lab…" />}><AIAnalysisLab /></Suspense>
               } />;
             }
-            if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><SatelliteGallery /></Suspense>} />;
-            if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ChangeDetectionLab /></Suspense>} />;
-            if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><AskNvip /></Suspense>} />;
-            if (path === '/research/workspaces') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ResearchWorkspaces /></Suspense>} />;
-            if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificLiterature /></Suspense>} />;
-            if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ScientificAnalytics /></Suspense>} />;
-            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense key={path} fallback={<LoadingState />}><DashboardBuilder /></Suspense>} />;
-            return <Route key={path} path={path} element={<Suspense fallback={<LoadingState />}><ToolPage destination={destination} tool={tool} /></Suspense>} />;
+            if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><SatelliteGallery /></Suspense>} />;
+            if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ChangeDetectionLab /></Suspense>} />;
+            if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><AskNvip /></Suspense>} />;
+            if (path === '/research/workspaces') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ResearchWorkspaces /></Suspense>} />;
+            if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificLiterature /></Suspense>} />;
+            if (path === '/analytics/scientific') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificAnalytics /></Suspense>} />;
+            if (path === '/analytics/builder') return <Route key={path} path={path} element={<Suspense key={path} fallback={<RoutePending />}><DashboardBuilder /></Suspense>} />;
+            return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ToolPage destination={destination} tool={tool} /></Suspense>} />;
           }))}
-          <Route path="account" element={<Suspense fallback={<LoadingState />}><Account /></Suspense>} />
+          <Route path="account" element={<Suspense fallback={<RoutePending />}><Account /></Suspense>} />
         </Route>
       </Route>
     </Route>

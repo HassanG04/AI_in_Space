@@ -1,8 +1,11 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CircleHelp, Send, Telescope } from 'lucide-react';
 import { Button } from '../../../components/common/primitives.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
+import { useSceneActivity } from '../../../features/ambient/useSceneActivity.js';
+import { useAudio } from '../../../features/audio/context.js';
+import { audioEvents } from '../../../features/audio/tones.js';
 import { candidatePath } from '../../exoplanets/catalogApi.js';
 import { readSourceContext } from '../sourceContext.js';
 import { askResearchQuestion, evidenceIndex, questionLength, questionLimit, readAssistantContext } from './assistantBoundary.js';
@@ -23,25 +26,27 @@ const suggestions = {
   ],
 };
 
-function OrbitDiagram() {
+function AssistantCompanion({ state }) {
+  const scene = useRef(null);
+  const sync = useCallback((active) => {
+    if (scene.current) scene.current.dataset.moving = String(active);
+  }, []);
+  useSceneActivity(scene, sync);
+
   return (
-    <svg className="ask-orbit" viewBox="0 0 260 170" aria-hidden="true" fill="none">
-      <g transform="translate(132 84) rotate(-26)" stroke="currentColor">
-        <ellipse rx="34" ry="20" opacity=".75" />
-        <ellipse rx="62" ry="36" opacity=".55" />
-        <ellipse rx="89" ry="51" opacity=".4" />
-        <ellipse rx="115" ry="67" opacity=".22" />
-        <path d="M-117 0H117 M0-68V68" strokeDasharray="2 7" opacity=".32" />
-        <circle cx="0" cy="0" r="5" fill="currentColor" />
-        <circle cx="47" cy="-23" r="4" fill="currentColor" />
-        <circle cx="-75" cy="28" r="3" fill="currentColor" />
-        <circle cx="100" cy="33" r="3" fill="currentColor" />
-      </g>
-    </svg>
+    <figure ref={scene} className="ask-companion" data-state={state}>
+      <div className="ask-companion-stars" aria-hidden="true" />
+      <div className="ask-companion-portrait">
+        <img src={`${import.meta.env.BASE_URL}imagery/nvip-companion.webp`}
+          width="680" height="627" alt="NVIP’s astronaut robot companion" />
+      </div>
+      <figcaption>AI-generated illustration</figcaption>
+    </figure>
   );
 }
 
 function AssistantWorkspace({ initial, researcher }) {
+  const { play } = useAudio();
   const [draft, setDraft] = useState(initial.draft);
   const [turns, setTurns] = useState([]);
   const composer = useRef(null);
@@ -80,10 +85,12 @@ function AssistantWorkspace({ initial, researcher }) {
       const reply = await askResearchQuestion(question, controller.signal, history);
       if (active.current !== request || controller.signal.aborted) return;
       updateTurn(id, { state: 'complete', reply });
+      play(audioEvents.success);
       setDraft((current) => current.trim() === question ? '' : current);
     } catch (error) {
       if (active.current === request && !controller.signal.aborted) {
         updateTurn(id, { state: 'error', error: error.message });
+        play(audioEvents.warning);
       }
     } finally {
       if (active.current === request) active.current = null;
@@ -114,7 +121,7 @@ function AssistantWorkspace({ initial, researcher }) {
             ? 'Frame a scientific question around observations, methods, and the quality of the available evidence.'
             : 'Explore scientific questions through evidence, observations, and research.'}</p>
         </div>
-        <OrbitDiagram />
+        <AssistantCompanion state={latest?.state === 'cancelled' ? 'idle' : latest?.state ?? 'idle'} />
       </header>
 
       <div className="ask-grid">

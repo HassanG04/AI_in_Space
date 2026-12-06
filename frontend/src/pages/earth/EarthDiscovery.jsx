@@ -1,4 +1,6 @@
 import { Globe2, Layers3, ScanLine } from 'lucide-react';
+import ReferenceLink from '../../components/common/ReferenceLink.jsx';
+import ImageCredits from '../../components/common/ImageCredits.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { referencePair } from './observations.js';
@@ -27,7 +29,9 @@ export default function EarthDiscovery() {
             <Button to="/earth/change-detection" variant="secondary">Compare images</Button>
           </div>
         </div>
-        <p className="earth-credit">Yukon Delta · Landsat 7 · Educational image<br /><a href={educationalImage.source}>{educationalImage.credit}</a></p>
+        <aside className="earth-credit" aria-label="Earth Observation hero image">
+          <ImageCredits images={[educationalImage]} />
+        </aside>
       </section>
       <section className="earth-stack">
         <SectionHeading title="Read the same place twice"
@@ -42,7 +46,7 @@ export default function EarthDiscovery() {
         <h2>Revisit a documented pair</h2>
         <p>Move between two April observations from the project’s DynamicEarthNet example. Clouds, shadows and seasonal conditions can affect what you see.</p>
         <ImageComparison before={referencePair.before} after={referencePair.after} title="Repeat observation" />
-        <p className="earth-note"><a href={referencePair.sourceUrl}>{referencePair.source}</a> · {referencePair.license}</p>
+        <p className="earth-note reference-note"><ReferenceLink href={referencePair.sourceUrl}>{referencePair.source}</ReferenceLink> · {referencePair.license}</p>
       </section>
     </div>
   );

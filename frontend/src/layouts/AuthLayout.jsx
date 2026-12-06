@@ -1,14 +1,12 @@
 import ThemeToggle from '../features/accessibility/ThemeToggle.jsx';
-import { Link, Outlet, useBlocker } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Logo from '../components/branding/Logo.jsx';
 import AmbientSky from '../features/ambient/AmbientSky.jsx';
-import AmbientMotionControl from '../features/ambient/AmbientMotionControl.jsx';
 import { useSceneActivity } from '../features/ambient/useSceneActivity.js';
 import SoundToggle from '../features/audio/SoundToggle.jsx';
 import { useAudio } from '../features/audio/context.js';
-import { useCallback, useEffect, useRef } from 'react';
-import { accretionExit } from '../pages/account/accretionExit.js';
+import { useCallback, useRef } from 'react';
 import '../pages/account/auth.css';
 
 function tiltHorizon(event) {
@@ -22,7 +20,6 @@ function tiltHorizon(event) {
 export default function AuthLayout() {
   const { onNavigationClick } = useAudio();
   const disk = useRef(null);
-  const layout = useRef(null);
   const sync = useCallback((active) => {
     const video = disk.current;
     const image = video?.closest('.auth-image');
@@ -31,12 +28,8 @@ export default function AuthLayout() {
     else video?.pause();
   }, []);
   useSceneActivity(disk, sync);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state === 'blocked') return accretionExit(layout.current, disk.current, blocker.proceed);
-  }, [blocker]);
   return (
-    <div className="auth-layout" ref={layout} inert={blocker.state === 'blocked'} data-departing={blocker.state !== 'unblocked'}>
+    <div className="auth-layout" data-departing="false">
       <a className="skip-link" href="#main-content">Skip to account form</a>
       <header className="auth-header">
         <Link to="/" className="auth-brand" onClick={onNavigationClick}><Logo variant="primary" size={46} /><span className="sr-only"> Home</span></Link>
@@ -67,7 +60,6 @@ export default function AuthLayout() {
           <span>Black hole accretion disk · Simulation</span>
           <a href="https://svs.gsfc.nasa.gov/13326/" target="_blank" rel="noreferrer"
             aria-label="NASA Goddard / Jeremy Schnittman (opens in a new tab)">NASA Goddard / Jeremy Schnittman</a>
-          <AmbientMotionControl />
         </figcaption>
       </figure>
     </div>
