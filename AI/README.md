@@ -22,7 +22,7 @@ The split uses mission plus star ID, seed 42, 60% train, 20% validation and 20% 
 | Model | Input | Train | Validation | Held-out | Accuracy | Balanced accuracy | Average precision |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Tabular RBF SVM | Mission, period, duration, depth, and duration/period | 6,071 | 2,039 | 2,018 | 79.8% | 81.6% | 78.1% |
-| Visual RBF SVM | 48 × 32 spatial occupancy of a 96 × 64 phase-folded curve image | 160 | 53 | 40 | 77.5% | 78.1% | 88.2% |
+| Visual RBF SVM | 48 Ã— 32 spatial occupancy of a 96 Ã— 64 phase-folded curve image | 160 | 53 | 40 | 77.5% | 78.1% | 88.2% |
 
 Logistic regression was also evaluated. Detailed validation and held-out results, per-mission metrics and artifact checksums are in [manifest.json](models/manifest.json). Exported scores reproduce the native scikit-learn decision margins on every test input. Scores are uncalibrated margins, not planet probabilities.
 
@@ -34,7 +34,7 @@ illustrate the other model output. All test metrics use the full held-out set.
 
 ## Research-priority model
 
-The rubric scores small radius (30%), moderate irradiation (35%), transit depth (20%), and host brightness (15%). It uses the original Kepler and TESS catalog measured fields, avoids substituting values for missing observations, and requires radius, irradiation and at least 85% evidence coverage to assign high/low. Score ≥60 is high priority. These are explicit provisional weights and a threshold for the prototype; no ground-truth research-priority or habitability labels exist for supervised validation. The sensitivity at thresholds 50/60/70 is 338/111/18 high-priority entries. The threshold should be reviewed by the project team.
+The rubric scores small radius (30%), moderate irradiation (35%), transit depth (20%), and host brightness (15%). It uses the original Kepler and TESS catalog measured fields, avoids substituting values for missing observations, and requires radius, irradiation and at least 85% evidence coverage to assign high/low. Score â‰¥60 is high priority. These are explicit provisional weights and a threshold for the prototype; no ground-truth research-priority or habitability labels exist for supervised validation. The sensitivity at thresholds 50/60/70 is 338/111/18 high-priority entries. The threshold should be reviewed by the project team.
 
 The catalog includes 11,457 confirmed or unresolved candidate entries, 111 high, 10,840 low and 506 insufficient evidence. A case-normalized unique exact-name match adds cleaned confirmed-planet context for 2,697 Kepler entries. Contextual distance and mass are from Fares' cleaned table and may be imputed. They are not score inputs. Hassan's Earth-imagery change dataset and the space-weather/near-Earth-object datasets do not contain exoplanet transit or habitability observations. Their use as features would create spurious associations. Shahd's datasets are excluded.
 
@@ -46,10 +46,10 @@ Install the training stack used on Windows (Python 3.14, numpy 2.5.4, pandas 3.1
 
 | Endpoint | Input | Output |
 |---|---|---|
-| GET /api/health | — | model availability |
-| GET /api/metrics | — | held-out metrics |
+| GET /api/health | â€” | model availability |
+| GET /api/metrics | â€” | held-out metrics |
 | POST /api/classify/tabular | mission, period_days, duration_hr, depth_ppm | class and decision margin |
-| POST /api/classify/image | image as base64 PNG (96 × 64 dark-on-white plot) | class and decision margin |
+| POST /api/classify/image | image as base64 PNG (96 Ã— 64 dark-on-white plot) | class and decision margin |
 | POST /api/priority | mission, planet_radius (Earth radii), insolation (Earth flux), depth_ppm, magnitude | score, priority, evidence coverage, components |
 | GET /api/catalog | optional q, mission, priority | up to 40 matched entries |
 | POST /api/auth/register | full_name, email, password | Explorer account |
@@ -85,7 +85,7 @@ resized onto the later image's pixel grid if their sizes differ. The user is
 responsible for matching the map footprint and alignment. The page displays
 optional date labels, an adjustable change overlay, and estimated net vegetation
 and water changes. An optional binary grayscale PNG excludes clouds, shadows and other
-invalid pixels. The April 2018–2019 DynamicEarthNet validation example has no
+invalid pixels. The April 2018â€“2019 DynamicEarthNet validation example has no
 cloud mask. The [model release](../models/rgb-change-v2/README.md) documents
 the multipart request, benchmark, limitations and attribution.
 
@@ -101,8 +101,10 @@ availability at `/api/health` under `satellite_change`.
 
 ### Registered vegetation comparison
 
-Select **Registered vegetation · RGB v3** in the Earth gallery or send the same multipart request with `?model=change-registered-v3`. The default remains `change-sentinel-v2`. The registered option reports `alignment.shift_px` as the later observation's displacement from the earlier observation (x right, y down, on a 256-pixel analysis canvas). `alignment.residual_px` is the 65th percentile disagreement among tile or feature displacement estimates. A missing estimate is JSON null. `inconclusive_reason` is null on evaluated pairs. On abstention the overlay marks excluded cells, `valid_pixels` is zero, and the gallery withholds the estimate. Treat zero count fields on an abstention as unavailable. RGB water remains inconclusive.
+Select **Registered vegetation Â· RGB v3** in the Earth gallery or send the same multipart request with `?model=change-registered-v3`. The default remains `change-sentinel-v2`. The registered option reports `alignment.shift_px` as the later observation's displacement from the earlier observation (x right, y down, on a 256-pixel analysis canvas). `alignment.residual_px` is the 65th percentile disagreement among tile or feature displacement estimates. A missing estimate is JSON null. `inconclusive_reason` is null on evaluated pairs. On abstention the overlay marks excluded cells, `valid_pixels` is zero, and the gallery withholds the estimate. Treat zero count fields on an abstention as unavailable. RGB water remains inconclusive.
 
 Run locally with the existing AI requirements and satellite environment setting above. The small trained ONNX is in [models/rgb-change-v3](../models/rgb-change-v3/manifest.json) and uses the existing Sentinel v2 weights as a second input to the decision. The [evaluation and reproduction instructions](evaluations/2026-12-05/README.md#registered-rgb-vegetation-release) describe the eligible result and its limits.
 
-The optional **Registered vegetation · RGB v3.1** choice uses the same upload fields with `?model=change-registered-v3-1`. Read `mode_used` for `registered_predicted`, `predicted_unregistered` or `abstained`. The displacement and residual are in `alignment` and the withholding reason is in `inconclusive_reason`. Small, confidently verified translations can return a measured estimate. See the [evaluation and geographic limitations](evaluations/2026-12-05/followup-report.md).
+The optional **Registered vegetation Â· RGB v3.1** choice uses the same upload fields with `?model=change-registered-v3-1`. Read `mode_used` for `registered_predicted`, `predicted_unregistered` or `abstained`. The displacement and residual are in `alignment` and the withholding reason is in `inconclusive_reason`. Small, confidently verified translations can return a measured estimate. See the [evaluation and geographic limitations](evaluations/2026-12-05/followup-report.md).
+
+The [December 6 independent-region evaluation](evaluations/2026-12-06/README.md) covers RGB vegetation, a separate six-band water experiment, and the [transit classifiers](evaluations/2026-12-06/transit-learning-curve.md). The evaluated candidates did not qualify for deployment.
