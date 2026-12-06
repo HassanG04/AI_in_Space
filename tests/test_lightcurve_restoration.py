@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.lightcurve_views import binned, clean, phase, views
-from scripts.restore_lightcurve_archive import database, discover
+from scripts.restore_lightcurve_archive import database, discover, ffi_products, flux_column
 
 
 class ArchiveTests(unittest.TestCase):
@@ -30,6 +30,26 @@ class ArchiveTests(unittest.TestCase):
             finally:
                 reader.close()
                 writer.close()
+
+    def test_ffi_lookup_excludes_targets_and_products_outside_scope(self):
+        name = "hlsp_tess-spoc_tess_phot_0000000001122079-s0022_tess_v1_lc.fits"
+        url = "mast:HLSP/tess-spoc/s0022/target/0000/0000/0112/2079/" + name
+        row = {"target_name":"1122079","dataURL":url}
+        result = ffi_products([row,row,{"dataURL":url.replace("_lc.fits","_tp.fits")}],{1122079})
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0][1:4],(1122079,22,name))
+        with self.assertRaisesRegex(ValueError, "identity"):
+            ffi_products([row],{222})
+
+    def test_qlp_fallback_keeps_one_version_per_sector_and_unflattened_flux(self):
+        name = "hlsp_qlp_tess_ffi_s0025-0000000008416274_tess_v01_llc.fits"
+        uri = "mast:HLSP/qlp/s0025/0000/0000/0841/6274/" + name
+        records=[{"dataURL":u,"target_name":"8416274"} for u in [uri.replace("v01","v02"),uri]]
+        rows=ffi_products(records,{8416274},qlp=True)
+        self.assertEqual(len(rows),1)
+        self.assertIn("v02",rows[0][3])
+        self.assertEqual(flux_column(name),"SAP_FLUX")
+        self.assertEqual(flux_column("tess-example.fits"),"PDCSAP_FLUX")
 
     def test_sector_index_deduplicates_and_filters_targets(self):
         a = Mock()

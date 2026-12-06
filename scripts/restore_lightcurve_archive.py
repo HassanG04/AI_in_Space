@@ -96,6 +96,74 @@ def discover(archive, mission, unit, stars):
     return rows
 
 
+FFI_ROOT = "https://archive.stsci.edu/hlsps/"
+FFI_ID = re.compile(r"hlsp_tess-spoc_tess_phot_(\d{16})-s(\d{4})_tess_v\d+_lc\.fits")
+
+
+QLP_ID = re.compile(r"hlsp_qlp_tess_ffi_s(\d{4})-(\d{16})_tess_v\d+_llc\.fits")
+
+
+def flux_column(name):
+    return "SAP_FLUX" if QLP_ID.fullmatch(name) else "PDCSAP_FLUX"
+
+
+def ffi_products(observations, targets, qlp=False):
+    """Accept only the requested TIC light curves and their exact MAST paths."""
+    rows = {}
+    for row in observations:
+        uri = str(row["dataURL"])
+        name = uri.rsplit("/",1)[-1]
+        matched = (QLP_ID if qlp else FFI_ID).fullmatch(name)
+        if not matched:
+            continue
+        tic,sector = matched.groups()[::-1] if qlp else matched.groups()
+        base = f"qlp/s{sector}/" if qlp else f"tess-spoc/s{sector}/target/"
+        path = base + "/".join(tic[i:i+4] for i in range(0,16,4)) + "/" + name
+        if (int(tic) not in targets or int(row["target_name"]) != int(tic)
+                or uri != "mast:HLSP/" + path):
+            raise ValueError("Unexpected full-frame product identity or path")
+        key=(tic,sector)
+        def revision(product):
+            return int(product.rsplit("_v",1)[1].split("_",1)[0])
+        if key not in rows or revision(rows[key][3]) < revision(name):
+            rows[key] = ("TESS",int(tic),int(sector),name,FFI_ROOT+path,None)
+    return list(rows.values())
+
+
+def inventory_ffi(db, rate, qlp=False):
+    from astroquery.mast import Observations
+    if not db.execute("SELECT 1 FROM inventory WHERE mission='TESS'").fetchone():
+        raise ValueError("Run the standard inventory first")
+    if db.execute("SELECT 1 FROM inventory WHERE mission='TESS' AND status!='done'").fetchone():
+        raise ValueError("Complete the two-minute inventory before considering alternate cadences")
+    if qlp and db.execute("SELECT 1 FROM inventory WHERE mission='TESS-FFI' AND status!='done'").fetchone():
+        raise ValueError("Finish full-frame SPOC inventory before QLP")
+    family = "TESS-QLP" if qlp else "TESS-FFI"
+    db.execute("""INSERT OR IGNORE INTO inventory
+        SELECT ?,star,'queued',NULL FROM target WHERE mission='TESS'
+        AND star NOT IN (SELECT star FROM product WHERE mission='TESS')""",(family,))
+    db.commit()
+    ids = [r[0] for r in db.execute("SELECT unit FROM inventory WHERE mission=? AND status!='done' ORDER BY unit",(family,))]
+    for offset in range(0,len(ids),30):
+        batch=ids[offset:offset+30]
+        for attempt in range(4):
+            time.sleep(max(1/rate,2**attempt))
+            try:
+                hits=Observations.query_criteria(provenance_name="QLP" if qlp else "TESS-SPOC",target_name=[str(n) for n in batch])
+                rows=ffi_products(hits,set(batch),qlp)
+                break
+            except (OSError,ValueError,requests.RequestException) as exc:
+                if attempt==3:
+                    db.executemany("UPDATE inventory SET status='failed',error=? WHERE mission=? AND unit=?",
+                                   [(str(exc),family,n) for n in batch])
+                    db.commit()
+                    raise
+        db.executemany("INSERT OR IGNORE INTO product(mission,star,segment,id,url,bytes) VALUES (?,?,?,?,?,?)",rows)
+        db.executemany("UPDATE inventory SET status='done',error=NULL WHERE mission=? AND unit=?",
+                       [(family,n) for n in batch])
+        db.commit()
+
+
 def retrieve(archive, cache, row):
     from astropy.io import fits
     mission, star, segment, product, url, expected = row
@@ -112,14 +180,16 @@ def retrieve(archive, cache, row):
         actual = header["SECTOR" if tess else "QUARTER"]
         if segment is not None and segment != actual:
             raise ValueError("FITS sector mismatch")
-        if "PDCSAP_FLUX" not in hdus[1].columns.names:
-            raise ValueError("Missing PDCSAP_FLUX")
+        if flux_column(product) not in hdus[1].columns.names:
+            raise ValueError("Missing "+flux_column(product))
         hdus.verify("exception")
         header_warning = any(hdu.verify_checksum() == 0 or hdu.verify_datasum() == 0 for hdu in hdus)
         if header_warning and not object_verified:
             from astroquery.mast import Observations
             uri = ("mast:TESS/product/" + product if tess else
                    "mast:Kepler/url/missions/kepler/lightcurves/" + url.split("lightcurves/")[1])
+            if url.startswith(FFI_ROOT):
+                uri = "mast:HLSP/" + url.removeprefix(FFI_ROOT)
             with tempfile.TemporaryDirectory(dir=cache) as tmp:
                 copy = Path(tmp) / product
                 status, message, _ = Observations.download_file(uri, local_path=str(copy), cache=False)
@@ -173,7 +243,7 @@ def run(args):
         units.extend(("Kepler", int(n)) for n in sorted(t.loc[t.mission == "Kepler", "star_id"].unique()))
         db.executemany("INSERT OR IGNORE INTO inventory VALUES (?,?,'queued',NULL)", units)
         db.commit()
-        pending = db.execute("SELECT mission,unit FROM inventory WHERE status!='done' ORDER BY rowid").fetchall()
+        pending = db.execute("SELECT mission,unit FROM inventory WHERE mission IN ('Kepler','TESS') AND status!='done' ORDER BY rowid").fetchall()
         def collect(item):
             return discover(archive, *item, stars)
         for item, rows, error in jobs(collect, pending, args):
@@ -182,8 +252,15 @@ def run(args):
             db.execute("UPDATE inventory SET status=?,error=? WHERE mission=? AND unit=?",
                        ("failed" if error else "done", error, *item))
             db.commit()
-    if args.mode in {"fetch", "all"}:
+    if args.mode in {"ffi","all","qlp"}:
+        inventory_ffi(db, args.rate)
+    if args.mode in {"qlp","all"}:
+        inventory_ffi(db,args.rate,qlp=True)
+    if args.mode in {"fetch", "all", "ffi", "qlp"}:
         pending = db.execute("SELECT mission,star,segment,id,url,bytes FROM product WHERE status!='ok' ORDER BY star,id").fetchall()
+        if args.mode in {"ffi","qlp"}:
+            prefix = "hlsp_tess-spoc" if args.mode=="ffi" else "hlsp_qlp"
+            pending = [row for row in pending if row[3].startswith(prefix)]
         def fetch(row):
             if shutil.disk_usage(cache).free < args.reserve_gib * 2**30:
                 raise OSError("Disk reserve reached; resume on a larger volume")
@@ -226,7 +303,7 @@ def jobs(function, items, args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    parser.add_argument("--mode", choices=["all", "inventory", "fetch"], default="all")
+    parser.add_argument("--mode", choices=["all", "inventory", "fetch", "ffi", "qlp"], default="all")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--rate", type=float, default=4)
     parser.add_argument("--reserve-gib", type=int, default=12)

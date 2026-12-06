@@ -12,6 +12,7 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
+from restore_lightcurve_archive import flux_column
 from lightcurve_views import VERSION, VIEWS, clean, partitions, views
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +64,7 @@ def raw_curve(cache, products, mission, star):
             if hdus[0].header["TICID" if tess else "KEPLERID"] != star:
                 raise ValueError(f"target identity mismatch for {row.id}")
             d = hdus[1].data
-            parts.append(pd.DataFrame(dict(time=d["TIME"].astype(float), flux=d["PDCSAP_FLUX"].astype(float),
+            parts.append(pd.DataFrame(dict(time=d["TIME"].astype(float), flux=d[flux_column(row.id)].astype(float),
                                            quality=d["QUALITY" if tess else "SAP_QUALITY"].astype(int), segment=row.segment)))
     return pd.concat(parts, ignore_index=True)
 
@@ -76,7 +77,7 @@ def inputs(legacy, cache):
                 provenance = [{"id": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}]
                 yield mission, star, provenance, lambda: pd.read_parquet(path).rename(columns={seg: "segment"})
     else:
-        db = sqlite3.connect((cache / "manifest.sqlite").resolve().as_uri() + "?mode=ro", uri=True)
+        db = sqlite3.connect((cache / "manifest.sqlite").resolve().as_uri() + "?mode=ro", uri=True, timeout=60)
         db.execute("BEGIN")
         if db.execute("SELECT COUNT(*) FROM inventory WHERE status != 'done'").fetchone()[0]:
             raise ValueError("Finish inventory before processing stars")
@@ -136,6 +137,18 @@ def build(args):
             tmp = index.with_suffix(".tmp")
             tmp.write_text(json.dumps(prior, allow_nan=False))
             tmp.replace(index)
+        origin = "historical" if args.legacy else "Kepler-LC"
+        if mission == "TESS" and not args.legacy:
+            families = {"TESS-QLP" if x["id"].startswith("hlsp_qlp") else
+                        "TESS-FFI" if x["id"].startswith("hlsp_tess-spoc") else "TESS-2min"
+                        for x in provenance}
+            if len(families)!=1:
+                raise ValueError(f"Mixed TESS product families for TIC {star}")
+            origin = families.pop()
+        for r in prior["rows"]:
+            r["product_family"] = origin
+            if "array" in r:
+                r["array_sha256"] = hashlib.sha256((output / r["array"]).read_bytes()).hexdigest()
         status.extend(prior["rows"])
         all_rows.extend([r for r in prior["rows"] if "array" in r])
     if not all_rows:
@@ -159,6 +172,7 @@ def build(args):
     report = dict(version=VERSION, source="legacy parquet" if args.legacy else "complete MAST stars at build time",
                   accepted=len(meta), evaluated=len(status), stars=len(meta[["mission","star_id"]].drop_duplicates()),
                   cross_split_stars=0, dropped=dict(Counter(r["drop"] for r in status if "drop" in r)),
+                  product_families=meta.groupby("product_family").size().to_dict(),
                   mission_labels=meta.groupby(["mission","label"]).size().unstack(fill_value=0).to_dict("index"),
                   partitions=meta.groupby(["split","label"]).size().unstack(fill_value=0).to_dict("index"),
                   mean_observed_bin_fraction={name:meta[name+"_coverage"].mean() for name in VIEWS},
