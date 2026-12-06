@@ -28,7 +28,11 @@
 
 Scientific observations arrive as mission-specific tables, time series, raster imagery and publications. Each uses its own identifiers, units and quality conventions. NVIP brings selected datasets into a common web experience so a user can inspect an observation, understand how it was prepared, and see what an analysis can support. The project has three practical objectives: make evidence traceable, put scientific tools within reach of learners and researchers, and document the limits of every model-driven interpretation.
 
-![NVIP project overview, data engineering layers, verified release counts and four scientific workspaces](docs/assets/readme/project-infographic.webp)
+### Project Overview & Key Metrics
+
+The infographic below summarizes the end-to-end journey of NVIP—from raw astronomical and Earth observation data ingestion through our Medallion pipeline, Azure SQL warehousing, and AI/RAG evaluation benchmarks, down to the user-facing scientific workspaces and DEPI curriculum alignment.
+
+![NVIP Project Overview Infographic: Data sources, Medallion pipeline, Azure SQL architecture, AI evaluation metrics, and platform workspaces](docs/assets/readme/Infographic.png)
 
 | Destination | What you can do |
 | --- | --- |
@@ -85,6 +89,12 @@ The transit classifiers use mission-and-star partitions. Their scores are **unca
 **Deterministic tools** include the research-priority rubric, transit simulation, sonification and dashboard calculations. Priority uses radius, irradiation, transit depth and host brightness to screen follow-up value, with explicit coverage thresholds. Its score does not measure habitability. Scientific Analytics reads prepared, versioned snapshots. Dashboard Builder profiles and analyzes uploaded CSVs in browser workers and produces local exports. [Priority and model contracts](AI/README.md) · [Analytics snapshot](frontend/ANALYTICS_SNAPSHOT.md) · [Dashboard Builder](frontend/DASHBOARD_BUILDER.md)
 
 ## Chapter IV — Behind the Platform
+
+### End-to-End System Architecture
+
+The diagram below illustrates how NVIP integrates multi-source NASA and scientific inputs through the Bronze–Silver–Gold pipeline into a cloud-hosted application on Microsoft Azure. It highlights the interaction between the React (Vite) frontend, the Python REST API service layer, ONNX/RAG inference modules, Azure SQL persistence, external Crossref metadata services, and the automated GitHub Actions CI/CD workflow.
+
+![NVIP End-to-End System Architecture across NASA data sources, Medallion pipeline, Azure App Service, AI models, and CI/CD](docs/assets/readme/NVIP%20End-to-End%20System%20Architecture.png)
 
 ![Browser, Python service, SQL, inference, Crossref and Azure deployment architecture](docs/assets/readme/system-architecture.svg)
 
