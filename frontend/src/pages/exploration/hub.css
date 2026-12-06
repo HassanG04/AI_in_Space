@@ -106,27 +106,66 @@
 .hub-activity-list a:hover, .hub-activity-list a:focus-visible { background: var(--midnight); }
 .hub-activity-list svg { color: var(--accent); transition: transform var(--card-motion) var(--ease-enter); }
 .hub-methodology {
+  display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  padding: clamp(1.25rem, 4vw, 3rem);
-  background: var(--midnight);
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr);
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: radial-gradient(circle at 8% 15%, color-mix(in srgb, var(--methodology) 11%, var(--midnight)), var(--midnight) 65%);
   border: var(--border) solid var(--orbital-border);
-
+  border-radius: var(--radius-image);
+}
+.hub-methods-intro { display: grid; gap: var(--space-3); justify-items: start; }
+.hub-methods-intro .section-heading { margin-bottom: var(--space-2); }
+.hub-methods-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.hub-method-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: clamp(.95rem, 2vw, 1.35rem);
+  border: var(--border) solid var(--orbital-border);
   border-radius: var(--radius-card);
+  background: var(--observatory);
+  transition: border-color var(--interaction), transform var(--interaction);
 }
-.hub-methods-stages {
-  display: flex;
-  justify-content: space-around;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+.hub-method-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.hub-method-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  border: var(--border) solid color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--deep-space));
   color: var(--accent);
-  font: .8125rem/1.5 var(--font-mono);
 }
-.hub-methods-stages span { display: grid; justify-items: center; gap: var(--space-2); }
+.hub-method-card h3 { font-size: 1.15rem; }
+.hub-method-card p { font-size: .875rem; line-height: 1.5; color: var(--cosmic-dust); }
+.hub-method-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  animation: hub-flow-pulse 3s ease-in-out infinite;
+}
+@keyframes hub-flow-pulse {
+  0%, 100% { opacity: 0.45; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(3px); }
+}
 
-@media (max-width: 52rem) {
-  .hub-activities, .hub-methodology { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-  .hub-methods-stages { justify-content: start; gap: var(--space-6); }
+@media (max-width: 68rem) {
+  .hub-activities, .hub-methodology { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+}
+@media (max-width: 48rem) {
+  .hub-methods-flow { grid-template-columns: minmax(0, 1fr); }
+  .hub-method-arrow { transform: rotate(90deg); animation: none; justify-self: center; }
 }
 @media (max-width: 42rem) {
   .hub-hero { justify-content: end; min-height: 26rem; padding-block: clamp(7rem, 23vw, 11rem) var(--space-6); }
@@ -140,7 +179,6 @@
       color-mix(in srgb, var(--deep-space) 83%, transparent) 12rem, var(--deep-space));
   }
   .hub-hero-credit { position: static; justify-items: start; text-align: left; }
-  .hub-hero-credit :is(.image-information-panel, .image-information-tooltip) { inset-inline: 0 auto; }
 }
 @media (max-width: 23rem) {
   .hub { padding-inline: clamp(16px, 5vw, var(--gutter)); }

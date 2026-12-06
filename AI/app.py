@@ -239,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PATCH(self):
         url = urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if url.path != "/api/user/preferences":
             return self.respond(404, {"error": "Unknown endpoint."})
         scheme, separator, token = self.headers.get("Authorization", "").partition(" ")

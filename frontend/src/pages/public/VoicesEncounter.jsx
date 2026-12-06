@@ -4,6 +4,7 @@ import { useAudio } from '../../features/audio/context.js';
 import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { Button } from '../../components/common/primitives.jsx';
 import ReferenceLink from '../../components/common/ReferenceLink.jsx';
+import ImageCredits from '../../components/common/ImageCredits.jsx';
 import { imagery } from './imagery.js';
 import envelope from './narrationEnvelope.json';
 
@@ -171,7 +172,7 @@ export default function VoicesEncounter() {
           <ol>{chapters.map(({ title, speech }) => <li key={title}><strong>{title}</strong> {speech}</li>)}</ol>
         </details>
         <div className="encounter-credit reference-note reference-list">
-          <p>{image.title} · {image.kind} · <ReferenceLink href={image.source}>{image.credit}</ReferenceLink></p>
+          <ImageCredits images={[image]} />
           {chapter === 2 && <p><ReferenceLink href={imagery.analytics.source}>View Webb’s measured WASP-39 b transit light curves</ReferenceLink></p>}
         </div>
       </div>

@@ -5,6 +5,7 @@ import { downloadBytes, openWorkspace } from './browser.js';
 const route = '/api/v1/images/predict-change';
 const backend = process.env.NVIP_LIVE_BACKEND ?? 'http://127.0.0.1:8000';
 const releases = ['change-sentinel-v2', 'change-imagenet-v2', 'change-yolo-v2'];
+const registeredReleases = ['change-registered-v3', 'change-registered-v3-1'];
 const sample = (year) => new URL(`../public/imagery/dynamic-earthnet-${year}.jpg`, import.meta.url);
 const mask = new URL('./fixtures/quality-mask.png', import.meta.url);
 const pngSize = (uri) => {
@@ -12,6 +13,14 @@ const pngSize = (uri) => {
   expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   return [png.readUInt32BE(16), png.readUInt32BE(20)];
 };
+
+function verifyModelInventory(health) {
+  expect(health.satellite_change).toBe(true);
+  expect(health.satellite_default_model).toBe(releases[0]);
+  const ids = health.satellite_models.map(({ id }) => id);
+  expect(ids).toEqual([...releases, ...registeredReleases.slice(0, ids.length - releases.length)]);
+  return ids;
+}
 
 async function upload(name, mimeType, file) {
   return { name, mimeType, buffer: await readFile(file) };
@@ -44,9 +53,7 @@ test('original satellite JPEG upload returns JSON 400 for an unknown model', asy
 test('satellite discovery, three real ONNX releases, mask and HTTP validation', async ({ request }) => {
   test.setTimeout(180_000);
   const health = await (await request.get('/api/health')).json();
-  expect(health.satellite_change).toBe(true);
-  expect(health.satellite_models.map(({ id }) => id).sort()).toEqual([...releases].sort());
-  expect(health.satellite_default_model).toBe(releases[0]);
+  verifyModelInventory(health);
 
   const before = await upload('earlier.jpg', 'image/jpeg', sample(2018));
   const after = await upload('later.jpg', 'image/jpeg', sample(2019));
@@ -171,13 +178,16 @@ test('satellite browser upload, alignment, failure recovery and comparison contr
   expect(exported.input_formats).toMatchObject({ before: { format: 'JPEG' }, after: { format: 'WEBP' } });
 });
 
-test('gallery runs each trained model in place on both archived observations', async ({ page }) => {
+test('gallery runs each advertised model in place on both archived observations', async ({ page, request }) => {
   test.setTimeout(150_000);
+  const ids = verifyModelInventory(await (await request.get('/api/health')).json());
   await openWorkspace(page, '/earth/gallery');
   const galleryTitle = page.getByRole('heading', {name:'Satellite Gallery', level:1});
   await expect(galleryTitle).toBeVisible();
   const selector = page.getByLabel('Change detection model');
-  for (const model of releases) {
+  await expect(selector).toHaveValue(releases[0]);
+  expect(await selector.locator('option').evaluateAll((options) => options.map(({ value }) => value))).toEqual(ids);
+  for (const model of ids) {
     await selector.selectOption(model);
     const inference = page.waitForResponse(response =>
       response.request().method() === 'POST' && new URL(response.url()).pathname === route);
@@ -186,8 +196,21 @@ test('gallery runs each trained model in place on both archived observations', a
     expect(response.status()).toBe(200);
     const output = await response.json();
     expect(output.model_id).toBe(model);
-    expect(output.valid_pixels).toBe(65536);
+    if (registeredReleases.includes(model)) {
+      expect(output.alignment.grid_size).toBe(256);
+      if (output.inconclusive_reason) expect(output.valid_pixels).toBe(0);
+      else expect(output.valid_pixels).toBeGreaterThan(0);
+    } else expect(output.valid_pixels).toBe(65536);
+    if (output.inconclusive_reason) {
+      await expect(page.getByRole('heading', { name: 'Comparison inconclusive' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Experimental land-cover overlay' })).toHaveCount(0);
+      continue;
+    }
     await expect(page.locator('.earth-results .earth-toolbar .earth-code')).toHaveText(model);
+    if (output.structural_change) {
+      await expect(page.locator('.earth-overlay-stage img').last()).toHaveAttribute('src', output.structural_overlay_png);
+    }
+    await page.getByRole('button', { name: 'Experimental land-cover overlay' }).click();
     await expect(page.locator('.earth-overlay-stage img').last()).toHaveAttribute('src', output.overlay_png);
     await expect(page).toHaveURL(/\/earth\/gallery$/);
   }

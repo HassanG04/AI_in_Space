@@ -1,5 +1,6 @@
 .earth-page, .earth-stack, .earth-panel { display: grid; gap: var(--space-4); min-width: 0; }
 .earth-page { gap: var(--space-8); }
+.comparison-source { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .earth-heading { display: grid; gap: var(--space-2); }
 .earth-heading nav, .earth-note, .earth-credit { font-size: .875rem; color: var(--cosmic-dust); }
 .earth-heading h1 { font-size: clamp(2.35rem, 6vw, 4.15rem); letter-spacing: -.055em; }

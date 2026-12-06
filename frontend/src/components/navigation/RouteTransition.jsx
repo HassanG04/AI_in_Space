@@ -7,6 +7,15 @@ import './routeTransition.css';
 const normalize = path => path.replace(/\/+$/, '') || '/';
 const aperture = (size, center) => `ellipse(${size} at ${center})`;
 
+function destinationForPath(pathname) {
+  if (pathname.startsWith('/exoplanets')) return 'exoplanets';
+  if (pathname.startsWith('/earth')) return 'earth';
+  if (pathname.startsWith('/research')) return 'research';
+  if (pathname.startsWith('/analytics')) return 'analytics';
+  if (pathname.startsWith('/methodology')) return 'methodology';
+  return 'default';
+}
+
 function animate(element, frames, timing, complete) {
   const animation = element.animate(frames, { fill: 'both', ...timing });
   // Hidden tabs and interrupted animations can stop producing frames.
@@ -25,13 +34,15 @@ export default function RouteTransition({ children }) {
   const veil = useRef(null);
   const origin = useRef(null);
   const center = useRef('50% 50%');
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    step !== 'covered' && !motionIsReduced() && !document.hidden &&
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => step !== 'covered' && !motionIsReduced() && !document.hidden &&
     (step !== 'idle' || Boolean(content.current?.querySelector('main'))) &&
     typeof Element.prototype.animate === 'function' &&
     normalize(currentLocation.pathname) !== normalize(nextLocation.pathname));
+
   const blockedRoute = useRef(blocker);
   const phase = step === 'idle' && blocker.state === 'blocked' ? 'departing' : step;
+  const activeDestination = destinationForPath(blocker.location?.pathname ?? location.pathname);
 
   useLayoutEffect(() => {
     blockedRoute.current = blocker;
@@ -55,7 +66,7 @@ export default function RouteTransition({ children }) {
       const cancelCover = animate(veil.current, [
         { clipPath: aperture('0% 0%', center.current) }, { clipPath: aperture('155% 165%', center.current) },
       ],
-        { duration: 125, delay: disk ? 30 : 0, easing: 'cubic-bezier(.48,0,.74,.54)' }, cover);
+        { duration: 135, delay: disk ? 25 : 0, easing: 'cubic-bezier(.48,0,.74,.54)' }, cover);
       return () => {
         cancelCover();
         exit?.cancel();
@@ -65,7 +76,7 @@ export default function RouteTransition({ children }) {
     if (phase === 'covered') {
       blockedRoute.current.proceed?.();
       const deadline = setTimeout(() => setPhase('arriving'), 15000);
-      const loading = setTimeout(() => setShowLoader(true), 250);
+      const loading = setTimeout(() => setShowLoader(true), 220);
       return () => {
         clearTimeout(deadline);
         clearTimeout(loading);
@@ -74,12 +85,12 @@ export default function RouteTransition({ children }) {
     }
     if (phase === 'arriving') {
       const main = content.current.querySelector('main');
-      const entrance = main?.animate([{ opacity: .93, transform: 'translateY(3px)' },
-        { opacity: 1, transform: 'none' }], { duration: 150, easing: 'ease-out' });
+      const entrance = main?.animate([{ opacity: 0.92, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'none' }], { duration: 175, easing: 'ease-out' });
       const cancel = animate(veil.current, [
         { clipPath: aperture('155% 165%', center.current) }, { clipPath: aperture('0% 0%', center.current) },
       ],
-        { duration: 150, easing: 'cubic-bezier(.24,.67,.36,1)' }, () => setPhase('idle'));
+        { duration: 175, easing: 'cubic-bezier(.24,.67,.36,1)' }, () => setPhase('idle'));
       return () => { cancel(); entrance?.cancel(); };
     }
   }, [phase, reduced]);
@@ -109,12 +120,24 @@ export default function RouteTransition({ children }) {
 
   return <>
     <div ref={content} inert={phase !== 'idle'}>{children}</div>
-    {phase !== 'idle' && <div className="route-overlay" data-route-transition={phase}>
-      <div className="route-veil" ref={veil}>
-        {phase === 'covered' && showLoader && !reduced && <div className="route-orbits" role="status" aria-label="Loading page">
-          <span aria-hidden="true" /><span aria-hidden="true" />
-        </div>}
+    {phase !== 'idle' && (
+      <div className="route-overlay" data-route-transition={phase} data-destination={activeDestination}>
+        <div className="route-veil" ref={veil}>
+          {!reduced && (
+            <div className="route-warp" aria-hidden="true">
+              <span className="route-warp-arc" />
+              <span className="route-warp-streak" />
+              <span className="route-warp-streak route-warp-streak--secondary" />
+              <span className="route-warp-stars" />
+            </div>
+          )}
+          {phase === 'covered' && showLoader && !reduced && (
+            <div className="route-orbits" role="status" aria-label="Loading page">
+              <span aria-hidden="true" /><span aria-hidden="true" />
+            </div>
+          )}
+        </div>
       </div>
-    </div>}
+    )}
   </>;
 }

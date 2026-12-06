@@ -83,11 +83,17 @@ test('landing and Hub links expose their visible names and credit targets', asyn
   const media = page.locator('.landing :is(.landing-portal-media, .landing-account-media, .encounter-picture) img');
   const images = await media.evaluateAll(nodes => nodes.map(node => new URL(node.src).pathname));
   expect(new Set(images).size).toBe(7);
-  await expect(portals.getByRole('link', { name: 'NASA, ESA, CSA, L. Hustak (STScI)' }))
+  const exoplanet = portals.locator('#destination-exoplanets');
+  await exoplanet.getByRole('button', { name: /Image information and credits/ }).press('Enter');
+  await expect(exoplanet.getByRole('link', { name: 'NASA, ESA, CSA, L. Hustak (STScI)' }))
     .toHaveAttribute('href', 'https://esawebb.org/images/weic2302b/');
-  await expect(page.locator('.landing-account[data-destination="exoplanets"]').getByRole('link', { name: 'NASA, ESA, CSA, and STScI' }))
+  await page.keyboard.press('Escape');
+  const explorer = page.locator('.landing-account[data-destination="exoplanets"]');
+  await explorer.getByRole('button', { name: /Image information and credits/ }).press('Enter');
+  await expect(explorer.getByRole('link', { name: 'NASA, ESA, CSA, and STScI' }))
     .toHaveAttribute('href', 'https://esawebb.org/images/weic2205a/');
-  const creditDimensions = await page.locator('.image-credit').evaluateAll((nodes) => nodes.map((node) => {
+  await page.keyboard.press('Escape');
+  const creditDimensions = await page.locator('.image-information > button').evaluateAll((nodes) => nodes.map((node) => {
     const { width, height } = node.getBoundingClientRect();
     return Math.min(width, height);
   }));
@@ -100,7 +106,7 @@ test('landing and Hub links expose their visible names and credit targets', asyn
   const hub = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch', 'target-size']).analyze();
   expect(hub.violations).toEqual([]);
   await card.press('Enter');
-  await expect(page).toHaveTitle('Exoplanet Explorer | NVIP');
+  await expect(page).toHaveTitle('Exoplanet Catalog | NVIP');
   await expect(page.locator('#main-content')).toBeFocused();
 });
 
@@ -148,7 +154,7 @@ test('workspace palette changes preserve light-curve values and expose the measu
   await enterDestination(page, 'Exoplanet Explorer');
   await workspaceLink(page, 'Light Curve Lab');
   await page.getByRole('button', { name: 'Upload Your Own Light Curve' }).click();
-  await page.getByLabel(/choose or drop a CSV file/i).setInputFiles({
+  await page.getByLabel(/choose or drop a CSV(?: or Parquet)? file/i).setInputFiles({
     name: 'measurements.csv', mimeType: 'text/csv', buffer: Buffer.from('time,flux\n0,10\n1,9\n2,10\n'),
   });
   await page.getByRole('button', { name: 'Apply mapping' }).click();

@@ -168,12 +168,29 @@ jobs:
             "$RUNNER_TEMP/catalog.json" > /dev/null
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
           curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/earth/change-detection" -o /dev/null
-          for model in $(jq -r '.models[].id' models/rgb-change-v2/catalog.json); do
+          jq -e '([.satellite_models[].id] | sort) ==
+            (["change-sentinel-v2", "change-imagenet-v2", "change-yolo-v2", "change-registered-v3"] | sort)
+            and .satellite_default_model == "change-sentinel-v2"' "$RUNNER_TEMP/health.json" > /dev/null
+          for model in $(jq -r '.satellite_models[].id' "$RUNNER_TEMP/health.json"); do
             curl --fail --max-time 60 --retry 2 --retry-all-errors \
               -F "before=@$RUNNER_TEMP/earlier.heic;type=image/heic" \
               -F "after=@$RUNNER_TEMP/later.webp;type=image/webp" \
               "https://$host/api/v1/images/predict-change?previews=1&model=$model" \
-              | python -c 'import json,sys; result=json.load(sys.stdin); assert result["model_id"] == sys.argv[1]; geometry=result["input_geometry"]; assert geometry["earlier_resized"] and geometry["before_dimensions"] == [605,680] and geometry["comparison_dimensions"] == [598,665]; assert result["overlay_png"].startswith("data:image/png;base64,") and len(result["previews"]) == 2; print(result["model_id"], geometry)' "$model"
+              | python -c '
+          import json, sys
+          result = json.load(sys.stdin)
+          assert result["model_id"] == sys.argv[1]
+          geometry = result["input_geometry"]
+          assert geometry["earlier_resized"] and geometry["before_dimensions"] == [605, 680]
+          assert geometry["comparison_dimensions"] == [598, 665]
+          assert result["overlay_png"].startswith("data:image/png;base64,") and len(result["previews"]) == 2
+          if result["model_id"] == "change-registered-v3":
+              assert isinstance(result["alignment"], dict)
+              assert result["valid_pixels"] > 0 or result["inconclusive_reason"]
+          else:
+              assert result["valid_pixels"] > 0
+          print(result["model_id"], geometry)
+          ' "$model"
           done
       - name: Read startup errors if deployment fails
         if: failure() && steps.azure-login.outcome == 'success'

@@ -29,8 +29,11 @@ export default function AuthProvider({ children }) {
     setChecking(false);
     setSession(null);
   }
+  function updateSessionUser(user) {
+    if (user) setSession(user);
+  }
   return (
-    <AuthContext.Provider value={{ session, checking, authenticate, signOut }}>
+    <AuthContext.Provider value={{ session, checking, authenticate, signOut, updateSessionUser }}>
       {children}
     </AuthContext.Provider>
   );

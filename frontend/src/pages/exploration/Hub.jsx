@@ -8,7 +8,6 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { useAudio } from '../../features/audio/context.js';
 import AmbientSky from '../../features/ambient/AmbientSky.jsx';
-import ReferenceLink from '../../components/common/ReferenceLink.jsx';
 import ImageCredits from '../../components/common/ImageCredits.jsx';
 import { imagery } from '../public/imagery.js';
 import { hubContent, hubDestinationCopy } from './hubContent.js';
@@ -49,10 +48,10 @@ function OrbitalNavigation() {
       <div className="hub-orbital" data-destination={key}>
         <div className="hub-orbital-path" aria-hidden="true" />
         <nav aria-label="Orbital workspace navigation">
-          <ul>{destinations.map(({ key: destinationKey, path, name }) => {
+          <ul>{destinations.map(({ key: destinationKey, path, defaultPath, name }) => {
             const art = destinationArt[destinationKey];
             return <li key={destinationKey} data-destination={destinationKey}>
-              <Link to={path} aria-description={hubDestinationCopy[destinationKey]}
+              <Link to={defaultPath ?? path} aria-description={hubDestinationCopy[destinationKey]}
                 data-preview={destinationKey === key} onClick={onNavigationClick}
                 onFocus={() => setKey(destinationKey)} onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setKey(destinationKey);
@@ -77,10 +76,7 @@ function OrbitalNavigation() {
         </div>
       </div>
       <div className="hub-orbital-credits reference-note">
-        <ReferenceLink href={imagery.rockyExoplanet.source}>
-          LHS 475 b illustration · {imagery.rockyExoplanet.credit}
-        </ReferenceLink>
-        <ImageCredits images={[destinationArt.earth, destinationArt.research]} label="orbital destinations">
+        <ImageCredits images={[imagery.rockyExoplanet, destinationArt.earth, destinationArt.research]} label="orbital destinations">
           <li>Analytics &amp; Insights · NVIP illustration</li>
         </ImageCredits>
       </div>
@@ -141,15 +137,30 @@ export default function Hub() {
       </section>
 
       <section className="hub-section hub-methodology" data-destination="methodology" aria-labelledby="hub-methods-title">
-        <div>
+        <div className="hub-methods-intro">
+          <p className="hub-label">Engineering &amp; Verification</p>
           <SectionHeading id="hub-methods-title" title="Behind every discovery."
-            description="See how NVIP connects scientific datasets, data engineering, AI methods, and the interpretation of evidence." />
-          <Button to="/methodology" variant="secondary">Behind the Science</Button>
+            description="See how NVIP connects scientific datasets, Medallion data engineering, AI methods, and the transparent interpretation of evidence." />
+          <Button to="/methodology" variant="secondary">Explore Behind the Science <ArrowRight size={17} aria-hidden="true" /></Button>
         </div>
-        <div className="hub-methods-stages" aria-hidden="true">
-          <span><Database size={22} /> Data</span>
-          <span><Layers3 size={22} /> Methods</span>
-          <span><ScanLine size={22} /> Evidence</span>
+        <div className="hub-methods-flow" aria-label="Scientific pipeline pillars: Data to Methods to Evidence">
+          <article className="hub-method-card">
+            <span className="hub-method-icon" aria-hidden="true"><Database size={26} /></span>
+            <h3>Data</h3>
+            <p>Kepler &amp; TESS catalogs, light-curve Parquets, Earth pairs, NeoWs, DONKI &amp; curated references.</p>
+          </article>
+          <span className="hub-method-arrow" aria-hidden="true"><ArrowRight size={20} /></span>
+          <article className="hub-method-card">
+            <span className="hub-method-icon" aria-hidden="true"><Layers3 size={26} /></span>
+            <h3>Methods</h3>
+            <p>Medallion pipelines, browser CSV &amp; Parquet workers, RBF SVMs, ONNX models &amp; grounded RAG.</p>
+          </article>
+          <span className="hub-method-arrow" aria-hidden="true"><ArrowRight size={20} /></span>
+          <article className="hub-method-card">
+            <span className="hub-method-icon" aria-hidden="true"><ScanLine size={26} /></span>
+            <h3>Evidence</h3>
+            <p>Deterministic cohorts, SHA-256 provenance, exact-value tables &amp; explicit scientific limits.</p>
+          </article>
         </div>
       </section>
     </div>

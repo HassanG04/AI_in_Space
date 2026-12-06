@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react';
 import ReferenceLink from '../../../components/common/ReferenceLink.jsx';
+import { ReferenceInfo } from '../../../components/common/ImageCredits.jsx';
 import { safeSourceUrl } from './assistantBoundary.js';
 
 const labels = {
@@ -28,7 +29,9 @@ export default function EvidencePanel({ evidence, researcher }) {
               </dl>
               {typeof entry.excerpt === 'string' && entry.excerpt.trim() && <blockquote className="ask-preline">{entry.excerpt}</blockquote>}
               <p className="ask-preline ask-note">{entry.notice}</p>
-              {entry.licenseUrl && <ReferenceLink className="reference-note" href={entry.licenseUrl}>Rights and attribution for {entry.title}</ReferenceLink>}
+              {entry.licenseUrl && <ReferenceInfo label={`Rights and attribution for ${entry.title}`}>
+                <ReferenceLink href={entry.licenseUrl}>View rights and attribution</ReferenceLink>
+              </ReferenceInfo>}
             </li>
           );
         })}

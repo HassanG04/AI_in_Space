@@ -126,7 +126,7 @@ test('orbital links stay clear of the preview and retain conventional touch navi
   const link = orbit.getByRole('link', { name: 'Earth Observation', exact: true });
   await expect(orbit.getByRole('link')).toHaveCount(4);
   await expect(page.getByText('Browse destination cards', { exact: true })).toHaveCount(0);
-  await expect(orbit.getByRole('link', { name: 'Analytics & Insights' })).toHaveAttribute('href', '/analytics');
+  await expect(orbit.getByRole('link', { name: 'Analytics & Insights' })).toHaveAttribute('href', '/analytics/scientific');
   await link.focus();
   const card = page.locator('.hub-orbital-preview');
   await expect(card).toContainText('Earth Observation');
@@ -141,5 +141,5 @@ test('orbital links stay clear of the preview and retain conventional touch navi
   await expect(card).toBeHidden();
   await expect(link).toBeVisible();
   await link.press('Enter');
-  await expect(page).toHaveURL(/\/earth$/);
+  await expect(page).toHaveURL(/\/earth\/gallery$/);
 });

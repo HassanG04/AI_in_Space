@@ -19,7 +19,7 @@ test('10 replacement, clear and navigation dispose of the dashboard workspace', 
   await expect(manager(page)).not.toContainText('Before replacement');
   await cohort(page, 5, 5, null);
   await button(page, 'Clear dataset').click();
-  await expect(page.getByLabel('Choose or drop a CSV file')).toBeFocused();
+  await expect(page.getByLabel('Choose or drop a CSV or Parquet file')).toBeFocused();
   await expect(button(page, 'Generate dashboard')).toBeDisabled();
   await expect(manager(page)).toHaveCount(0);
   await upload(page);
@@ -35,7 +35,7 @@ test('10 replacement, clear and navigation dispose of the dashboard workspace', 
 test('10 leaving for a pending route immediately releases the uploaded dataset', async ({ page }) => {
   let release;
   const pending = new Promise((resolve) => { release = resolve; });
-  await page.route('**/ScientificAnalytics.jsx*', async (route) => {
+  await page.route('**/ExplorationPages.jsx*', async (route) => {
     await pending;
     await route.continue();
   });
@@ -43,10 +43,11 @@ test('10 leaving for a pending route immediately releases the uploaded dataset',
   await upload(page);
   await generate(page);
   try {
-    const lazyRequest = page.waitForRequest('**/ScientificAnalytics.jsx*');
-    await workspaceLink(page, 'Scientific Analytics');
+    const lazyRequest = page.waitForRequest('**/ExplorationPages.jsx*');
+    await workspaceLink(page, 'Behind the Science');
     await lazyRequest;
-    await expect(page).toHaveURL(/\/analytics\/scientific$/);
+    await expect(page).toHaveURL(/\/methodology$/);
+    await workspaceLink(page, 'Analytics & Insights');
     await workspaceLink(page, 'Dashboard Builder');
     await expect(page.getByRole('heading', { name: 'Intelligent Dashboard Builder' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Source dataset overview' })).toHaveCount(0);

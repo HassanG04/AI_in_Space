@@ -91,7 +91,8 @@
 .destination-menu svg { margin-block-start: .15em; color: var(--accent); }
 .navigation-panel small { display: block; line-height: 1.4; margin-block-start: .16em; color: var(--cosmic-dust); }
 .destination-menu small { padding-inline-start: calc(19px + .75em); }
-.navigation-panel .navigation-panel-secondary, .profile-menu > p { border-block-start: 1px solid var(--orbital-border); }
+.navigation-panel .navigation-panel-secondary, .navigation-panel-divider, .profile-menu > p { border-block-start: 1px solid var(--orbital-border); }
+.navigation-panel-divider { margin-top: .35rem; padding-top: .35rem; }
 .navigation-panel:has(.profile-menu) { width: min(17rem, 90vw); }
 .profile-menu > p { padding: .55em .75em; color: var(--starlight); overflow-wrap: anywhere; }
 .profile-menu > :first-child { border-block-start: 0; border-block-end: 1px solid var(--orbital-border); }

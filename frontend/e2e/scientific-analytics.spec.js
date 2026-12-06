@@ -32,14 +32,17 @@ test('verified cohorts, exact bin totals, provenance and release metrics are rol
     const details = section.getByText('Measurement, screening, and source', { exact: true });
     if (role === 'Explorer') await details.click();
     await expect(section.getByText('pl_rade', { exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Research & Provenance' }).click();
     await page.getByText('Repository sources, releases, and SHA-256 checksums').click();
     await expect(page.locator('#analytics-provenance').getByText('Source release 2026-10-01')).toBeVisible();
+    await page.getByRole('tab', { name: 'Earth Observation' }).click();
     await expect(page.getByRole('heading', { name: /Historical benchmark.*paired-land-cover-v1/ })).toBeVisible();
     const sentinel = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /change-sentinel-v2/ }) });
     await expect(sentinel).toContainText('13.08%');
     await expect(sentinel).toContainText('Water threshold 0.7');
     await expect(page.getByText('13.81%', { exact: true })).toBeVisible();
-    await expect(page.getByText(/completed Gold light-curve product is unverified/)).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Stellar Photometry' }).click();
+    await expect(page.getByText(/served Gold-tier light-curve product is not yet published/)).toHaveCount(1);
   }
 });
 
@@ -58,6 +61,7 @@ test('synthetic snapshot exercises an empty measurement and a release with no ev
   await expect(section.getByRole('status')).toContainText('0 selected records');
   await expect(section.getByText('No eligible orbital period values for this cohort. A distribution is unavailable.')).toBeVisible();
   await expect(section.getByRole('figure')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Earth Observation' }).click();
   const sentinel = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /change-sentinel-v2/ }) });
   await expect(sentinel).toContainText('No verified evaluation available for this release.');
 });
@@ -68,9 +72,13 @@ test.describe('Scientific Analytics on a narrow viewport', () => {
   test('keyboard cohort selection and exact values stay within the viewport', async ({ page }) => {
     const section = await openScientificAnalytics(page);
     const mission = section.getByRole('combobox', { name: 'Mission' });
-    const jump = page.getByRole('link', { name: 'Catalog cohorts' });
-    await jump.focus();
-    await page.keyboard.press('Enter');
+    const tab = page.getByRole('tab', { name: 'Confirmed Planets' });
+    await tab.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Stellar Photometry' })).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(page.getByRole('tab', { name: 'Exoplanet Catalogs' })).toBeFocused();
+    await page.keyboard.press('Tab');
     for (let step = 0; step < 12; step++) {
       if (await mission.evaluate((element) => element === document.activeElement)) break;
       await page.keyboard.press('Tab');

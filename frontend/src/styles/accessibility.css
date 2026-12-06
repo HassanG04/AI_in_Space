@@ -65,12 +65,13 @@ html[data-high-contrast="true"] :disabled:is(button, input, select, textarea) {
 
 [data-high-contrast="true"] :is(.landing-header, .landing-hero-footer, .hero--landing .hero-content,
   .hub-destination-copy, .hub-welcome, .hub-hero-credit, .auth-editorial, .auth-image figcaption,
-  .landing-account-media figcaption, .earth-hero > div, .earth-credit, .research-hero-content, .research-credit) {
+  .landing-account-media figcaption, .earth-hero > div, .earth-credit, .research-hero-content, .research-credit,
+  .workspace-banner-content, .banner-credit) {
   background: var(--deep-space);
 }
 
 [data-high-contrast="true"] :is(.hero--landing .hero-content, .hub-destination-copy, .hub-welcome,
-  .auth-editorial, .earth-hero > div, .research-hero-content) {
+  .auth-editorial, .earth-hero > div, .research-hero-content, .workspace-banner-content) {
   padding: var(--space-3);
   border-radius: var(--radius-input);
 }

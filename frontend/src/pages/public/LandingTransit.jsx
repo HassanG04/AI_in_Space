@@ -5,7 +5,7 @@ import { simulateTransit, transitBrightness } from '../exoplanets/lightCurves/ph
 import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { useAccessibility } from '../../features/accessibility/context.js';
 import { imagery } from './imagery.js';
-import ReferenceLink from '../../components/common/ReferenceLink.jsx';
+import ImageCredits from '../../components/common/ImageCredits.jsx';
 
 const radiusRatio = .14;
 const star = { x: 150, y: 71, radius: 53 };
@@ -231,9 +231,8 @@ export default function LandingTransit({ cinematic = false }) {
               }}>Follow scroll</button>}
             </div>
           </div>
-          <p className="transit-note">The model assumes uniform stellar brightness and constant projected speed. The curve contains no observational data.
-            {cinematic ? <> The decorative stellar texture uses <ReferenceLink href={imagery.sun.source}>imagery from NASA’s Solar Dynamics Observatory</ReferenceLink>.</>
-              : ' The star’s shading is decorative.'}</p>
+          <p className="transit-note">The model assumes uniform stellar brightness and constant projected speed. The curve contains no observational data. The star’s shading is decorative.</p>
+          {cinematic && <ImageCredits images={[imagery.sun]} />}
         </div>
       </div>
     </section>

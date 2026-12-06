@@ -1,4 +1,3 @@
-import { magneticCard } from '../../components/common/magneticCard.js';
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,7 +18,7 @@ const rolePresentation = {
   researcher: {
     accent: 'research',
     Icon: Telescope,
-    description: 'Investigate in depth with scientific analysis and broader planned literature access.',
+    description: 'Investigate in depth with scientific analysis, full literature discovery, and private research collaboration.',
   },
 };
 
@@ -31,17 +30,17 @@ function RoleChoice({ selectedRole, onChange }) {
         {Object.entries(roles).map(([key, { label }]) => {
           const { accent, description, Icon } = rolePresentation[key];
           return (
-            <div key={key} className="role-choice" data-destination={accent} onPointerMove={magneticCard}><label className="auth-role" data-destination={accent}>
-              <input type="radio" name="role" value={key} checked={selectedRole === key}
-                aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
-                onClick={event => event.currentTarget.closest(".role-choice").querySelector(".role-details-trigger").click()} onChange={() => onChange(key)} />
-              <span className="auth-role-label" id={`role-${key}-label`}>
-                <Icon size={18} aria-hidden="true" /> {label}
-              </span>
-              <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
-            </label><RoleDetails role={key} description={description}><button type="button" className="button" onClick={event => {
-              onChange(key); event.currentTarget.closest('dialog').close();
-            }}>Choose {label}</button></RoleDetails></div>
+            <div key={key} className="role-choice" data-destination={accent}>
+              <label className="auth-role">
+                <input type="radio" name="role" value={key} checked={selectedRole === key}
+                  aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
+                  onChange={() => onChange(key)} />
+                <span className="auth-role-icon"><Icon size={21} aria-hidden="true" /></span>
+                <span className="auth-role-label" id={`role-${key}-label`}>{label}</span>
+                <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
+              </label>
+              <RoleDetails role={key} description={description} action={`Choose ${label}`} onSelect={() => onChange(key)} />
+            </div>
           );
         })}
       </div>

@@ -1,11 +1,11 @@
 import { scrollSection } from '../../hooks/scrollSection.js';
 import { magneticCard } from '../../components/common/magneticCard.js';
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
+import { roleFeatures } from '../../components/common/roleFeatures.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Telescope } from 'lucide-react';
 import HeroSection from '../../components/common/HeroSection.jsx';
-import ReferenceLink from '../../components/common/ReferenceLink.jsx';
 import ImageCredits from '../../components/common/ImageCredits.jsx';
 import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { roles } from '../../context/auth.js';
@@ -17,7 +17,9 @@ import VoicesEncounter from './VoicesEncounter.jsx';
 import { useSectionReveal } from '../../hooks/useSectionReveal.js';
 import { destinations } from '../../destinations.js';
 import { useDarkTheme } from '../../features/accessibility/useDarkTheme.js';
+import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import SolarSphere from './SolarSphere.jsx';
 import { imagery } from './imagery.js';
 import './landing.css';
 import './cinematic.css';
@@ -38,19 +40,13 @@ const portalImages = {
 const accountPaths = [
   {
     role: 'explorer', accent: 'exoplanets', image: imagery.cosmicCliffs, identity: 'Driven by curiosity.',
-    features: ['Educational exploration', 'Interactive scientific tools', 'Accessible explanations', 'Limited literature retrieval'],
     action: 'Begin exploring', Icon: Asterisk,
   },
   {
     role: 'researcher', accent: 'research', image: imagery.research, identity: 'Driven by discovery.',
-    features: ['Detailed investigations', 'Advanced analysis', 'Broader supported literature access', 'Technical insights'],
     action: 'Begin investigating', Icon: Telescope,
   },
 ];
-
-function ImageCredit({ image }) {
-  return <ReferenceLink className="image-credit" href={image.source}>{image.credit}</ReferenceLink>;
-}
 
 function DestinationPortal({ destination }) {
   const image = portalImages[destination.key];
@@ -60,7 +56,7 @@ function DestinationPortal({ destination }) {
       const bounds = event.currentTarget.getBoundingClientRect();
       event.currentTarget.style.setProperty('--portal-light', `${(event.clientX - bounds.left) / bounds.width * 100}%`);
     }}>
-      <div className="landing-portal-link">
+      <div className="landing-portal-link" data-surface="dark-media">
         <div className="landing-portal-media">
           <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async"
             srcSet={image.smallSrc ? `${image.smallSrc} 800w, ${image.src} ${image.width}w` : undefined}
@@ -72,10 +68,10 @@ function DestinationPortal({ destination }) {
             {destination.name}
           </Link></h3>
           <p id={`portal-${destination.key}-description`}>{destinationCopy[destination.key]}</p>
+          <ImageCredits className="landing-portal-credit" images={[image]} />
         </div>
         <span className="landing-portal-arrow"><ArrowUpRight size={22} aria-hidden="true" /></span>
       </div>
-      <ImageCredit image={image} />
     </article>
   );
 }
@@ -85,6 +81,7 @@ function HeroEnvironment({ dark }) {
   const rotation = useRef(null);
   const [active, setActive] = useState(false);
   const [loadRotation, setLoadRotation] = useState(false);
+  const reduced = useReducedMotion();
   const visibleBody = dark ? 'saturn' : 'sun';
   const [seen, setSeen] = useState(() => ({ [visibleBody]: true }));
   if (!seen[visibleBody]) setSeen({ ...seen, [visibleBody]: true });
@@ -122,6 +119,7 @@ function HeroEnvironment({ dark }) {
         {seen.sun && <div className="sun-plate" style={{ '--solar-observation': `url("${imagery.activeSun.src}")` }}>
           <img className="hero-sun" src={imagery.activeSun.src} alt={imagery.activeSun.alt}
             width={imagery.activeSun.width} height={imagery.activeSun.height} fetchPriority={dark ? 'low' : 'high'} />
+          <SolarSphere src={imagery.activeSun.src} active={!dark && active && !reduced} />
         </div>}
       </div>
       <div className="landing-starfield"><AmbientSky scene="landing" /></div>
@@ -131,22 +129,21 @@ function HeroEnvironment({ dark }) {
 }
 
 function AccountPath({ path }) {
-  const { role, accent, image, identity, features, action, Icon } = path;
+  const { role, accent, image, identity, action, Icon } = path;
   return (
     <article onPointerMove={magneticCard} className="landing-account" data-destination={accent}>
       <figure className="landing-account-media">
         <div className="landing-account-image">
           <img src={image.src} alt="" width={image.width} height={image.height} loading="lazy" decoding="async" />
         </div>
-        <figcaption>{image.title} · {image.kind} · <ImageCredit image={image} /></figcaption>
+        <figcaption><ImageCredits images={[image]} /></figcaption>
       </figure>
       <div className="landing-account-copy">
         <Icon aria-hidden="true" size={25} />
         <h3>{roles[role].label}</h3>
         <p className="landing-account-identity">{identity}</p>
-        <ul>{features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <RoleDetails role={role} description={identity}><ul>{features.map(feature => <li key={feature}>{feature}</li>)}</ul>
-          <Button to={`/register?role=${role}`}>{action}</Button></RoleDetails>
+        <ul>{roleFeatures[role].map((feature) => <li key={feature}>{feature}</li>)}</ul>
+        <RoleDetails role={role} description={identity} to={`/register?role=${role}`} action={action} />
       </div>
     </article>
   );
@@ -181,10 +178,6 @@ export default function Landing() {
               </Link>
             </div>
             <div className="landing-hero-credit">
-              {dark && <div className="landing-cassini-credit">
-                <ImageCredit image={scene} />
-                <ReferenceLink className="image-credit" href={imagery.saturnRotation.source}>{imagery.saturnRotation.credit}</ReferenceLink>
-              </div>}
               <ImageCredits images={dark ? [scene, imagery.saturnRotation] : [scene]} />
             </div>
           </div>

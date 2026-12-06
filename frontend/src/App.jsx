@@ -1,6 +1,6 @@
 import { scrollSection } from './hooks/scrollSection.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import { createBrowserRouter, createRoutesFromElements, matchPath, Outlet, Route, RouterProvider, useLocation, useNavigationType } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, matchPath, Navigate, Outlet, Route, RouterProvider, useLocation, useNavigationType } from 'react-router-dom';
 import AuthProvider from './context/AuthProvider.jsx';
 import AudioProvider from './features/audio/AudioProvider.jsx';
 import AccessibilityProvider from './features/accessibility/AccessibilityProvider.jsx';
@@ -23,23 +23,19 @@ function RoutePending(props) {
 const LightCurveLab = lazy(() => import('./pages/exoplanets/lightCurves/LightCurveLab.jsx'));
 const CandidateObservatory = lazy(() => import('./pages/exoplanets/CandidateObservatory.jsx'));
 const ExoplanetCatalog = lazy(() => import('./pages/exoplanets/ExoplanetCatalog.jsx'));
-const ExoplanetDiscovery = lazy(() => import('./pages/exoplanets/ExoplanetDiscovery.jsx'));
 const Hub = lazy(() => import('./pages/exploration/Hub.jsx'));
 const PreferencesPage = lazy(() => import('./features/accessibility/PreferencesPage.jsx'));
-const Account = lazy(() => import('./pages/workspace/WorkspacePages.jsx').then(({ Account }) => ({ default: Account })));
+const Account = lazy(() => import('./pages/account/AccountPage.jsx'));
 const ToolPage = lazy(() => import('./pages/workspace/WorkspacePages.jsx').then(({ ToolPage }) => ({ default: ToolPage })));
 
 const AIAnalysisLab = lazy(() => import('./pages/exoplanets/aiLab/AIAnalysisLab.jsx'));
 
-const EarthDiscovery = lazy(() => import('./pages/earth/EarthDiscovery.jsx'));
 const SatelliteGallery = lazy(() => import('./pages/earth/SatelliteGallery.jsx'));
 const ChangeDetectionLab = lazy(() => import('./pages/earth/ChangeDetectionLab.jsx'));
 
-const ResearchDiscovery = lazy(() => import('./pages/research/ResearchDiscovery.jsx'));
 const ResearchWorkspaces = lazy(() => import('./pages/research/ResearchWorkspaces.jsx'));
 const AskNvip = lazy(() => import('./pages/research/assistant/AskNvip.jsx'));
 const ScientificLiterature = lazy(() => import('./pages/research/literature/ScientificLiterature.jsx'));
-const AnalyticsDiscovery = lazy(() => import('./pages/analytics/AnalyticsDiscovery.jsx'));
 const ScientificAnalytics = lazy(() => import('./pages/analytics/ScientificAnalytics.jsx'));
 const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.jsx'));
 const Methodology = lazy(() => import('./pages/exploration/ExplorationPages.jsx'));
@@ -107,10 +103,10 @@ const router = createBrowserRouter(createRoutesFromElements(
           <Route path="hub" element={<Suspense fallback={<RoutePending />}><Hub /></Suspense>} />
         </Route>
         <Route element={<WorkspaceLayout />}>
-          <Route path="exoplanets" element={<Suspense fallback={<RoutePending />}><ExoplanetDiscovery /></Suspense>} />
-          <Route path="earth" element={<Suspense fallback={<RoutePending />}><EarthDiscovery /></Suspense>} />
-          <Route path="research" element={<Suspense fallback={<RoutePending />}><ResearchDiscovery /></Suspense>} />
-          <Route path="analytics" element={<Suspense fallback={<RoutePending />}><AnalyticsDiscovery /></Suspense>} />
+          <Route path="exoplanets" element={<Navigate to="/exoplanets/catalog" replace />} />
+          <Route path="earth" element={<Navigate to="/earth/gallery" replace />} />
+          <Route path="research" element={<Navigate to="/research/assistant" replace />} />
+          <Route path="analytics" element={<Navigate to="/analytics/scientific" replace />} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ExoplanetCatalog /></Suspense>} />;

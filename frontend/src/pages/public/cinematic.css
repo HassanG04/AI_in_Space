@@ -85,11 +85,10 @@ html[data-reduced-motion="true"] .saturn-clouds { visibility: hidden; }
 .orbit-slide[aria-hidden="true"] .saturn-scene { animation-play-state: paused; }
 .landing-hero-media[data-active="false"] .orbit-slide:not([aria-hidden="true"]) img { animation-play-state: paused; }
 .landing .hero-description { max-width: 42ch; font-size: clamp(1rem, 1.7vw, 1.15rem); }
-.landing-cassini-credit { display: grid; justify-items: end; }
-@media (max-width: 48rem) { .landing-cassini-credit { justify-items: start; } }
 .landing .hero-content .eyebrow::before { color: var(--observatory-warm); }
 .landing-hero-credit {
   --deep-space: #0a1321;
+  --midnight: #122035;
   --starlight: #f2f5fa;
   --cosmic-dust: #d1d9e8;
 }
@@ -188,7 +187,6 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .cinematic-chapters ar
   background: linear-gradient(0deg, #08111e 2%, #08111edc 34%, #08111e54 63%, transparent),
     radial-gradient(ellipse at var(--portal-light, 70%) 25%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%);
 }
-.landing-portal-copy { position: relative; }
 .landing-portal-copy, .landing-portal-arrow {
   --starlight: #f5f7ff;
   --cosmic-dust: #e2e8f3;
@@ -204,7 +202,6 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .cinematic-chapters ar
 .landing-portal[data-destination="earth"] img { object-position: 68% 34%; }
 .landing-portal[data-destination="research"] img { object-position: 50% 45%; }
 .landing-portal[data-destination="analytics"] img { object-position: 95% 10%; object-fit: cover; }
-.landing-portal > .image-credit { position: relative; margin-block: .2rem .6rem; }
 .landing-portal-link:focus-within .landing-portal-media img { transform: scale(1.025); }
 .landing-accounts {
   padding-block-start: clamp(2.5rem, 5vw, 4.5rem);

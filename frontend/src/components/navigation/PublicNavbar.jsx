@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, House, Menu, UserRound, X } from 'lucide-react';
-import { destinations } from '../../destinations.js';
+import { destinations, methodology } from '../../destinations.js';
 import { roles } from '../../context/auth.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import ThemeToggle from '../../features/accessibility/ThemeToggle.jsx';
@@ -104,7 +104,7 @@ export default function PublicNavbar({ landing = false }) {
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}
       className={`site-header navigation-header${landing ? ' landing-header' : ''}${scrolled ? ' is-scrolled' : ''}`}>
       <div className="frame navbar">
-        <Link to="/" aria-label="NVIP home" onClick={followLink} data-own-audio><Logo /></Link>
+        <Link to="/" className="brand-link" onClick={followLink} data-own-audio><Logo alt="NVIP home" /></Link>
         <div className="sound-nav-actions">
           <ThemeToggle /><SoundToggle />
           <button ref={mobileTrigger} className="menu-toggle" type="button"
@@ -122,11 +122,10 @@ export default function PublicNavbar({ landing = false }) {
             active={Boolean(workspaceForPath(location.pathname)) || (session && location.pathname === '/methodology')}
             expanded={expanded === 'explore'} onToggle={() => toggleMenu('explore')}>
             <ul className="destination-menu">
-              {destinations.map(({ key, path, name, Icon, description }) => (
+              {destinations.map(({ key, path, defaultPath, name, Icon, description }) => (
                 <li key={key} data-destination={key}>
                   {session ? (
-                    <NavLink to={path} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio
-                      aria-current={location.pathname.replace(/\/$/, '') === path ? 'page' : 'location'}>
+                    <NavLink to={defaultPath ?? path} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio>
                       <Icon aria-hidden="true" size={19} />{name}
                     </NavLink>
                   ) : (
@@ -138,8 +137,18 @@ export default function PublicNavbar({ landing = false }) {
                 </li>
               ))}
             </ul>
-            {session ? <NavLink className="navigation-panel-secondary" to="/methodology" end onClick={followLink} data-own-audio>Behind the Science</NavLink>
-              : <Link className="navigation-panel-secondary" to="/#destinations" onClick={followLink} data-own-audio>Browse all destinations</Link>}
+            {session ? (
+              <div className="navigation-panel-divider">
+                <ul className="destination-menu">
+                  <li data-destination="methodology">
+                    <NavLink to={methodology.path} end onClick={followLink} aria-describedby="menu-description-methodology" data-own-audio>
+                      <methodology.Icon aria-hidden="true" size={19} />{methodology.name}
+                    </NavLink>
+                    <small id="menu-description-methodology">{methodology.description}</small>
+                  </li>
+                </ul>
+              </div>
+            ) : <Link className="navigation-panel-secondary" to="/#destinations" onClick={followLink} data-own-audio>Browse all destinations</Link>}
           </NavigationDisclosure>
           {!session && <NavLink to="/methodology" onClick={followLink} data-own-audio>About</NavLink>}
           <NavLink to="/accessibility" onClick={followLink} data-own-audio>Accessibility</NavLink>

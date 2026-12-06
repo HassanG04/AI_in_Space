@@ -29,6 +29,7 @@ export default function WorkspaceNavigation({ workspace }) {
   const trigger = useRef(null);
   const { onNavigationClick } = useAudio();
   const open = expandedOn === location.key;
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
   const { Icon } = workspace;
   function closeOnEscape(event) {
     if (event.key !== 'Escape' || !open) return;
@@ -44,11 +45,14 @@ export default function WorkspaceNavigation({ workspace }) {
         <Icon size={19} aria-hidden="true" /><span>{workspace.name} tools</span><ChevronDown size={16} aria-hidden="true" />
       </button>
       <nav id="workspace-navigation" aria-label="Workspace navigation" className={open ? 'is-open' : undefined} data-own-audio>
-        <NavLink to={workspace.path} end onClick={onNavigationClick}>Overview</NavLink>
-        {workspace.tools.filter(({ path }) => !path.includes(':')).map(({ path, name }) => (
-          <NavLink key={path} to={`${workspace.path}/${path}`} end={path !== 'catalog'} onClick={onNavigationClick}
-            aria-current={path === 'catalog' && location.pathname.replace(/\/$/, '') !== `${workspace.path}/${path}` ? 'location' : 'page'}>{name}</NavLink>
-        ))}
+        {workspace.tools.filter(({ path }) => !path.includes(':')).map(({ path, name }) => {
+          const to = `${workspace.path}/${path}`;
+          const isCandidateDetail = path === 'catalog' && normalizedPath.startsWith(`${workspace.path}/catalog/`);
+          return (
+            <NavLink key={path} to={to} end={path !== 'catalog'} onClick={onNavigationClick}
+              aria-current={isCandidateDetail ? 'location' : undefined}>{name}</NavLink>
+          );
+        })}
       </nav>
     </aside>
   );

@@ -2,10 +2,10 @@ import { expect } from '@playwright/test';
 import { enterDestination, mockCatalog, openMainMenu, syntheticCandidate, test, workspaceLink } from './helpers/navigation.js';
 
 const workspaces = [
-  ['Exoplanet Explorer', 'Exoplanet Catalog', '/exoplanets'],
-  ['Earth Observation', 'Satellite Gallery', '/earth'],
-  ['Research Center', 'Ask NVIP', '/research'],
-  ['Analytics & Insights', 'Dashboard Builder', '/analytics'],
+  ['Exoplanet Explorer', 'Exoplanet Catalog', '/exoplanets/catalog'],
+  ['Earth Observation', 'Satellite Gallery', '/earth/gallery'],
+  ['Research Center', 'Ask NVIP', '/research/assistant'],
+  ['Analytics & Insights', 'Dashboard Builder', '/analytics/scientific'],
 ];
 
 for (const { label, viewport, role, isMobile } of [

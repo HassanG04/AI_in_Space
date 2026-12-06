@@ -1,16 +1,19 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, CircleHelp, Send, Telescope } from 'lucide-react';
+import { ArrowUpRight, CircleHelp, Pause, Play, RotateCcw, Send, Square, Telescope, Volume2 } from 'lucide-react';
+import ImageCredits from '../../../components/common/ImageCredits.jsx';
 import { Button } from '../../../components/common/primitives.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
-import { useSceneActivity } from '../../../features/ambient/useSceneActivity.js';
 import { useAudio } from '../../../features/audio/context.js';
 import { audioEvents } from '../../../features/audio/tones.js';
 import { candidatePath } from '../../exoplanets/catalogApi.js';
+import { imagery } from '../../public/imagery.js';
 import { readSourceContext } from '../sourceContext.js';
 import { askResearchQuestion, evidenceIndex, questionLength, questionLimit, readAssistantContext } from './assistantBoundary.js';
+import CompanionAvatar from './CompanionAvatar.jsx';
 import Conversation from './Conversation.jsx';
 import EvidencePanel from './EvidencePanel.jsx';
+import { useCompanionSpeech } from './useCompanionSpeech.js';
 import './assistant.css';
 
 const suggestions = {
@@ -26,32 +29,26 @@ const suggestions = {
   ],
 };
 
-function AssistantCompanion({ state }) {
-  const scene = useRef(null);
-  const sync = useCallback((active) => {
-    if (scene.current) scene.current.dataset.moving = String(active);
-  }, []);
-  useSceneActivity(scene, sync);
-
-  return (
-    <figure ref={scene} className="ask-companion" data-state={state}>
-      <div className="ask-companion-stars" aria-hidden="true" />
-      <div className="ask-companion-portrait">
-        <img src={`${import.meta.env.BASE_URL}imagery/nvip-companion.webp`}
-          width="680" height="627" alt="NVIP’s astronaut robot companion" />
-      </div>
-      <figcaption>AI-generated illustration</figcaption>
-    </figure>
-  );
+function resolveCompanionState(latestState, speechStatus, answeredPulse) {
+  if (latestState === 'pending') return 'thinking';
+  if (speechStatus === 'speaking') return 'speaking';
+  if (speechStatus === 'paused') return 'paused';
+  if (latestState === 'error' || speechStatus === 'error') return 'error';
+  if (answeredPulse) return 'answered';
+  return 'idle';
 }
 
 function AssistantWorkspace({ initial, researcher }) {
-  const { play } = useAudio();
+  const audio = useAudio();
+  const { play } = audio;
+  const speech = useCompanionSpeech({ audio });
   const [draft, setDraft] = useState(initial.draft);
   const [turns, setTurns] = useState([]);
+  const [answeredPulse, setAnsweredPulse] = useState(false);
   const composer = useRef(null);
   const active = useRef(null);
   const nextTurn = useRef(0);
+  const pulseTimeout = useRef(null);
   const latest = turns.at(-1);
   const pending = latest?.state === 'pending';
   const length = questionLength(draft);
@@ -60,7 +57,17 @@ function AssistantWorkspace({ initial, researcher }) {
     .map((citation) => ({ ...citation, id: `${id}/${citation.passageId}` }))), prefix);
   const questions = suggestions[researcher ? 'researcher' : 'explorer'];
 
-  useLayoutEffect(() => () => active.current?.controller.abort(), []);
+  useLayoutEffect(() => () => {
+    clearTimeout(pulseTimeout.current);
+    active.current?.controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!answeredPulse) return;
+    clearTimeout(pulseTimeout.current);
+    pulseTimeout.current = setTimeout(() => setAnsweredPulse(false), 1800);
+    return () => clearTimeout(pulseTimeout.current);
+  }, [answeredPulse]);
 
   function fillQuestion(question) {
     setDraft(question);
@@ -74,6 +81,8 @@ function AssistantWorkspace({ initial, researcher }) {
   async function send(question, retryId) {
     const size = questionLength(question);
     if (active.current || !size || size > questionLimit) return;
+    speech.stop();
+    setAnsweredPulse(false);
     const id = retryId ?? ++nextTurn.current;
     const controller = new AbortController();
     const request = { id, controller };
@@ -86,7 +95,9 @@ function AssistantWorkspace({ initial, researcher }) {
       if (active.current !== request || controller.signal.aborted) return;
       updateTurn(id, { state: 'complete', reply });
       play(audioEvents.success);
+      setAnsweredPulse(true);
       setDraft((current) => current.trim() === question ? '' : current);
+      speech.autoSpeak(id, reply);
     } catch (error) {
       if (active.current === request && !controller.signal.aborted) {
         updateTurn(id, { state: 'error', error: error.message });
@@ -107,21 +118,85 @@ function AssistantWorkspace({ initial, researcher }) {
   }
 
   function clearConversation() {
+    speech.stop();
+    setAnsweredPulse(false);
     cancel();
     setTurns([]);
     fillQuestion('');
   }
 
+  const companionState = resolveCompanionState(latest?.state, speech.status, answeredPulse);
+  const latestCompleted = [...turns].reverse().find((t) => t.state === 'complete' && t.reply);
+  const backdrop = imagery.cosmicCliffs;
+
   return (
     <div className="ask-workspace" data-destination="research">
-      <header className="ask-intro">
-        <div>
+      <header className="ask-intro" data-surface="dark-media">
+        <img className="ask-intro-media" src={backdrop.src} alt="" width={backdrop.width} height={backdrop.height} decoding="async" />
+        <div className="ask-intro-copy">
+          <p className="ask-eyebrow">Research Center · Living Scientific Companion</p>
           <h1>What would you like to investigate?</h1>
           <p>{researcher
-            ? 'Frame a scientific question around observations, methods, and the quality of the available evidence.'
-            : 'Explore scientific questions through evidence, observations, and research.'}</p>
+            ? 'Frame a scientific question around observations, methods, and the quality of available evidence. Ask NVIP cites curated passages and can speak verified responses aloud.'
+            : 'Explore scientific questions through evidence, observations, and research. Ask NVIP retrieves grounded answers and can read them aloud.'}</p>
+
+          <div className="ask-voice-bar" aria-label="Companion voice playback controls">
+            <label className="ask-autoread-toggle">
+              <input
+                type="checkbox"
+                checked={speech.autoRead}
+                disabled={!speech.supported}
+                onChange={(event) => speech.setAutoRead(event.target.checked)}
+              />
+              <span>Auto-read new answers</span>
+            </label>
+            {speech.supported && latestCompleted && (
+              <div className="actions">
+                {speech.status === 'starting' ? (
+                  <Button type="button" variant="secondary" onClick={speech.stop}>
+                    <Square size={14} aria-hidden="true" /> Stop
+                  </Button>
+                ) : speech.status === 'speaking' ? (
+                  <>
+                    <Button type="button" variant="secondary" onClick={speech.pause}>
+                      <Pause size={15} aria-hidden="true" /> Pause
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={speech.stop}>
+                      <Square size={14} aria-hidden="true" /> Stop
+                    </Button>
+                  </>
+                ) : speech.status === 'paused' ? (
+                  <>
+                    <Button type="button" variant="secondary" onClick={speech.resume}>
+                      <Play size={15} aria-hidden="true" /> Resume
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={speech.stop}>
+                      <Square size={14} aria-hidden="true" /> Stop
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => speech.speak(latestCompleted.id, latestCompleted.reply)}
+                  >
+                    {speech.status === 'ended' ? <RotateCcw size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                    {speech.status === 'ended' ? 'Replay latest' : 'Listen to latest'}
+                  </Button>
+                )}
+              </div>
+            )}
+            {!speech.supported && (
+              <p className="ask-voice-note">Browser speech synthesis is unavailable here; written answers and citations remain fully accessible.</p>
+            )}
+            {speech.supported && <p className="ask-voice-note">Spoken answers use voices your browser identifies as on-device.</p>}
+            {speech.errorMessage && (
+              <p role="status" className="ask-voice-note">{speech.errorMessage}</p>
+            )}
+          </div>
+          <div className="ask-backdrop-credit"><ImageCredits images={[backdrop]} /></div>
         </div>
-        <AssistantCompanion state={latest?.state === 'cancelled' ? 'idle' : latest?.state ?? 'idle'} />
+        <CompanionAvatar state={companionState} speechLevel={speech.speechLevel} />
       </header>
 
       <div className="ask-grid">
@@ -170,15 +245,16 @@ function AssistantWorkspace({ initial, researcher }) {
               </li>)}
             </ul>
           </section>
-          <Conversation turns={turns} evidence={evidence} researcher={researcher} onCancel={cancel}
+          <Conversation turns={turns} evidence={evidence} researcher={researcher} speech={speech} onCancel={cancel}
             onRetry={() => void send(latest.question, latest.id)} />
         </div>
         <EvidencePanel evidence={evidence} researcher={researcher} />
       </div>
 
       <nav className="ask-related actions" aria-label="Related workspaces">
-        <Link to="/research">Research Center overview</Link>
-        <Link to="/research/literature">Scientific Literature</Link>
+        <Link to="/research/literature">Scientific Literature &amp; Corpus</Link>
+        <Link to="/research/workspaces">Research Workspaces</Link>
+        <Link to="/exoplanets/catalog">Exoplanet Catalog</Link>
         <Link to="/exoplanets/light-curves">Light Curve Lab</Link>
         <Link to="/earth/change-detection">Change Detection Lab</Link>
       </nav>

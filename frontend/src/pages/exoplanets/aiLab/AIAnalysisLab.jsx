@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import WorkspaceBanner from '../../../components/common/WorkspaceBanner.jsx';
 import { Button, ErrorState, LoadingState, ScientificNotice } from '../../../components/common/primitives.jsx';
+import { imagery } from '../../public/imagery.js';
 import { candidatePath, missions, validIdentifier } from '../catalogApi.js';
 import { useCatalogRequest } from '../useCatalogRequest.js';
 import { useResearcherPresentation } from '../useResearcherPresentation.js';
@@ -32,12 +34,15 @@ export default function AIAnalysisLab() {
 
   return (
     <div className="exo-page analysis-lab" data-destination="exoplanets">
-      <header className="exo-heading">
-        <p className="exo-label">Model-assisted investigation</p>
-        <h1>AI Analysis Lab</h1>
-        <p>{researcher ? 'Review measurement provenance, model output and held-out evaluation before interpreting results.'
-          : 'Compare transit measurements with model predictions, or use a separate rubric to explore which measurements support follow-up.'}</p>
-      </header>
+      <WorkspaceBanner
+        eyebrow="Exoplanet Explorer · Model-Assisted Investigation"
+        title="AI Analysis Lab"
+        description={researcher
+          ? 'Review transit-feature and phase-folded image SVM predictions alongside held-out evaluation and evidence prioritization.'
+          : 'Test transit measurements against NVIP’s trained classifiers or evaluate how available evidence supports follow-up observation.'}
+        image={imagery.research}
+        motif="grid"
+      />
       {valid && <ScientificNotice>
         Selected catalog context: <Link to={candidatePath(id, mission)}>{mission} {id}</Link>.
         {record && <> Source disposition: <strong>{record.disposition ?? 'Unavailable'}</strong>.</>}

@@ -23,7 +23,7 @@ test('a lazy destination stays covered until ready, then reveals and receives fo
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  await page.route('**/src/pages/earth/EarthDiscovery.jsx*', async route => {
+  await page.route('**/src/pages/earth/SatelliteGallery.jsx*', async route => {
     await gate;
     await route.continue();
   });
@@ -41,21 +41,21 @@ test('a lazy destination stays covered until ready, then reveals and receives fo
   await expect(overlay).toHaveCount(0);
   await expect(page.locator('#main-content')).toBeFocused();
 
-  await workspaceLink(page, 'Satellite Gallery');
+  await workspaceLink(page, 'Compare images');
   await expect(overlay).toHaveAttribute('data-route-transition', 'departing');
-  await expect(page).toHaveURL('/earth/gallery');
+  await expect(page).toHaveURL('/earth/change-detection');
   await expect(overlay).toHaveCount(0);
   await page.goBack();
-  await expect(page).toHaveURL('/earth');
+  await expect(page).toHaveURL('/earth/gallery');
   await expect(overlay).toHaveCount(0);
   await page.goForward();
-  await expect(page).toHaveURL('/earth/gallery');
+  await expect(page).toHaveURL('/earth/change-detection');
   await expect(overlay).toHaveCount(0);
 
   await page.evaluate(() => history.back());
   await expect(overlay).toHaveAttribute('data-route-transition', 'arriving');
   await page.evaluate(() => history.forward());
-  await expect(page).toHaveURL('/earth/gallery');
+  await expect(page).toHaveURL('/earth/change-detection');
   await expect(overlay).toHaveCount(0);
 
   await workspaceLink(page, 'Account and Settings');
@@ -68,10 +68,10 @@ test('a lazy destination stays covered until ready, then reveals and receives fo
 
 test('a failed destination import releases the cover', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.route('**/src/pages/earth/EarthDiscovery.jsx*', route => route.abort('failed'));
+  await page.route('**/src/pages/earth/SatelliteGallery.jsx*', route => route.abort('failed'));
   await preview(page);
   await enterDestination(page, 'Earth Observation');
-  await expect(page).toHaveURL('/earth');
+  await expect(page).toHaveURL('/earth/gallery');
   await expect(page.getByText('Unexpected Application Error!')).toBeVisible();
   await expect(page.locator('[data-route-transition]')).toHaveCount(0);
 });
@@ -94,7 +94,7 @@ test('mobile navigation opens immediately for reduced motion and keeps query cha
   expect(await page.evaluate(() => window.routeTransitions)).toBe(0);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.getByRole('button', { name: 'Explore Researcher' }).click();
+  await page.getByRole('button', { name: 'Learn more about the Researcher role' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Choose Researcher' }).click();
   await expect(page).toHaveURL('/register?role=researcher');
   expect(await page.evaluate(() => window.routeTransitions)).toBe(0);
