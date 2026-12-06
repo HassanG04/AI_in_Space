@@ -93,11 +93,13 @@ def window(source,band,transform,crs,method,nodata):
     return dest
 
 
-def run(cache):
+def run(cache, centers=None):
     cache.mkdir(parents=True,exist_ok=True)
     raw=request(BASE+"dataset_metadata.csv").content
     metadata=pd.read_csv(io.BytesIO(raw)).set_index("event id")
     for split,k1,k2 in EVENTS:
+        if centers is not None and k1 not in centers:
+            continue
         destination=cache/(k1+".npz")
         if destination.exists() and destination.with_suffix(".json").exists(): continue
         box=np.array([ast.literal_eval(metadata.loc[k,"bounds"]) for k in [k1,k2]])
@@ -105,7 +107,7 @@ def run(cache):
         if metadata.loc[k2,"crs"]!=crs: raise ValueError("Reference CRS mismatch")
         low=box[:,:2].max(0);high=box[:,2:].min(0)
         if (high<=low).any():raise ValueError("No common footprint")
-        x,y=np.round((low+high)/60)*30
+        x,y=np.round((low+high)/60)*30 if centers is None else centers[k1]
         lon,lat=Transformer.from_crs(crs,4326,always_xy=True).transform(x,y)
         transform=Affine(30,0,x-3360,0,-30,y+3360)
         arrays={}; provenance=[]
@@ -148,6 +150,18 @@ def run(cache):
                               reference_sha256=hashlib.sha256(gt_path.read_bytes()).hexdigest(),item=item["id"],
                               collection=item["collection"],assets={key:item["assets"][key]["href"].split("?")[0] for key in keys},
                               date=day))
+            if centers is not None:
+                from public_cog_ranges import SingleRaster
+                rgb_item=item
+                if "visual" not in rgb_item["assets"]:
+                    from acquire_vegetation_regions import search
+                    rgb_item=search("https://earth-search.aws.element84.com/v1/search","sentinel-2-l2a",
+                                    lon,lat,day,day)
+                with rio.open("window.tif",opener=SingleRaster(asset_url(rgb_item,"visual"))) as ref:
+                    rgb=np.stack([window(ref,j,transform,crs,Resampling.average,0) for j in [1,2,3]])
+                arrays["rgb"+str(i)]=np.rint(rgb).astype("uint8").transpose(1,2,0)
+                arrays["valid"+str(i)] &= rgb.any(axis=0)
+                provenance[-1]["TCI_item"]=rgb_item["id"]
             print(split,k,item["id"],flush=True)
         np.savez_compressed(destination,**arrays)
         destination.with_suffix(".json").write_bytes((json.dumps(dict(partition=split,date_pair=provenance,crs=crs,

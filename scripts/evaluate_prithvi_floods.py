@@ -140,7 +140,17 @@ def main(cache,weights,output):
             water=np.stack([data["water0"],data["water1"]])
             valid=np.stack([data["valid0"],data["valid1"]])
         events[p.stem]=(meta["partition"],x,water,valid)
-    if sorted(v[0] for v in events.values())!=["test","test","test","training","validation"]:raise ValueError("Five frozen events required")
+    expected_test={"EMSR347_07ZOMBA_DEL_v2","EMSR427_AOI03_DEL_PRODUCT","EMSR446_AOI01_DEL_MONIT04"}
+    selected=cache/"selection.txt"
+    if selected.is_file():
+        selection=json.loads(selected.read_bytes())
+        if set(selection)!=expected_test:
+            raise ValueError("Unexpected shoreline selection")
+        expected_test={name for name,row in selection.items() if "center" in row}
+    expected={name:"test" for name in expected_test}
+    expected.update(EMSR280_01MALUNG_DEL_MONIT03_v1="training",EMSR444_AOI03_FEP_PRODUCT="validation")
+    if not expected_test or {name:r[0] for name,r in events.items()}!=expected:
+        raise ValueError("Incomplete or inconsistent frozen events")
     del model
     _,x,y,v=next(v for v in events.values() if v[0]=="training")
     result=[]
