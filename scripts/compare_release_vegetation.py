@@ -58,7 +58,7 @@ def evaluate(args):
     from nvip_imagery.robust_policy import registered_grid, vegetation_flags
     from nvip_imagery.yolo_pairs import paired_grid
 
-    root = data.ROOT
+    root = args.archive_root or data.ROOT
     archives = root / "AI/models/rgb-change-v2/change-sentinel-v2/model.onnx"
     engine = TranslationVegetation(root / "models/rgb-change-v3.1", archives)
     from nvip_imagery.vegetation_change import VegetationChange
@@ -119,5 +119,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache",type=Path)
     parser.add_argument("output",type=Path)
+    parser.add_argument("--archive-root", type=Path, help="Checkout of the archive-before-cleanup tag containing all original weights")
     evaluate(parser.parse_args())
 

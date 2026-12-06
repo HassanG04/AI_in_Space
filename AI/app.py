@@ -37,7 +37,6 @@ from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
 from AI.transit import numeric_features, screen_plot
-from src.nvip_imagery.city_cover import ARTIFACT as URBAN_MODEL, UrbanModelUnavailable, analyze_urban_pair
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
     ChangeUploadError, MAX_BYTES, ROUTE, check_upload_type, prepare_comparison, read_upload, upload_length,
@@ -187,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "deployment_commit":DEPLOYMENT_COMMIT,
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_models":self.server.satellite_models,
-                                     "urban_vegetation": self.server.change_predictor is not None and URBAN_MODEL.is_file(),
+                                     "urban_vegetation": False,
                                      "satellite_default_model":self.server.satellite_default_model,
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
@@ -451,7 +450,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(30)
             details = {}
-            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=model_id not in ("change-registered-v3", "change-registered-v3-1"))
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=not isinstance(predictor, ChangeModelCatalog))
             if isinstance(predictor, ChangeModelCatalog):
                 try:
                     predictor = predictor.select(model_id)
@@ -459,11 +458,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.log_error("Satellite release unavailable: %s", type(error).__name__)
                     return self.respond(503, {"error": "The selected satellite model is unavailable."})
             result = predictor.predict(**images)
-            if urban and not result.get("inconclusive_reason"):
-                try:
-                    result["urban_vegetation"] = analyze_urban_pair(**images)
-                except UrbanModelUnavailable:
-                    return self.respond(503, {"error": "The urban vegetation model is unavailable."})
+            result["model_id"] = model_id
+            if urban:
+                # Older clients can request the vegetation overlay a second way.
+                # Return the same inference, including the comparable-cell mask.
+                result["urban_vegetation"] = {
+                    "model_id": "urban-vegetation-v3", "model_sha256": result["model_sha256"],
+                    "assessment": "insufficient_coverage" if result.get("inconclusive_reason") else "evaluated",
+                    "valid_pixels": result["valid_pixels"], "gain_pixels": result["changes"]["vegetation_gain"]["pixels"],
+                    "loss_pixels": result["changes"]["vegetation_loss"]["pixels"], "overlay_png": result["overlay_png"],
+                }
             result["input_geometry"] = geometry
             result["input_formats"] = details
             if previews:
@@ -495,7 +499,7 @@ class DemoServer(ThreadingHTTPServer):
         elif change_predictor is not None:
             self.satellite_default_model = change_predictor.manifest["model_id"]
             self.satellite_models = [{"id": self.satellite_default_model, "label": self.satellite_default_model}]
-        self.satellite_ids = {model["id"] for model in self.satellite_models}
+        self.satellite_ids = change_predictor.ids if isinstance(change_predictor, ChangeModelCatalog) else {model["id"] for model in self.satellite_models}
         super().__init__(address, Handler)
 
 

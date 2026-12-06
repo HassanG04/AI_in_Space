@@ -16,7 +16,7 @@ class VegetationChange:
         self.session = session
         self.settings = settings
 
-    def run(self, before, after, valid_mask=None, *, abstain=True):
+    def run(self, before, after, valid_mask=None, *, abstain=True, model_grid=None):
         grid, observed, box = RegisteredVegetation.observations(before, after, valid_mask)
         a, b = grid.transpose(0, 2, 3, 1)
         _, support, info = align(a, b, observed)
@@ -50,7 +50,7 @@ class VegetationChange:
             bits = cv2.warpAffine(bits, np.float32([[1, 0, -dx], [0, 1, -dy]]), (256, 256), flags=cv2.INTER_NEAREST)
             support = observed & (warp(common.astype(np.float32), dx, dy) > .999)
         else:
-            tensor = paired_grid(before, after, 512)[0]
+            tensor = model_grid if model_grid is not None else paired_grid(before, after, 512)[0]
             if info["reason"] is None:
                 tensor = registered_grid(tensor, info)
             else:

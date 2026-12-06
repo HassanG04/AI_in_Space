@@ -74,37 +74,8 @@ sessions/preferences after the test.
 
 The [deployment workflow](../.github/workflows/deploy-exoplanet-demo.yml) runs when a change to the packaged app, satellite model, or deployment workflow reaches `main`. It can also be run manually from `main`. It uses the documented Azure connection, an existing App Service and the `AZURE_EXOPLANET_APP` GitHub Actions variable. The workflow verifies the deployed Git commit through `/api/health` and tests both model families on the live site.
 
-## Satellite change demo
+## Vegetation change detection
 
-For the production sign-in and workspace configuration, see the [Azure SQL communication setup](../docs/setup/research-communication.md). The bearer-token API and the website share the same registered accounts on Azure.
+The integration build serves one vegetation-change model through `POST /api/v1/images/predict-change`. Upload two RGB observations of the same footprint and an optional binary quality mask. The backend returns the vegetation overlay, usable coverage, shift, residual and any reason for withholding an estimate. Water remains inconclusive.
 
-The same site serves `/satellite-change` and `POST /api/v1/images/predict-change`.
-The page accepts aligned raster imagery by drag and drop or the file chooser,
-including JPEG, PNG, TIFF, WebP, GIF, BMP, AVIF and HEIC. The earlier image is
-resized onto the later image's pixel grid if their sizes differ. The user is
-responsible for matching the map footprint and alignment. The page displays
-optional date labels, an adjustable change overlay, and estimated net vegetation
-and water changes. An optional binary grayscale PNG excludes clouds, shadows and other
-invalid pixels. The April 2018â€“2019 DynamicEarthNet validation example has no
-cloud mask. The [model release](../models/rgb-change-v2/README.md) documents
-the multipart request, benchmark, limitations and attribution.
-
-The Azure packaging workflow includes the three v2 choices and the optional registered vegetation v3 model. Both web interfaces
-read their IDs, display names, and recommended default from `/api/health`.
-The optional `model` query parameter selects the checkpoint for a comparison.
-Azure enables the route with `NVIP_ENABLE_SATELLITE_CHANGE=1`, uses one CPU
-inference at a time and keeps uploads in memory for the request. To run the same
-site from the repo root locally, install `AI/runtime-requirements.txt` and set
-`NVIP_ENABLE_SATELLITE_CHANGE=1` before `python -m AI.app`. The app reports model
-availability at `/api/health` under `satellite_change`.
-
-
-### Registered vegetation comparison
-
-Select **Registered vegetation Â· RGB v3** in the Earth gallery or send the same multipart request with `?model=change-registered-v3`. The default remains `change-sentinel-v2`. The registered option reports `alignment.shift_px` as the later observation's displacement from the earlier observation (x right, y down, on a 256-pixel analysis canvas). `alignment.residual_px` is the 65th percentile disagreement among tile or feature displacement estimates. A missing estimate is JSON null. `inconclusive_reason` is null on evaluated pairs. On abstention the overlay marks excluded cells, `valid_pixels` is zero, and the gallery withholds the estimate. Treat zero count fields on an abstention as unavailable. RGB water remains inconclusive.
-
-Run locally with the existing AI requirements and satellite environment setting above. The small trained ONNX is in [models/rgb-change-v3](../models/rgb-change-v3/manifest.json) and uses the existing Sentinel v2 weights as a second input to the decision. The [evaluation and reproduction instructions](evaluations/2026-12-05/README.md#registered-rgb-vegetation-release) describe the eligible result and its limits.
-
-The optional **Registered vegetation Â· RGB v3.1** choice uses the same upload fields with `?model=change-registered-v3-1`. Read `mode_used` for `registered_predicted`, `predicted_unregistered` or `abstained`. The displacement and residual are in `alignment` and the withholding reason is in `inconclusive_reason`. Small, confidently verified translations can return a measured estimate. See the [evaluation and geographic limitations](evaluations/2026-12-05/followup-report.md).
-
-The [December 6 independent-region evaluation](evaluations/2026-12-06/README.md) covers RGB vegetation, a separate six-band water experiment, and the [transit classifiers](evaluations/2026-12-06/transit-learning-curve.md). The evaluated candidates did not qualify for deployment.
+Install `AI/runtime-requirements.txt`, set `NVIP_ENABLE_SATELLITE_CHANGE=1` and run `python -m AI.app`. The model loads on the first request. Health advertises one gallery option. The [evaluation](evaluations/2026-12-06/release-selection.md) records the selection and its geographic limits. The [frontend handoff](../frontend.md) gives examples, compatibility behavior and measurements. Production remains on its preceding release pending the frozen frontend test.

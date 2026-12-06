@@ -70,6 +70,12 @@ On initial main and after each integration merge the frontend build and lint pas
 - Sign in, open the Earth gallery and run the built-in pair. Exercise an inconclusive pair, mask, upload error and download. Compare a legacy request against the same deployed weights.
 - Submit one exoplanet example and a cited research question. Verify water interpretation and focus after inference.
 
+### Integration measurements
+
+The selected model found 26.72% of annotated changes on the 20 city pairs. It answered 3 of the 24 Rennes tiles and scored 18.21% directional F1 over all 24. Measured on the local CPU, the first result took 1.08 s, warm median 266 ms and p95 293 ms. Peak process memory was 255.1 MiB. Azure cold-start and network time require a live release measurement. [Evaluation and limits](AI/evaluations/2026-12-06/release-selection.md)
+
+The integration response includes `status` (answered or inconclusive) and `inconclusive_reason` (a reason code or null). With a test identity and real local inference the frozen gallery offered one model and rendered the result at widths of 1366 and 390 pixels. Both runs returned water inconclusive and had zero page errors or horizontal overflow. The signed-out public browser reached sign-in. The production prediction API was tested separately.
+
 ### Frontend changes held back
 
 Each entry below is a path relative to the repository root. The protected subtree has Git tree ID `979a4ab0c25b021be3cd4b5773b859b1308baa9b`.

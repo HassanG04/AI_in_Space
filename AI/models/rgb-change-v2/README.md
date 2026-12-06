@@ -1,1 +1,0 @@
-See the [satellite model card](../../../models/rgb-change-v2/README.md) for training data, licenses and evaluation. This directory supplies the web API. The legacy metadata directory also supplies the frontend analytics build.
