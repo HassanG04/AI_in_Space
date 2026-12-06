@@ -27,11 +27,17 @@ from AI.auth import (
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
+from AI.studentchatbot import (
+    get_student_chatbot,
+    validate_chat_payload,
+    validate_simulation_payload,
+)
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
-from AI.transit import numeric_features, visual_features
+from AI.transit import numeric_features, screen_plot
+from src.nvip_imagery.city_cover import ARTIFACT as URBAN_MODEL, UrbanModelUnavailable, analyze_urban_pair
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
     ChangeUploadError, MAX_BYTES, ROUTE, check_upload_type, prepare_comparison, read_upload, upload_length,
@@ -52,6 +58,9 @@ CATALOG = json.loads(catalog_bytes)
 CATALOG.sort(key=lambda r:(r["priority"]!="high priority",-r["score"],r["id"]))
 CHANGE_SLOT = BoundedSemaphore(1)
 RESEARCH_SLOT = BoundedSemaphore(1)
+STUDENT_OVERVIEW_ROUTE = "/api/student/overview"
+STUDENT_CHAT_ROUTE = "/api/student/chat"
+STUDENT_SIMULATE_ROUTE = "/api/student/simulate"
 REJECTED_UPLOAD_TIMEOUT = 5
 REJECTED_FRAMING_LINGER = 1
 LOGIN_WINDOW_SECONDS = 15 * 60
@@ -150,6 +159,15 @@ class Handler(BaseHTTPRequestHandler):
             return serve_science(self, url)
         if url.path in (KNOWLEDGE, PAPERS):
             return serve_discovery(self, url, RESEARCH_SLOT)
+        if url.path == STUDENT_OVERVIEW_ROUTE:
+            try:
+                return self.respond(200, get_student_chatbot().store.overview_payload())
+            except FileNotFoundError as error:
+                self.log_error("Student chatbot data unavailable: %s", str(error))
+                return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+            except Exception as error:
+                self.log_error("Student overview failed: %s", type(error).__name__)
+                return self.respond(503, {"error": "The student chatbot service is unavailable."})
         if match := MESSAGE_ROUTE.fullmatch(url.path):
             return handle_messages(self, match[1], url.query)
         frontend_index = FRONTEND / "index.html"
@@ -169,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "deployment_commit":DEPLOYMENT_COMMIT,
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_models":self.server.satellite_models,
+                                     "urban_vegetation": self.server.change_predictor is not None and URBAN_MODEL.is_file(),
                                      "satellite_default_model":self.server.satellite_default_model,
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
@@ -258,13 +277,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
+                             STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE,
                              "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
             if self.path == RESEARCH_ROUTE and size > 32_768:
                 return self.respond(413, {"error":"Research request exceeds 32 KiB."})
-            if self.path == CONVERSATION and size > 65_536:
+            if self.path in (CONVERSATION, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE) and size > 65_536:
                 return self.respond(413, {"error":"Conversation request exceeds 64 KiB."})
             if not 0<size<=1_500_000:
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
@@ -314,6 +334,28 @@ class Handler(BaseHTTPRequestHandler):
                 if not logged_out:
                     return self.respond(401, {"error": "Invalid or expired session."})
                 return self.respond(200, {"message": "Logged out."})
+            if self.path == STUDENT_CHAT_ROUTE:
+                validate_chat_payload(payload)
+                try:
+                    chatbot = get_student_chatbot()
+                except FileNotFoundError as error:
+                    self.log_error("Student chatbot data unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+                except Exception as error:
+                    self.log_error("Student chatbot unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error": "The student chatbot is unavailable."})
+                return self.respond(200, chatbot.answer(payload))
+            if self.path == STUDENT_SIMULATE_ROUTE:
+                try:
+                    chatbot = get_student_chatbot()
+                except FileNotFoundError as error:
+                    self.log_error("Student simulation data unavailable: %s", str(error))
+                    return self.respond(503, {"error": "The student learning and simulation datasets are unavailable."})
+                except Exception as error:
+                    self.log_error("Student simulator unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error": "The student simulator is unavailable."})
+                inputs = validate_simulation_payload(payload, chatbot.store)
+                return self.respond(200, chatbot.simulator.run(inputs))
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):
@@ -334,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
                 with Image.open(BytesIO(blob)) as im:
                     if im.format!="PNG":
                         raise ValueError("Upload a standardized PNG plot.")
-                    result=MODELS["visual"].predict(visual_features(im))
+                    result=screen_plot(MODELS["visual"], im)
             else:
                 result=research_priority(payload["mission"],payload.get("planet_radius"),
                      payload.get("insolation"),payload.get("depth_ppm"),payload.get("magnitude"))
@@ -387,6 +429,9 @@ class Handler(BaseHTTPRequestHandler):
             length = upload_length(self.headers)
         except ChangeUploadError as error:
             return self.reject_satellite_framing(error)
+        urban = query.get("urban_vegetation", ["0"])
+        if urban not in (["0"], ["1"]):
+            return self.reject_satellite_upload(length, 400, "Choose one urban vegetation setting.")
         requested = query.get("model", [self.server.satellite_default_model])
         if len(requested) != 1:
             return self.reject_satellite_upload(length, 400, "Choose one satellite model.")
@@ -402,14 +447,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reject_satellite_upload(length, error.status, str(error))
         if not CHANGE_SLOT.acquire(blocking=False):
             return self.reject_satellite_upload(length, 429, "One comparison is already running. Try again shortly.")
-        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"])
+        return self.predict_satellite_change(predictor, model_id, previews=query.get("previews") == ["1"], urban=urban == ["1"])
 
-    def predict_satellite_change(self, predictor, model_id, previews=False):
+    def predict_satellite_change(self, predictor, model_id, previews=False, urban=False):
         prior_timeout = self.connection.gettimeout()
         try:
             self.connection.settimeout(30)
             details = {}
-            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details))
+            images, geometry = prepare_comparison(read_upload(self.headers, self.rfile, details), register=model_id not in ("change-registered-v3", "change-registered-v3-1"))
             if isinstance(predictor, ChangeModelCatalog):
                 try:
                     predictor = predictor.select(model_id)
@@ -417,6 +462,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.log_error("Satellite release unavailable: %s", type(error).__name__)
                     return self.respond(503, {"error": "The selected satellite model is unavailable."})
             result = predictor.predict(**images)
+            if urban and not result.get("inconclusive_reason"):
+                try:
+                    result["urban_vegetation"] = analyze_urban_pair(**images)
+                except UrbanModelUnavailable:
+                    return self.respond(503, {"error": "The urban vegetation model is unavailable."})
             result["input_geometry"] = geometry
             result["input_formats"] = details
             if previews:

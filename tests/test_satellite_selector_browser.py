@@ -26,7 +26,7 @@ def wait_for(check, timeout=25):
 @unittest.skipUnless(Path(EDGE_PATH).exists() and (FRONTEND / "index.html").is_file()
                      and importlib.util.find_spec("onnxruntime"), "Requires Edge, the built frontend and ONNX Runtime")
 class SatelliteSelectorBrowserTests(unittest.TestCase):
-    def test_three_choices_use_distinct_models_without_losing_the_input_pair(self):
+    def test_catalog_choices_use_distinct_models_without_losing_the_input_pair(self):
         catalog = load_satellite_model()
         with DemoServer(("127.0.0.1", 0), catalog) as server, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
             class TestSessionHandler(Handler):
@@ -54,7 +54,7 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
                 client = SimpleCDPClient(wait_for(tab)["webSocketDebuggerUrl"])
                 try:
                     selector = "document.querySelector('form.earth-panel select')"
-                    wait_for(lambda: client.eval_js(f"{selector}?.options.length === 3"))
+                    wait_for(lambda: client.eval_js(f"{selector}?.options.length === {len(catalog.options)}"))
                     ids = client.eval_js(f"Array.from({selector}.options, o => o.value)")
                     self.assertEqual(ids, [o["id"] for o in catalog.options])
                     self.assertEqual(client.eval_js(f"{selector}.value"), catalog.default)
@@ -65,7 +65,9 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
                         wait_for(lambda: client.eval_js("!!document.querySelector('#earth-result-title')"))
                         shown = client.eval_js("document.getElementById('earth-result-title').closest('section').querySelector('.earth-code').textContent")
                         self.assertEqual(shown, model_id)
-                        self.assertTrue(client.eval_js("!!document.querySelector('img[alt^=\"Model overlay\"]')"))
+                        self.assertTrue(client.eval_js("!!document.querySelector('img[alt^=\"Yellow marks visible differences\"]')"))
+                        client.eval_js("Array.from(document.querySelectorAll('.earth-view button')).find(b => b.textContent.includes('land-cover')).click()")
+                        wait_for(lambda: client.eval_js("!!document.querySelector('img[alt^=\"Experimental vegetation\"]')"))
                 finally:
                     client.close()
             finally:
