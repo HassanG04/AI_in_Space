@@ -85,7 +85,7 @@ test('registration separates role details from selection and preserves entered f
   await expect(password).toHaveValue('example-passphrase');
 });
 
-test('auth heading resolves with a single light sweep and keeps reduced motion static', async ({ page }) => {
+test('auth heading resolves with a single light sweep and continues when the device requests reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/login');
   const title = page.locator('.auth-editorial-title');
@@ -97,6 +97,6 @@ test('auth heading resolves with a single light sweep and keeps reduced motion s
   await page.getByLabel('Email address').fill('viewer@example.org');
   await expect(page.getByLabel('Email address')).toHaveValue('viewer@example.org');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(lens).not.toHaveCSS('animation-name', /auth-accretion/);
+  await expect(lens).toHaveCSS('animation-name', 'auth-accretion-sweep');
   await expect(title).toHaveCSS('opacity', '1');
 });

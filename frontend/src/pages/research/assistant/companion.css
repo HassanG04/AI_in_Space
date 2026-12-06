@@ -181,14 +181,3 @@ html[data-reduced-motion="true"] .companion-head,
 html[data-reduced-motion="true"] .ask-companion-meteor {
   animation: none !important;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ask-companion-svg,
-  .companion-eye,
-  .companion-halo,
-  .companion-head,
-  .ask-companion-meteor {
-    animation: none !important;
-  }
-}
-

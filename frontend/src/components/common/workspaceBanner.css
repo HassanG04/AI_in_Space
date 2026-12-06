@@ -152,11 +152,3 @@ html[data-reduced-motion="true"] .workspace-banner-media {
   animation: none !important;
   transition: none !important;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .workspace-banner-motif,
-  .workspace-banner-media {
-    animation: none !important;
-    transition: none !important;
-  }
-}

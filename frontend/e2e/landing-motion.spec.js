@@ -66,7 +66,7 @@ test('playback pauses, finishes once, and stops when scrolled away without playi
   await preview(page);
   await page.clock.install();
   await page.goto('/#overview');
-  await expect(page.getByRole('button', { name: 'NVIP sound' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Background music' })).toHaveAttribute('aria-pressed', 'true');
   const demo = demoRegion(page);
   const position = demo.getByRole('slider');
   const play = demo.getByRole('button', { name: 'Play transit' });
@@ -121,7 +121,7 @@ test('hero content is actionable and a section entrance runs once', async ({ pag
   await expect(page.locator('#accounts-title')).toBeFocused();
 });
 
-test('the transit pauses when the system requests reduced motion and keeps the slider usable', async ({ page }) => {
+test('the transit continues playing when the device requests reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await preview(page);
   await page.goto('/#overview');
@@ -131,7 +131,8 @@ test('the transit pauses when the system requests reduced motion and keeps the s
   const position = demo.getByRole('slider');
   await expect(demo.getByRole('button', {name:'Play transit'})).toHaveCount(0);
   const first = await position.inputValue();
-  await expect(position).toHaveValue(first);
+  await expect.poll(() => position.inputValue()).not.toBe(first);
+  await demo.getByRole('button', {name:'Pause transit'}).click();
   await position.press('End');
   await expect(position).toHaveValue('150');
 });

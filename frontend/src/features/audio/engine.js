@@ -4,7 +4,7 @@ import { playScientificSequence } from './scientificVoice.js';
 import { audioEvents, tones } from './tones.js';
 
 const cooldown = 160;
-const gainCeiling = 0.045;
+const gainCeiling = 0.075;
 
 export function createAudioEngine({
   getContext = () => globalThis.AudioContext ?? globalThis.webkitAudioContext,

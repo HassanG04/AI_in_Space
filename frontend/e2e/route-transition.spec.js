@@ -78,6 +78,7 @@ test('a failed destination import releases the cover', async ({ page }) => {
 
 test('mobile navigation opens immediately for reduced motion and keeps query changes local', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('nvip.accessibility.v1', JSON.stringify({ reduced_motion: true })));
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     window.routeTransitions = 0;

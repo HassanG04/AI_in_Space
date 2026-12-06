@@ -388,6 +388,3 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .hub-orbital-preview {
 html[data-high-contrast="true"] .hub-orbital nav a { color: var(--starlight); }
 html[data-high-contrast="true"] .hub-orbital nav a:focus-visible { outline-color: var(--focus-ring); }
 html[data-reduced-motion="true"] .hub-orbital .hub-node-orb { transition: none; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .hub-orbital .hub-node-orb { transition: none; transform: none !important; }
-}

@@ -74,7 +74,7 @@ test('settings activate native audio and suppress playback while muted', async (
   await preview(page, 'Researcher');
   await workspaceLink(page, 'Accessibility and sound');
   const master = page.getByRole('checkbox', { name: 'Master sound' });
-  const toggle = button(page, 'NVIP sound');
+  const toggle = button(page, 'Background music');
   const tone = button(page, 'Preview tone');
   const started = () => page.evaluate(() => window.oscillatorsStarted);
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -92,12 +92,15 @@ test('settings activate native audio and suppress playback while muted', async (
   await expect.poll(started).toBeGreaterThan(earlier);
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Accessibility' }).click();
   await toggle.click();
-  await expect(master).not.toBeChecked();
-  await expect(tone).toBeDisabled();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(master).toBeChecked();
+  await expect(tone).toBeEnabled();
   const muted = await started();
   await workspaceLink(page, 'Analytics & Insights');
   await expect(page.getByRole('heading', { name: 'Scientific Analytics' })).toBeVisible();
-  expect(await started()).toBe(muted);
+  await expect.poll(started).toBeGreaterThan(muted);
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('desktop keyboard access reaches navigation, upload, filters and chart settings', async ({ page }) => {

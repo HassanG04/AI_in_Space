@@ -271,15 +271,13 @@
   background-clip: text;
 }
 .auth-editorial-lens::before { content: attr(data-title); }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduced-motion="true"], [data-high-contrast="true"]) .auth-image[data-editorial-ready] .auth-editorial-title {
-    animation: auth-accretion-resolve 650ms var(--ease-enter) both;
-  }
-  :root:not([data-reduced-motion="true"], [data-high-contrast="true"]) .auth-image[data-editorial-ready] .auth-editorial-lens {
-    animation: auth-accretion-sweep 1150ms ease-out 100ms both;
-  }
-  .auth-image[data-active="false"] :is(.auth-editorial-title, .auth-editorial-lens) { animation-play-state: paused !important; }
+:root:not([data-reduced-motion="true"], [data-high-contrast="true"]) .auth-image[data-editorial-ready] .auth-editorial-title {
+  animation: auth-accretion-resolve 650ms var(--ease-enter) both;
 }
+:root:not([data-reduced-motion="true"], [data-high-contrast="true"]) .auth-image[data-editorial-ready] .auth-editorial-lens {
+  animation: auth-accretion-sweep 1150ms ease-out 100ms both;
+}
+.auth-image[data-active="false"] :is(.auth-editorial-title, .auth-editorial-lens) { animation-play-state: paused !important; }
 @keyframes auth-accretion-resolve {
   from { opacity: .78; transform: translateX(-.2em); filter: blur(2px); }
   to { opacity: 1; transform: none; filter: none; }

@@ -188,8 +188,3 @@
 html[data-reduced-motion="true"] .pipeline-packet {
   display: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .pipeline-packet { display: none; }
-}
-

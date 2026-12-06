@@ -22,7 +22,7 @@ test('both planets slide across the same star field and reverse on a second togg
   await expect.poll(corona).toBe('paused');
 });
 
-test('the light hero keeps the full-resolution Sun and suspends its corona offscreen and in reduced motion', async ({ page }) => {
+test('the light hero keeps the full-resolution Sun and suspends its corona offscreen even with device motion reduction', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
@@ -38,7 +38,7 @@ test('the light hero keeps the full-resolution Sun and suspends its corona offsc
   await page.locator('#destinations').scrollIntoViewIfNeeded();
   await expect.poll(() => corona('animationPlayState')).toBe('paused');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => corona('display')).toBe('none');
+  await expect.poll(() => corona('display')).not.toBe('none');
   await expect(image).toHaveCSS('visibility', 'visible');
 });
 

@@ -59,7 +59,6 @@
 }
 .saturn-clouds[data-ready="true"] { opacity: .78; }
 html[data-reduced-motion="true"] .saturn-clouds { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .saturn-clouds { visibility: hidden; } }
 .saturn-scene { position: absolute; inset: 0; transform-origin: 60% 50%; animation: saturn-drift 56s ease-in-out infinite alternate; }
 @keyframes saturn-drift {
   from { transform: translate(.7%, .5%) scale(1.012); }
@@ -260,11 +259,3 @@ html[data-reduced-motion="true"] :is(.saturn-scene, .saturn-atmosphere) { animat
 html[data-reduced-motion="true"] .landing-portal { --portal-light: 70% !important; }
 html[data-reduced-motion="true"] .cinematic-transit .transit-demo { position: static; }
 html[data-reduced-motion="true"] .cinematic-chapters article { min-height: 0; }
-@media (prefers-reduced-motion: reduce) {
-  html .landing h1 .static-headline { opacity: 1 !important; }
-  html .encounter-picture[data-chapter] .encounter-planet { transition: none; transform: none; }
-  html :is(.saturn-scene, .saturn-atmosphere) { animation: none; }
-  html .landing-portal { --portal-light: 70% !important; }
-  html .cinematic-transit .transit-demo { position: static; }
-  html .cinematic-chapters article { min-height: 0; }
-}

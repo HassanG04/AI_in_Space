@@ -446,7 +446,6 @@ html[data-theme="light"]:not([data-high-contrast="true"]) .landing .hero--landin
 .landing-hero-media:not([data-active="true"]) .sun-plate::after,
 .orbit-slide--sun[aria-hidden="true"] .sun-plate::after { animation-play-state: paused; }
 html[data-reduced-motion="true"] .sun-plate::after { display: none; }
-@media (prefers-reduced-motion: reduce) { .sun-plate::after { display: none; } }
 @media (max-width: 58rem) {
   .landing-hero-media .sun-plate { width: min(88vw, 43rem); top: -5%; right: -16%; }
 }

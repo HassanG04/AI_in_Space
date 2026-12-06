@@ -20,7 +20,8 @@ test('retains the question after a 503, retries once, and renders returned conte
   const submit = page.getByRole('button', { name: 'Submit question' });
   const companion = page.locator('.ask-companion');
   await expect(companion).toHaveAttribute('data-state', 'idle');
-  await expect(companion).toHaveAttribute('data-moving', 'false');
+  await companion.scrollIntoViewIfNeeded();
+  await expect(companion).toHaveAttribute('data-moving', 'true');
   await submit.press('Enter');
   await expect(page.getByRole('alert')).toContainText('The research assistant is unavailable');
   await expect(companion).toHaveAttribute('data-state', 'error');
@@ -119,7 +120,7 @@ test('companion waits for on-device speech and stops, resumes, and handles brows
   await page.getByRole('button', { name: 'Listen to latest' }).click();
   await page.evaluate(() => window.nvipSpeech.utterance.onstart());
   await expect(companion).toHaveAttribute('data-state', 'speaking');
-  await page.getByRole('button', { name: 'NVIP sound', exact: true }).first().click();
-  await expect(companion).not.toHaveAttribute('data-state', 'speaking');
-  expect(await page.evaluate(() => window.nvipSpeech.utterance)).toBeNull();
+  await page.getByRole('button', { name: 'Background music', exact: true }).first().click();
+  await expect(companion).toHaveAttribute('data-state', 'speaking');
+  expect(await page.evaluate(() => Boolean(window.nvipSpeech.utterance))).toBe(true);
 });

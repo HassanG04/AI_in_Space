@@ -40,7 +40,7 @@ test('the decorative headline progresses and the stored pause restores the seman
   await expect(page.getByRole('checkbox', { name: 'Reduce motion' })).toBeChecked();
 });
 
-test('the responsive Cassini mosaic drifts slowly, suspends offscreen and preserves a static reduced-motion view', async ({ page }) => {
+test('the responsive Cassini mosaic drifts slowly, suspends offscreen and keeps its animation under device motion reduction', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.goto('/');
@@ -58,8 +58,8 @@ test('the responsive Cassini mosaic drifts slowly, suspends offscreen and preser
   await expect(scene).toHaveCSS('animation-play-state', 'paused');
   await expect.poll(() => rotation.evaluate(video => video.paused)).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(scene).toHaveCSS('animation-name', 'none');
-  await expect(rotation).toHaveCSS('visibility', 'hidden');
+  await expect(scene).toHaveCSS('animation-name', 'saturn-drift');
+  await expect(scene).toHaveCSS('animation-play-state', 'paused');
 });
 
 test('desktop scrolling traverses the model and stepping manually keeps the same photometry', async ({ page }) => {
@@ -108,8 +108,7 @@ test('narration starts deliberately, advances captions and stops on departure', 
   await expect.poll(level).toBeGreaterThan(.06);
   await expect(scene.getByRole('link', { name: /measured WASP-39 b transit light curves/ })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(level).toBe(0);
-  await expect.poll(halo).toBe(0);
+  await expect.poll(level).toBeGreaterThan(0);
   await scene.getByRole('button', { name: 'Stop narration' }).click();
   await expect.poll(() => audio.evaluate((element) => element.currentTime)).toBe(0);
   await scene.getByRole('button', { name: 'Play narration' }).click();
