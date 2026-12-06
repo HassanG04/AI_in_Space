@@ -1,0 +1,83 @@
+.planet-view {
+  grid-area: 1 / 2;
+  position: relative;
+  justify-self: center;
+  width: min(100%, 70svh, 42rem);
+  animation: globe-arrival .85s ease-out both;
+}
+@keyframes globe-arrival {
+  from { opacity: .12; transform: translateX(6%) scale(.92); }
+}
+.planet-view .planet-target {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--starlight);
+}
+.planet-view button.planet-target:enabled:hover { box-shadow: none; }
+.planet-view canvas, .planet-view .planet-still {
+  position: absolute;
+  width: 84%;
+  height: 84%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.planet-view canvas { opacity: 0; }
+.planet-view .planet-ready { opacity: 1; }
+.planet-view .planet-still[hidden] { display: none; }
+.planet-view--sun .planet-still { mask-image: radial-gradient(closest-side, black 87%, transparent 94%); }
+.planet-view--sun .planet-target::before {
+  content: "";
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  box-shadow: 0 0 26px #ffd178, 0 0 70px #ffb44aaf, 0 0 115px #ffa43166;
+}
+.planet-reticle, .planet-orbit {
+  position: absolute;
+  inset: 2%;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 50%;
+}
+.planet-reticle::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  background: repeating-conic-gradient(from 0deg, var(--accent) 0deg .22deg, transparent .22deg 3deg);
+  mask-image: radial-gradient(closest-side, transparent 97.7%, black 98%, black 99%, transparent 99.5%);
+  opacity: .55;
+}
+.planet-orbit { inset: 29% -9%; transform: rotate(-27deg); }
+.planet-orbit::after {
+  content: "";
+  position: absolute;
+  right: 4%; top: 29%;
+  width: .48rem; height: .48rem;
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent);
+}
+.planet-caption, .planet-play {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  min-height: 44px; gap: .55rem; background: var(--midnight); color: var(--starlight);
+  border: 1px solid var(--control-border); border-radius: 999px;
+}
+.planet-caption { bottom: 0; padding: .5rem 1rem; font-weight: 600; }
+.planet-caption span { font: .75rem var(--font-mono); color: var(--cosmic-dust); }
+.planet-caption svg, .planet-play { color: var(--accent); }
+.planet-target:hover .planet-caption { border-color: var(--accent); }
+.planet-play { right: 2%; top: 17%; width: 44px; }
+.observation-dialog { width: min(34rem, 94vw); max-height: 88dvh; padding: 0; }
+.observation-dialog > img { display: block; width: 100%; height: min(28vh, 17rem); object-fit: contain; background: black; }
+.observation-dialog > div { display: grid; gap: 1rem; padding: clamp(1rem, 4vw, 2rem); }
+.observation-dialog small { color: var(--cosmic-dust); border-top: 1px solid var(--orbital-border); padding-top: 1rem; }
+.observation-dialog form button { position: absolute; top: .75rem; right: .75rem; background: var(--midnight); color: var(--starlight); border: 1px solid var(--control-border); padding: .6rem; display: grid; border-radius: 50%; }
+
+.planet-observation .planet-view { position: relative; inset: auto; width: min(100%, 38rem); margin-inline: auto; }
+.planet-observation .planet-target { max-width: 100%; }
+.planet-observation { --glow: var(--accent); }

@@ -4,6 +4,8 @@ import { Button, SectionHeading } from '../../components/common/primitives.jsx';
 import { simulateTransit, transitBrightness } from '../exoplanets/lightCurves/photometry.js';
 import { useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { useAccessibility } from '../../features/accessibility/context.js';
+import { imagery } from './imagery.js';
+import ImageCredits from '../../components/common/ImageCredits.jsx';
 
 const radiusRatio = .14;
 const star = { x: 150, y: 71, radius: 53 };
@@ -167,12 +169,27 @@ export default function LandingTransit({ cinematic = false }) {
                     <stop offset=".7" stopColor="#efbd77" />
                     <stop offset="1" stopColor="#d38855" />
                   </radialGradient>
+                  {cinematic && <>
+                    <clipPath id={clipId + '-star'}><circle cx={star.x} cy={star.y} r={star.radius} /></clipPath>
+                    <radialGradient id={gradientId + '-planet'} cx="75%" cy="28%" r="83%">
+                      <stop stopColor="#423125" />
+                      <stop offset=".43" stopColor="#191720" />
+                      <stop offset=".84" stopColor="#080c15" />
+                      <stop offset="1" stopColor="#02040a" />
+                    </radialGradient>
+                  </>}
                 </defs>
                 {cinematic && <ellipse className="transit-halo" cx={star.x} cy={star.y} rx="100" ry="72"
                   fill={`url(#${gradientId}-halo)`} />}
                 <path className="transit-guide" d="M29 71H271" />
                 <circle className="transit-star" cx={star.x} cy={star.y} r={star.radius} fill={`url(#${gradientId})`} />
-                <circle className="transit-planet" cx={star.x + star.radius * separation} cy={star.y} r={star.radius * radiusRatio} />
+                {cinematic && !preferences.high_contrast && <image href={imagery.sun.src}
+                  x={star.x - star.radius * 1.09} y={star.y - star.radius * 1.09}
+                  width={star.radius * 2.18} height={star.radius * 2.18}
+                  opacity=".92" clipPath={`url(#${clipId}-star)`} />}
+                <circle className="transit-planet" cx={star.x + star.radius * separation} cy={star.y}
+                  r={star.radius * radiusRatio} style={cinematic && !preferences.high_contrast
+                    ? { fill: `url(#${gradientId}-planet)` } : undefined} />
               </svg>
               <p className="transit-axis"><span>Ingress</span><span>Egress</span></p>
             </div>
@@ -214,7 +231,8 @@ export default function LandingTransit({ cinematic = false }) {
               }}>Follow scroll</button>}
             </div>
           </div>
-          <p className="transit-note">The model assumes uniform stellar brightness and constant projected speed. The star’s shading is decorative. The curve contains no observational data.</p>
+          <p className="transit-note">The model assumes uniform stellar brightness and constant projected speed. The curve contains no observational data. The star’s shading is decorative.</p>
+          {cinematic && <ImageCredits images={[imagery.sun]} />}
         </div>
       </div>
     </section>

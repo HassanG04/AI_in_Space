@@ -7,7 +7,12 @@
   "checkpoint_sha256": "61228ad519d2256544d89f0b9b4c4a60ede36b28b496e1b6fb91660a6b3d97b6",
   "benchmark": {
     "dataset": "Rennes and city RGB comparisons",
-    "report": "AI/evaluations/2026-12-06/release-selection.md"
+    "report": "AI/evaluations/2026-12-06/release-selection.md",
+    "rennes_pairs": 24,
+    "rennes_answered": 3,
+    "rennes_all_pairs_directional_f1": 0.1821,
+    "city_pairs": 20,
+    "city_localization_recall": 0.2672
   },
   "task": "vegetation-change",
   "gallery_id": "change-registered-v3-1",

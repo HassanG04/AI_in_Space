@@ -60,7 +60,7 @@ test('saved music stays silent until activation and keeps playing across public 
   await page.getByLabel('Full name').fill('Audio tester');
   await page.getByLabel('Email address').fill('audio@example.test');
   await page.getByLabel('Password',{exact:true}).fill('Audio-password-927!');
-  await page.getByLabel('Confirm password').fill('Audio-password-927!');
+  await page.getByLabel('Confirm password', { exact: true }).fill('Audio-password-927!');
   await page.getByRole('button',{name:'Create Explorer account'}).click();
   await expect(page).toHaveURL(/\/hub$/);
   expect(loads).toEqual(['almost-new.ogg']);
@@ -97,7 +97,7 @@ test('workspace music loads on demand, crossfades across tracks and continues ac
   await workspaceLink(page, 'Research Center');
   await expect.poll(loopCount).toBe(4);
   await workspaceLink(page, 'Analytics & Insights');
-  await expect(page).toHaveURL(/\/analytics$/);
+  await expect(page).toHaveURL(/\/analytics\/scientific$/);
   expect(loads).toEqual(['almost-new.ogg', 'clean-soul.ogg', 'friday-morning.ogg', 'backed-vibes-clean.ogg']);
   expect(await loopCount()).toBe(4);
   await workspaceLink(page, 'Behind the Science');
@@ -132,7 +132,7 @@ test('uploaded flux synchronizes with the chart and playback stops on changes or
   await workspaceLink(page, 'Light Curve Lab');
   await expect(page.getByRole('region', { name: 'Light curve sonification' })).toContainText('Import and map a valid CSV');
   await page.getByRole('button', { name: 'Upload Your Own Light Curve' }).click();
-  const input = page.getByLabel('Choose or drop a CSV file');
+  const input = page.getByLabel('Choose or drop a CSV or Parquet file');
   const file = (name) => ({ name, mimeType: 'text/csv', buffer: Buffer.from('time,flux\n0,98\n1,99\n2,100\n3,101\n30,102\n31,\n') });
   await input.setInputFiles(file('observations.csv'));
   await page.getByRole('button', { name: 'Apply mapping' }).click();

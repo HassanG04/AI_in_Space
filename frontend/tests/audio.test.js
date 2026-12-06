@@ -130,7 +130,7 @@ test('shared navigation and menu gestures obey master mute, effects preference, 
 test('preferences default to enabled and accept only validated, versioned browser-local preferences', () => {
   const data = new Map();
   const getStorage = () => ({ getItem: (key) => data.get(key), setItem: (...args) => data.set(...args) });
-  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, ambientVolume: 20, effectsVolume: 30 });
+  assert.deepEqual(readPreferences(getStorage), { enabled: true, ambient: true, effects: true, hoverEffects: true, ambientVolume: 20, effectsVolume: 30 });
   for (const value of ['bad JSON', '{"version":2,"preferences":{"enabled":true}}', 'null']) {
     data.set(storageKey, value);
     assert.deepEqual(readPreferences(getStorage), defaultPreferences);

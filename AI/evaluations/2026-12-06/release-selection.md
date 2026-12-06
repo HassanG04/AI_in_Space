@@ -1,6 +1,6 @@
 # Vegetation release selection · 6 December 2026
 
-**Integration candidate:** Sentinel-2 ResNet18 with image registration and an abstention gate. Water remains inconclusive. Release to Azure is on hold. The classifier weights were reused without training or downloading observations.
+**Integration candidate:** Sentinel-2 ResNet18 with image registration and an abstention gate. Water remains inconclusive. The classifier weights were reused without training or downloading observations.
 
 ### What changed on the measured cases
 
@@ -44,4 +44,4 @@ python scripts/export_vegetation_weights.py AI/models/vegetation-change/encoder.
 python -m unittest discover -s tests
 ```
 
-The export reuses the archived encoder bytes. Inspect the model card, graph and encoder digests in [the runtime directory](../../models/vegetation-change/manifest.json). The [frontend handoff](../../../frontend.md) covers API compatibility, local browser checks and the release hold.
+The export reuses the archived encoder bytes. Inspect the model card, graph and encoder digests in [the runtime directory](../../models/vegetation-change/manifest.json). The [frontend handoff](../../../frontend.md) covers API compatibility, browser checks and deployment verification.

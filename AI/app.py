@@ -36,6 +36,8 @@ from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
+from AI.permissions import SCIENTIFIC_PERMISSIONS
+from AI.request_access import scientific_denial
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -127,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url=urlsplit(self.path)
+        if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
+            if denial := scientific_denial(self, permission):
+                return self.respond(*denial)
         if url.path in ACCOUNT_PATHS:
             return handle_account(self, url.path)
         if url.path == "/api/auth/me":
@@ -221,11 +226,14 @@ class Handler(BaseHTTPRequestHandler):
             if paged:
                 response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
             return self.respond(200,response)
-        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(("/assets/", "/imagery/", "/audio/music/"))):
+        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(
+            ("/assets/", "/imagery/", "/audio/music/", "/audio/narration/")
+        )):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
             if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
-                media_type = "audio/ogg" if asset.suffix.lower() == ".ogg" else guess_type(asset.name)[0]
+                audio_types = {".ogg": "audio/ogg", ".mp3": "audio/mpeg"}
+                media_type = audio_types.get(asset.suffix.lower()) or guess_type(asset.name)[0]
                 media_type = media_type or "application/octet-stream"
                 return self.respond(200, asset.read_bytes(), media_type)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
@@ -235,6 +243,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PATCH(self):
         url = urlsplit(self.path)
+        if url.path in ACCOUNT_PATHS:
+            return handle_account(self, url.path)
         if url.path != "/api/user/preferences":
             return self.respond(404, {"error": "Unknown endpoint."})
         scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
@@ -286,7 +296,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(413,{"error":"Request size must be between 1 byte and 1.5 MB."})
             if self.headers.get_content_type()!="application/json":
                 return self.respond(415,{"error":"Use application/json."})
-            payload=json.loads(self.rfile.read(size))
+            raw = self.rfile.read(size)
+            if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
+                if denial := scientific_denial(self, permission):
+                    return self.respond(*denial)
+            payload=json.loads(raw)
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
             if url.path == "/api/auth/register":

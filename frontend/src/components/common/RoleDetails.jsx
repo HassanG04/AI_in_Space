@@ -1,51 +1,34 @@
-import { useRef } from 'react';
+import { useState } from 'react';
+import { ArrowRight, Compass, Orbit, Telescope } from 'lucide-react';
 import { roles } from '../../context/auth.js';
-import { motionIsReduced } from '../../features/accessibility/useReducedMotion.js';
+import CelestialDialog from './CelestialDialog.jsx';
+import { Button } from './primitives.jsx';
+import { roleFeatures } from './roleFeatures.js';
 
-export function RoleDetails({ role, description, children, onDismiss }) {
-  const dialog = useRef(null);
-  const opener = useRef(null);
-  function open(event) {
-    opener.current = document.activeElement?.matches('input[type=radio]') ? document.activeElement : event.currentTarget;
-    const card = opener.current.closest('article,.role-choice');
-    const first = card.getBoundingClientRect();
-    const panel = dialog.current;
-    panel.showModal();
-    if (motionIsReduced() || typeof panel.animate !== 'function') return;
-    const last = panel.getBoundingClientRect();
-    panel.animate([{transformOrigin:'0 0',transform:`translate(${first.x-last.x}px,${first.y-last.y}px) scale(${Math.min(1,first.width/last.width)})`,opacity:.3},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'});
-  }
-  function closeOutside(event) {
-    const panel = dialog.current;
-    if (event.target !== panel) return;
-    const {left, right, top, bottom} = panel.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) panel.close();
-  }
+export function RoleDetails({ role, description, action, to, onSelect }) {
+  const [open, setOpen] = useState(false);
+  const { label } = roles[role];
+  const close = () => setOpen(false);
 
-  function keepFocus(event) {
-    if (event.key !== 'Tab') return;
-    const controls = dialog.current.querySelectorAll('button:enabled, a[href]');
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+  function follow(event) {
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+    event.currentTarget.closest('dialog').dataset.departing = 'true';
+    close();
   }
 
   return <>
-    <button type="button" className="button role-details-trigger" onClick={open} aria-haspopup="dialog">
-      Explore {roles[role].label}
-    </button>
-    <dialog ref={dialog} className="role-dialog" aria-label={roles[role].label}
-      onKeyDown={keepFocus} onClick={closeOutside} onClose={() => { opener.current?.focus(); onDismiss?.(); }}>
-      <h2>{roles[role].label}</h2>
-      <p>{description}</p>
-      {children}
-      <button type="button" className="button" onClick={() => dialog.current.close()}>Close</button>
-    </dialog>
+    <button type="button" className="button role-details-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog"
+      aria-label={`Learn more about the ${label} role`}>Learn more <ArrowRight size={15} aria-hidden="true" /></button>
+    <CelestialDialog open={open} onDismiss={close} role={role} title={label} description={description}
+      Icon={role === 'researcher' ? Telescope : Compass}>
+      <ul className="role-dialog-features">
+        {roleFeatures[role].map((feature) => <li key={feature}><Orbit size={17} aria-hidden="true" />{feature}</li>)}
+      </ul>
+      <div className="role-dialog-actions">
+        {to ? <Button className="role-dialog-primary" to={to} onClick={follow}>{action}<ArrowRight size={18} aria-hidden="true" /></Button>
+          : <Button className="role-dialog-primary" onClick={() => { onSelect(); close(); }}>{action}<ArrowRight size={18} aria-hidden="true" /></Button>}
+        <Button className="role-dialog-secondary" variant="secondary" onClick={close}>{to ? 'Back to roles' : 'Back to registration'}</Button>
+      </div>
+    </CelestialDialog>
   </>;
 }

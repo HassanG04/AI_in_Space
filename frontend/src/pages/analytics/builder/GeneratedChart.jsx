@@ -1,3 +1,4 @@
+import { useDarkTheme } from '../../../features/accessibility/useDarkTheme.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../../components/common/primitives.jsx';
 import DataTable from '../../../components/common/DataTable.jsx';
@@ -7,6 +8,7 @@ import { chartFont, chartSeries } from '../../../features/accessibility/charts.j
 import { useAccessibility } from '../../../features/accessibility/context.js';
 
 export default function GeneratedChart({ spec, config, names }) {
+  const dark = useDarkTheme();
   const { preferences: { chart_palette, high_contrast, text_scale } } = useAccessibility();
   const graph = useRef(null);
   const queue = useRef(Promise.resolve());
@@ -62,7 +64,7 @@ export default function GeneratedChart({ spec, config, names }) {
       observer?.disconnect();
       queue.current = queue.current.then(() => { if (plotly) plotly.purge(node); }).catch(() => {});
     };
-  }, [model, chart_palette, high_contrast, text_scale]);
+  }, [model, chart_palette, high_contrast, text_scale, dark]);
 
   async function resetView() {
     try {
