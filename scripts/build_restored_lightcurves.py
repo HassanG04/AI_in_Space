@@ -69,7 +69,7 @@ def raw_curve(cache, products, mission, star):
     return pd.concat(parts, ignore_index=True)
 
 
-def inputs(legacy, cache):
+def inputs(legacy, cache, products_file=None):
     if legacy:
         for mission, seg in [("Kepler", "quarter"), ("TESS", "sector")]:
             for path in sorted((DATA / "legacy_sample" / mission.lower()).glob("*.parquet")):
@@ -77,12 +77,17 @@ def inputs(legacy, cache):
                 provenance = [{"id": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}]
                 yield mission, star, provenance, lambda: pd.read_parquet(path).rename(columns={seg: "segment"})
     else:
-        db = sqlite3.connect((cache / "manifest.sqlite").resolve().as_uri() + "?mode=ro", uri=True, timeout=60)
-        db.execute("BEGIN")
-        if db.execute("SELECT COUNT(*) FROM inventory WHERE status != 'done'").fetchone()[0]:
-            raise ValueError("Finish inventory before processing stars")
-        rows = pd.read_sql_query("SELECT mission,star,id,segment,sha256,status FROM product ORDER BY mission,star,id", db)
-        db.close()
+        if products_file is None:
+            db = sqlite3.connect((cache / "manifest.sqlite").resolve().as_uri() + "?mode=ro", uri=True, timeout=60)
+            db.execute("BEGIN")
+            if db.execute("SELECT COUNT(*) FROM inventory WHERE status != 'done'").fetchone()[0]:
+                raise ValueError("Finish inventory before processing stars")
+            rows = pd.read_sql_query("SELECT mission,star,id,segment,sha256,status FROM product ORDER BY mission,star,id", db)
+            db.close()
+        else:
+            rows = pd.read_csv(products_file, dtype={"sha256": str})
+            if rows.empty or rows.id.duplicated().any() or not rows.status.eq("ok").all():
+                raise ValueError("Expected unique, verified products from complete stars")
         for (mission, star), group in rows.groupby(["mission", "star"]):
             if group.status.eq("ok").all():
                 yield mission, star, group[["id","sha256"]].to_dict("records"), lambda: raw_curve(cache, group, mission, star)
@@ -96,7 +101,7 @@ def build(args):
     t = targets()
     groups = t.groupby(["mission","star_id"])
     status, all_rows = [], []
-    for mission, star, provenance, read_curve in inputs(args.legacy, args.cache):
+    for mission, star, provenance, read_curve in inputs(args.legacy, args.cache, getattr(args, "products", None)):
         if (mission, star) not in groups.groups:
             continue
         rows = groups.get_group((mission, star))
@@ -189,4 +194,8 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--cache", type=Path)
     mode.add_argument("--legacy", action="store_true")
-    build(parser.parse_args())
+    parser.add_argument("--products", type=Path, help="Frozen complete-star product manifest for --cache")
+    args = parser.parse_args()
+    if args.products and args.legacy:
+        parser.error("--products requires --cache")
+    build(args)
