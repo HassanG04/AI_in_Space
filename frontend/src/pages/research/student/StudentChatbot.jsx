@@ -428,7 +428,15 @@ export default function StudentChatbot() {
             elements={overview.elements}
             nonAdditiveRules={overview.nonAdditiveRules}
             missionState={missionState}
-            onChangeState={setMissionState}
+            onChangeState={(next) => {
+              if (next.scenario_id !== missionState.scenario_id || next.water_profile !== missionState.water_profile ||
+                  next.food_profile !== missionState.food_profile || next.eva_crewmember_hours !== missionState.eva_crewmember_hours) {
+                activeSim.current?.abort();
+                setSimulationResult(null);
+                setSimulationBusy(false);
+              }
+              setMissionState(next);
+            }}
             simulationResult={simulationResult}
             simulationBusy={simulationBusy}
             simulationError={simulationError}
