@@ -52,6 +52,17 @@ The queue prioritizes 734 incomplete positive TESS training stars, after cross-m
 
 ## Targeted training supplement
 
-128 verified products completed 94 additional TESS training stars. After the quality cuts, Gold increased from 2,088 to **2,182 signals from 1,995 stars**. This included 94 additional positive training signals. TESS now has 104 training positives, one validation positive and three reserved test positives. The identities, labels and array hashes of all 289 validation and 269 reserved test signals (including unresolved signals in those partitions) were compared between builds. See the exact counts and hashes below. No test predictions were produced.
+128 verified products completed 94 additional TESS training stars. After the quality cuts, Gold increased from 2,088 to **2,182 signals from 1,995 stars**. 92 of the 94 newly completed stars yielded Gold arrays, adding 94 positive training signals. TESS now has 104 training positives, one validation positive and three reserved test positives. The identities, labels and array hashes of all 289 validation and 269 reserved test signals (including unresolved signals in those partitions) were compared between builds. See the exact counts and hashes below. No test predictions were produced.
 
 The same boosting comparison on the same 265 eligible validation signals moved from 89.1% to **86.1% Kepler balanced accuracy**. Its paired advantage over the shipped SVM was +5.77 points (95% interval +0.55 to +10.96). Kepler AP was 85.6%. Training acquisition improved class representation. It did not improve this validation score. One positive still prevents a reliable TESS performance estimate. [Paired validation](transit-additional-training.json) · [Frozen panel hashes and array verification](lightcurves/training-supplement.json) · [Supplemental product manifest](lightcurves/training-supplement-products.csv.gz)
+
+
+## Saved scaler and array audit
+
+The rebuild embeds the physical star ID and quarantine flag in each Gold row. The original scalers use 835 resolved training signals. The expanded scalers use 929. Six conflicting signals are quarantined in each cohort. All eight saved scaler medians and interquartile ranges were recomputed from eligible rows, and every exported scaled value and missing-data mask was checked. No fitted physical star also appears in a scored partition.
+
+The verifier rehashed 2,088 original arrays and 2,182 expanded arrays. The 289 validation and 269 reserved-test identities, labels and array checksums match the pre-acquisition reference. [Counts, hashes and scaler sample sizes](lightcurves/scaler-audit.json)
+
+```sh
+python scripts/verify_gold_partitions.py "$ORIGINAL_GOLD" "$EXPANDED_GOLD" AI/evaluations/2026-12-07/lightcurves/training-supplement.json scaler-audit.json
+```

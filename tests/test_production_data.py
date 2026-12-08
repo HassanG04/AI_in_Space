@@ -42,3 +42,18 @@ class CohortSafety(unittest.TestCase):
         result=training_scalers(rows)
         self.assertEqual(result["training_signals"],1)
         self.assertEqual(result["scalars"][SCALARS[0]],dict(median=2.,iqr=1.,train_observations=1))
+
+    def test_existing_star_identity_must_agree_with_the_frozen_mapping(self):
+        from lightcurve_identity import attach_identity
+        rows = pd.DataFrame({"signal_id": ["A", "B"]})
+        mapping = pd.DataFrame({"signal_id": ["B", "A"], "physical_group": ["star-2", "star-1"],
+                                "split_conflict": [True, False]})
+        enriched = attach_identity(rows, mapping)
+        self.assertEqual(enriched.physical_group.tolist(), ["star-1", "star-2"])
+        self.assertTrue(attach_identity(enriched, mapping).equals(enriched))
+        changed = enriched.copy()
+        changed.loc[changed.signal_id.eq("B"), "split_conflict"] = False
+        with self.assertRaisesRegex(ValueError, "differs"):
+            attach_identity(changed, mapping)
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            attach_identity(rows, mapping.iloc[:1])

@@ -18,7 +18,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from build_restored_lightcurves import SCALARS, ROOT, targets
-from report_lightcurve_cohort import physical_stars
+from lightcurve_identity import attach_identity, physical_stars
 
 sys.path.insert(0,str(ROOT))
 from AI.inference import Classifier
@@ -66,7 +66,7 @@ def summarize(rows,scores,baseline):
 def prepare(gold,identifiers,out):
     rows=pd.read_parquet(gold/"signals.parquet")
     ids,_=physical_stars(targets(),identifiers)
-    rows=rows.merge(ids,on="signal_id",validate="one_to_one")
+    rows=attach_identity(rows,ids)
     rows=rows[rows.split.isin(["train","validation"]) & rows.label.ne("to_score") & ~rows.split_conflict].sort_values("signal_id")
     data=[]; global_views=[]; local_views=[]; manifest=[]
     for r in rows.itertuples():

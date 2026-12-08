@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from restore_lightcurve_archive import flux_column
+from lightcurve_identity import IDENTIFIERS, attach_identity, physical_stars
 from lightcurve_views import VERSION, VIEWS, clean, partitions, views
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +162,9 @@ def build(args):
     meta = pd.DataFrame(all_rows)
     if meta.signal_id.duplicated().any() or meta.groupby(["mission","star_id"]).split.nunique().max() != 1:
         raise ValueError("Dataset identity or partition violation")
-    train = meta[meta.split.eq("train") & meta.label.ne("to_score")]
+    ids, identity = physical_stars(t, IDENTIFIERS)
+    meta = attach_identity(meta, ids)
+    train = meta[meta.split.eq("train") & meta.label.ne("to_score") & ~meta.split_conflict]
     scaler = {}
     for name in SCALARS:
         values = pd.to_numeric(train[name], errors="coerce").dropna()
@@ -176,7 +179,8 @@ def build(args):
     (output/"scalers.json").write_text(json.dumps(scaler, indent=2))
     report = dict(version=VERSION, source="legacy parquet" if args.legacy else "complete MAST stars at build time",
                   accepted=len(meta), evaluated=len(status), stars=len(meta[["mission","star_id"]].drop_duplicates()),
-                  cross_split_stars=0, dropped=dict(Counter(r["drop"] for r in status if "drop" in r)),
+                  cross_split_stars=0, physical_identity=identity, quarantined_signals=int(meta.split_conflict.sum()),
+                  scaler_training_signals=len(train), dropped=dict(Counter(r["drop"] for r in status if "drop" in r)),
                   product_families=meta.groupby("product_family").size().to_dict(),
                   mission_labels=meta.groupby(["mission","label"]).size().unstack(fill_value=0).to_dict("index"),
                   partitions=meta.groupby(["split","label"]).size().unstack(fill_value=0).to_dict("index"),
