@@ -37,8 +37,10 @@ from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
-from AI.permissions import SCIENTIFIC_PERMISSIONS
-from AI.request_access import scientific_denial
+from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
+from AI.pilot_identity import edge_role
+from AI.request_access import scientific_denial, verified_role
+from AI import guide
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -128,6 +130,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def log_request(self, code="-", size="-"):
+        # Query strings may contain research questions or account recovery information.
+        self.log_message("%s %s %s %s", self.command, urlsplit(self.path).path, code, size)
+
     def do_GET(self):
         url=urlsplit(self.path)
         if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
@@ -162,6 +168,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(503, {"error": "Preferences are temporarily unavailable."})
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
+        if url.path == "/api/pilot/capabilities":
+            return self.respond(200, {"recovery": False, "paper_feed": False})
         if url.path in (KNOWLEDGE, PAPERS):
             return serve_discovery(self, url, RESEARCH_SLOT)
         if url.path == STUDENT_OVERVIEW_ROUTE:
@@ -284,11 +292,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
-                             SPEECH_ROUTE, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE,
+                             SPEECH_ROUTE, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE, guide.ROUTE, guide.EVIDENCE_ROUTE,
                              "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
+            if self.path in (guide.ROUTE, guide.EVIDENCE_ROUTE) and size > 32768:
+                return self.respond(413, {"error":"Assistant request exceeds 32 KiB."})
             if self.path == SPEECH_ROUTE and size > 8_192:
                 return self.respond(413, {"error":"Speech request exceeds 8 KiB."})
             if self.path == RESEARCH_ROUTE and size > 32_768:
@@ -300,12 +310,44 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type()!="application/json":
                 return self.respond(415,{"error":"Use application/json."})
             raw = self.rfile.read(size)
+            try:
+                edge = edge_role(self.headers, self.command, url.path, raw)
+            except PermissionError:
+                return self.respond(403, {"error": "Staging identity verification failed."})
             if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
-                if denial := scientific_denial(self, permission):
+                denial = researcher_denial(edge, permission) if edge else scientific_denial(self, permission)
+                if denial:
                     return self.respond(*denial)
+            if url.path == guide.EVIDENCE_ROUTE and edge != "researcher":
+                return self.respond(403, {"error": "A verified staging Researcher session is required."})
             payload=json.loads(raw)
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
+            if url.path in (guide.ROUTE, guide.EVIDENCE_ROUTE):
+                if self.headers.get("X-NVIP-Request") != "1" or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+                    return self.respond(403, {"error":"Submit through the website."})
+                try:
+                    role = edge or verified_role(self.headers)
+                    role = role.casefold() if isinstance(role, str) else None
+                except Exception as error:
+                    self.log_error("Assistant authorization unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error":"Account verification is unavailable."})
+                if role not in ("explorer", "student", "researcher"):
+                    return self.respond(401, {"error":"Sign in to use the assistant."})
+                if not RESEARCH_SLOT.acquire(blocking=False):
+                    return self.respond(429, {"error":"Another question is running. Try again shortly."})
+                try:
+                    if url.path == guide.EVIDENCE_ROUTE:
+                        return self.respond(200, {"citations": guide.evidence(payload)})
+                    status, result = guide.answer(role, payload)
+                    return self.respond(status, result)
+                except (ValueError, TypeError) as error:
+                    return self.respond(400, {"error":str(error)[:220]})
+                except Exception as error:
+                    self.log_error("Assistant tool unavailable: %s", type(error).__name__)
+                    return self.respond(503, {"error":"This assistant tool is temporarily unavailable."})
+                finally:
+                    RESEARCH_SLOT.release()
             if url.path == "/api/auth/register":
                 try:
                     user = register_user(payload.get("full_name"), payload.get("email"), payload.get("password"))
@@ -332,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(503, {"error": "Login is temporarily unavailable."})
                 if result is None:
                     record_login_failure(client_ip)
-                    return self.respond(401, {"error": "Invalid email or password."})
+                    return self.respond(401, {"error": "Username or password is incorrect"})
                 clear_login_failures(client_ip)
                 return self.respond(200, result)
             if url.path == "/api/auth/logout":

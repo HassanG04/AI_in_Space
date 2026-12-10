@@ -90,8 +90,16 @@ def validate_name(name):
 
 
 def credential_form(body, register):
-    email = validate_email(body.get("email"))
     password = body.get("password")
+    if not register:
+        try:
+            email = validate_email(body.get("email"))
+        except RequestError:
+            raise RequestError(401, "Username or password is incorrect") from None
+        if not isinstance(password, str) or not 1 <= len(password) <= 128:
+            raise RequestError(401, "Username or password is incorrect")
+        return email, password.encode("utf-8")
+    email = validate_email(body.get("email"))
     if not isinstance(password, str) or not 1 <= len(password) <= 128 or (register and len(password) < 12):
         raise RequestError(400, "Use a password of 12 to 128 characters.")
     return email, password.encode("utf-8")
@@ -131,7 +139,7 @@ def authenticate(cursor, body, register, *, browser=True):
             verifier = pbkdf2_hmac("sha256", password, bytes(row.salt) if row else bytes(16), 600000).hex()
         if row is None or not compare_digest(row.password_hash, verifier):
             # Caller commits the attempt counter even when verification fails.
-            return 401, {"error": "Unable to sign in with these credentials."}, None
+            return 401, {"error": "Username or password is incorrect"}, None
         token = secrets.token_urlsafe(32)
         current = cursor.execute("EXEC auth.OpenWebSession ?,?,?", row.user_id, verifier, digest(token)).fetchone()
         if not browser:
