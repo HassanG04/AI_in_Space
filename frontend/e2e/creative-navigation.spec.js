@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { enterDestination, mockCatalog, openMainMenu, syntheticCandidate, test, workspaceLink } from './helpers/navigation.js';
+import { enterDestination, mockCatalog, openMainMenu, preview, syntheticCandidate, test, workspaceLink } from './helpers/navigation.js';
 
 const workspaces = [
   ['Exoplanet Explorer', 'Exoplanet Catalog', '/exoplanets/catalog'],
@@ -32,7 +32,7 @@ for (const { label, viewport, role, isMobile } of [
       await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
     });
 
-    test('session fixture covers Hub, tools, settings, direct links and history', async ({ page }) => {
+    test('sign-in, Home and the landing action lead back to the Hub', async ({ page }) => {
       const user = { user_id: 'nav-fixture', name: 'Navigation test account', role };
       let signedIn = false;
       await page.route('**/api/web/auth/me', route => route.fulfill({ json: { user: signedIn ? user : null } }));
@@ -54,14 +54,19 @@ for (const { label, viewport, role, isMobile } of [
       await page.getByRole('link', { name: 'Open Exploration Hub' }).click();
       await expect(page).toHaveURL('/hub');
 
-      for (const [name, tool, path] of workspaces) {
+    });
+
+    for (const [name, tool, path] of workspaces) {
+      test(`the Hub opens ${name} with the account's tools and breadcrumb`, async ({ page }) => {
+        await mockCatalog(page);
+        await preview(page, role);
         await enterDestination(page, name);
         if (role === 'explorer' && name === 'Analytics & Insights') {
           const restriction = page.getByRole('dialog');
           await expect(restriction).toContainText('Analytics & Insights requires a Researcher account.');
           await restriction.getByRole('button', { name: 'Continue exploring' }).click();
           await expect(page).toHaveURL('/hub');
-          continue;
+          return;
         }
         await expect(page).toHaveURL(path);
         await workspaceLink(page, tool);
@@ -71,8 +76,12 @@ for (const { label, viewport, role, isMobile } of [
         await expect(page).toHaveURL(path);
         await breadcrumb.getByRole('link', { name: 'Exploration Hub' }).click();
         await expect(page).toHaveURL('/hub');
-      }
+      });
+    }
 
+    test('candidate deep links, settings and browser history preserve context', async ({ page }) => {
+      await mockCatalog(page);
+      await preview(page, role);
       const deepUrl = `/exoplanets/catalog/${syntheticCandidate}?mission=Kepler`;
       await page.goto(deepUrl);
       const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });

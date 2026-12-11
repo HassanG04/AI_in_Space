@@ -21,12 +21,19 @@ const accretion = {
 };
 const editorialTitle = 'The universe is waiting.';
 
+let tiltFrame = 0;
 function tiltHorizon(event) {
   if (event.pointerType !== 'mouse') return;
   const stage = event.currentTarget;
-  const box = stage.getBoundingClientRect();
-  stage.style.setProperty('--tilt-x', (0.5 - (event.clientY - box.top) / box.height) * 9 + 'deg');
-  stage.style.setProperty('--tilt-y', ((event.clientX - box.left) / box.width - 0.5) * 9 + 'deg');
+  const { clientX, clientY } = event;
+  if (tiltFrame) cancelAnimationFrame(tiltFrame);
+  tiltFrame = requestAnimationFrame(() => {
+    tiltFrame = 0;
+    const box = stage.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    stage.style.setProperty('--tilt-x', (0.5 - (clientY - box.top) / box.height) * 9 + 'deg');
+    stage.style.setProperty('--tilt-y', ((clientX - box.left) / box.width - 0.5) * 9 + 'deg');
+  });
 }
 
 export default function AuthLayout() {
@@ -57,11 +64,11 @@ export default function AuthLayout() {
     >
       <a className="skip-link" href="#main-content">Skip to account form</a>
       <header className="auth-header">
-        <Link to="/" className="auth-brand" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><Logo variant="primary" size={46} alt="NVIP — NASA Visual Intelligence Platform home" /></Link>
+        <Link to="/" className="auth-brand" data-own-audio="" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><Logo variant="primary" size={46} alt="NVIP — NASA Visual Intelligence Platform home" /></Link>
         <div className="sound-nav-actions">
-          <Link to="/" className="auth-back" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
+          <Link to="/" className="auth-back" data-own-audio="" onClick={(event) => { onNavigationClick(event); markHomeShowcaseTransition(); }}><ArrowLeft size={16} aria-hidden="true" /> Back to NVIP</Link>
           <ThemeToggle /><SoundToggle />
-          <Link to="/accessibility" className="auth-back" onClick={onNavigationClick}>Accessibility</Link>
+          <Link to="/accessibility" className="auth-back" data-own-audio="" onClick={onNavigationClick}>Accessibility</Link>
         </div>
       </header>
       <main id="main-content" className="auth-main" tabIndex={-1}>

@@ -297,7 +297,9 @@ export default function RouteTransition({ children }) {
   }, [phase, reduced]);
 
   useLayoutEffect(() => {
-    if (phase !== 'covered' || origin.current === location.key || navigation.state !== 'idle') return;
+    if (phase !== 'covered' || navigation.state !== 'idle') return;
+    // Back can restore the departure entry while the arrival is still covered.
+    if (origin.current === location.key && blocker.state !== 'unblocked') return;
     const page = content.current;
     let settleTimer = 0;
     const minCoverMs = fromAuth.current ? 220 : 0;
@@ -326,7 +328,7 @@ export default function RouteTransition({ children }) {
       clearTimeout(settleTimer);
       observer.disconnect();
     };
-  }, [location.key, location.pathname, navigation.state, phase]);
+  }, [location.key, location.pathname, navigation.state, blocker.state, phase]);
 
   useLayoutEffect(() => {
     if (phase !== 'idle' || blocker.state === 'blocked' || origin.current === null) return;
@@ -354,7 +356,7 @@ export default function RouteTransition({ children }) {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="none"
             poster={`${import.meta.env.BASE_URL}imagery/accretion-disk.webp`}
           />
         </div>

@@ -6,7 +6,7 @@ export default function Logo({ variant = 'compact', size = 38, monochrome = fals
   const label = alt ?? (symbol ? 'NVIP' : 'NVIP — NASA Visual Intelligence Platform');
 
   return (
-    <span className={`brand brand--${variant}${monochrome ? ' brand--monochrome' : ''}`}>
+    <span role="img" aria-label={label} className={`brand brand--${variant}${monochrome ? ' brand--monochrome' : ''}`}>
       {!symbol && (
         <svg className="brand-mark" viewBox="0 0 160 160" width={size} height={size} aria-hidden="true" focusable="false">
           <ellipse className="brand-orbit-back" cx="80" cy="80" rx="74" ry="22" transform="rotate(-34 80 80)" />
@@ -16,10 +16,9 @@ export default function Logo({ variant = 'compact', size = 38, monochrome = fals
         </svg>
       )}
       {symbol ? (
-        <span className="brand-symbol-badge" role="img" aria-label={label}>NVIP</span>
+        <span className="brand-symbol-badge">NVIP</span>
       ) : (
         <span className="brand-text">
-          <span className="sr-only">{label}</span>
           <strong className="brand-nvip-wordmark" aria-hidden="true">NVIP</strong>
           {primary && <small>NASA Visual Intelligence Platform</small>}
         </span>

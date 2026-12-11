@@ -147,7 +147,7 @@ export default function PublicNavbar({ landing = false }) {
                       <Icon aria-hidden="true" size={19} />{name}
                     </AccessLink>
                   ) : (
-                    <Link to={`/#destination-${key}`} onClick={followLink} aria-describedby={`menu-description-${key}`} data-own-audio>
+                    <Link to={`/#destination-${key}`} onClick={close} aria-describedby={`menu-description-${key}`}>
                       <Icon aria-hidden="true" size={19} />{name}
                     </Link>
                   )}
@@ -166,7 +166,7 @@ export default function PublicNavbar({ landing = false }) {
                   </li>
                 </ul>
               </div>
-            ) : <Link className="navigation-panel-secondary" to="/#destinations" onClick={followLink} data-own-audio>Browse all destinations</Link>}
+            ) : <Link className="navigation-panel-secondary" to="/#destinations" onClick={close}>Browse all destinations</Link>}
           </NavigationDisclosure>
           {!session && <NavLink to="/methodology" onClick={followLink} data-own-audio>About</NavLink>}
           <NavLink to="/accessibility" onClick={followLink} data-own-audio>Accessibility</NavLink>
@@ -185,7 +185,7 @@ export default function PublicNavbar({ landing = false }) {
           ) : (
             <>
               <NavLink to="/login" onClick={followLink} data-own-audio>Sign in</NavLink>
-              <Button to="/#accounts" onClick={followLink} data-own-audio>Get started</Button>
+              <Button to="/#accounts" onClick={close}>Get started</Button>
             </>
           )}
         </nav>

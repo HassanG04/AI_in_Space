@@ -36,7 +36,7 @@ function OrbitalNavigation() {
     <>
       <div className="hub-orbital" data-destination={key}>
         <div className="hub-orbital-path" aria-hidden="true" />
-        <nav aria-label="Orbital workspace navigation">
+        <nav aria-label="Orbital workspace navigation" data-own-audio="">
           <ul>{destinations.map(({ key: destinationKey, path, defaultPath, name }) => (
             <li key={destinationKey} data-destination={destinationKey}>
               <AccessLink to={defaultPath ?? path} aria-description={hubDestinationCopy[destinationKey]}

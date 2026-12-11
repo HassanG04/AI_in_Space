@@ -6,20 +6,21 @@ import AudioProvider from './features/audio/AudioProvider.jsx';
 import AccessibilityProvider from './features/accessibility/AccessibilityProvider.jsx';
 import { destinations } from './destinations.js';
 import { ExplorationLayout, MethodologyLayout, PublicLayout, WorkspaceLayout } from './layouts/Layouts.jsx';
-import AuthLayout from './layouts/AuthLayout.jsx';
 import RequireAccess from './layouts/RequireAccess.jsx';
-import AuthPage from './pages/account/AuthPage.jsx';
-import RegistrationEntry from './pages/account/RegistrationEntry.jsx';
 import AccessProvider from './features/access/AccessProvider.jsx';
 import RequirePermission from './layouts/RequirePermission.jsx';
 import { permissionForPath } from './features/access/policy.js';
-import './pages/exoplanets/exoplanets.css';
-import Landing from './pages/public/Landing.jsx';
-import NotFound from './pages/public/NotFound.jsx';
 
 import { LoadingState } from './components/common/primitives.jsx';
 import RouteTransition from './components/navigation/RouteTransition.jsx';
 import SpaceChrome from './features/ambient/SpaceChrome.jsx';
+
+const loadAuthEntry = () => import('./pages/account/AuthEntry.jsx');
+const AuthLayout = lazy(() => loadAuthEntry().then((m) => ({ default: m.AuthLayout })));
+const AuthPage = lazy(() => loadAuthEntry().then((m) => ({ default: m.AuthPage })));
+const RegistrationEntry = lazy(() => loadAuthEntry().then((m) => ({ default: m.RegistrationEntry })));
+const Landing = lazy(() => import('./pages/public/Landing.jsx'));
+const NotFound = lazy(() => import('./pages/public/NotFound.jsx'));
 
 function RoutePending(props) {
   return <div data-route-pending><LoadingState {...props} /></div>;
@@ -107,16 +108,16 @@ function AppFrame() {
 const router = createBrowserRouter(createRoutesFromElements(
     <Route element={<AccessibilityProvider><AudioProvider><AuthProvider><AppFrame /></AuthProvider></AudioProvider></AccessibilityProvider>}>
       <Route element={<PublicLayout />}>
-        <Route index element={<Landing />} />
+        <Route index element={<Suspense fallback={<RoutePending />}><Landing /></Suspense>} />
         <Route path="accessibility" element={<Suspense fallback={<RoutePending />}><PreferencesPage /></Suspense>} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<Suspense fallback={<RoutePending />}><NotFound /></Suspense>} />
       </Route>
       <Route element={<MethodologyLayout />}>
         <Route path="methodology" element={<Suspense fallback={<RoutePending />}><Methodology /></Suspense>} />
       </Route>
-      <Route element={<AuthLayout />}>
-        <Route path="login" element={<AuthPage key="login" />} />
-        <Route path="register" element={<RegistrationEntry />} />
+      <Route element={<Suspense fallback={<RoutePending />}><AuthLayout /></Suspense>}>
+        <Route path="login" element={<Suspense fallback={<RoutePending />}><AuthPage key="login" /></Suspense>} />
+        <Route path="register" element={<Suspense fallback={<RoutePending />}><RegistrationEntry /></Suspense>} />
       </Route>
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
@@ -127,7 +128,7 @@ const router = createBrowserRouter(createRoutesFromElements(
           <Route path="earth" element={<Navigate to="/earth/gallery" replace />} />
           <Route path="research" element={<Suspense fallback={<RoutePending />}><ResearchDiscovery /></Suspense>} />
           <Route path="analytics" element={workspaceAccess('/analytics', <Navigate to="/analytics/scientific" replace />)} />
-          <Route path="analytics/*" element={workspaceAccess('/analytics', <NotFound />)} />
+          <Route path="analytics/*" element={workspaceAccess('/analytics', <Suspense fallback={<RoutePending />}><NotFound /></Suspense>)} />
           {destinations.flatMap((destination) => (destination.tools ?? []).map((tool) => {
             const path = `${destination.path}/${tool.path}`;
             if (path === '/exoplanets/catalog') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ExoplanetCatalog /></Suspense>} />;

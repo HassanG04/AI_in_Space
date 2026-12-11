@@ -20,6 +20,10 @@ Only these fields are saved under `nvip.audio.preferences.v1` using schema versi
 
 Master mute stops all active voices. When the tab is hidden, the engine stops interface and scientific playback while music can continue. Interface tones use soft envelopes and short cooldowns. Mouse hover can play a quieter tone after activation.
 
+## Automatic narration
+
+Ask NVIP and the Student Chatbot honor **Read new assistant answers aloud** in Accessibility and sound. Existing Ask NVIP auto-read choices carry over. The browser saves the choice locally. Narration starts off on a first visit. Installed voices indicate speech capability. Browsers do not reliably expose whether the user has enabled an operating-system screen reader. Recorded landing narration and spoken answers use Voice volume. The header music control leaves both available.
+
 ## Events
 
 | Event | Meaning |
@@ -59,7 +63,7 @@ The first supported button or keyboard activation starts enabled music after a r
 
 Each track repeats sample by sample in a buffer source. An available destination track crossfades with the prior track over 1.4 seconds. At most one current source and one fading source remain active. Navigation is immediate. If the new file takes longer than one second, the previous source begins fading while the request continues. Missing, corrupt, or unsupported files leave ambience quiet. An explicit sound activation can retry. Stale fetches are cancelled and late decode results discarded. No requests leave the site for atmospheric audio.
 
-Volume adjustments use short gain ramps. The music gain ceiling is 0.12 and the interaction-tone ceiling is 0.075. The saved volume percentages scale these gains. Turning off music releases its sources independently of other audio.
+Volume adjustments use short gain ramps. The music gain ceiling is 0.085 and the interaction-tone ceiling is 0.24. The saved volume percentages scale these gains. Turning off music releases its sources independently of other audio and retains decoded tracks in memory for the current session.
 
 ## Scientific playback
 

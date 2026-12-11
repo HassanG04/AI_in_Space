@@ -12,7 +12,7 @@ export function mountAmbientSky(canvas, {
 
   let width = 0;
   let height = 0;
-  let stars = [];
+  let starLayers = [];
   let light;
   let elapsed = 0;
   let lastFrame = null;
@@ -30,16 +30,18 @@ export function mountAmbientSky(canvas, {
       context.fillStyle = light;
       context.fillRect(0, 0, width, height);
     }
-    for (const star of stars) {
-      const x = (star.x + elapsed * star.speed) % width;
-      const y = (star.y + elapsed * star.speed * .32) % height;
-      const edge = Math.min(1, x / 12, (width - x) / 12, y / 12, (height - y) / 12);
-      const pulse = 1 - twinkleDepth + twinkleDepth * Math.sin(star.phase + elapsed * star.twinkle);
-      context.globalAlpha = edge * star.brightness * pulse;
-      context.fillStyle = star.layer.color;
-      context.beginPath();
-      context.arc(x, y, star.radius, 0, 2 * Math.PI);
-      context.fill();
+    for (const group of starLayers) {
+      context.fillStyle = group.color;
+      for (const star of group.stars) {
+        const x = (star.x + elapsed * star.speed) % width;
+        const y = (star.y + elapsed * star.speed * .32) % height;
+        const edge = Math.min(1, x / 12, (width - x) / 12, y / 12, (height - y) / 12);
+        const pulse = 1 - twinkleDepth + twinkleDepth * Math.sin(star.phase + elapsed * star.twinkle);
+        context.globalAlpha = edge * star.brightness * pulse;
+        context.beginPath();
+        context.arc(x, y, star.radius, 0, 2 * Math.PI);
+        context.fill();
+      }
     }
     if (shootingStar && elapsed >= comet.start) {
       const progress = (elapsed-comet.start)/comet.duration;
@@ -77,20 +79,21 @@ export function mountAmbientSky(canvas, {
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    const count = Math.min(125, Math.max(16, Math.round(width * height * density / 6400)));
-    stars = Array.from({ length: count }, (_, index) => {
-      const layer = layers[index % layers.length];
-      return {
-        layer,
+    const count = Math.min(96, Math.max(16, Math.round(width * height * density / 7200)));
+    starLayers = layers.map((layer) => ({ color: layer.color, stars: [] }));
+    for (let index = 0; index < count; index++) {
+      const layerIndex = index % layers.length;
+      const layer = layers[layerIndex];
+      starLayers[layerIndex].stars.push({
         speed: layer.speed * speedScale,
         x: Math.random() * width,
         y: Math.random() * height,
         brightness: .42 + Math.random() * .47,
-        radius: (.6 + Math.random() * (index % layers.length === 2 ? 1.3 : .8)) * radiusScale,
+        radius: (.6 + Math.random() * (layerIndex === 2 ? 1.3 : .8)) * radiusScale,
         phase: Math.random() * 2 * Math.PI,
         twinkle: .8 + Math.random() * .95,
-      };
-    });
+      });
+    }
     if (glow) {
       light = context.createRadialGradient(width * .72, height * .45, 0, width * .72, height * .45, Math.max(width, height) * .62);
       light.addColorStop(0, glow);

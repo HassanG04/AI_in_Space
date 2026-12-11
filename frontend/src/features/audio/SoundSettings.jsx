@@ -60,7 +60,7 @@ export default function SoundSettings() {
         })}
         <fieldset>
           <legend>Companion voice</legend>
-          <p>Controls Ask NVIP spoken response volume independently of interface tones and site audio.</p>
+          <p>Controls spoken answers and landing page narration.</p>
           <label className="sound-volume">
             <span>Voice volume<span aria-hidden="true">{preferences.speechVolume}%</span></span>
             <input type="range" min="0" max="100" step="1" value={preferences.speechVolume}
@@ -82,7 +82,7 @@ export default function SoundSettings() {
         </label>
         <Button data-own-audio="" variant="secondary" disabled={!preferences.enabled || !preferences.effects || !preferences.effectsVolume ||
           status === 'unsupported'} onClick={() => { void preview(tone); }}>Preview tone</Button>
-        <Button variant="secondary" onClick={restoreDefaults}>Restore defaults</Button>
+        <Button data-own-audio="" variant="secondary" onClick={restoreDefaults}>Restore defaults</Button>
       </div>
       <MusicCredits />
     </Card>

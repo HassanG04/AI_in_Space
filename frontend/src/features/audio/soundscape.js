@@ -65,7 +65,13 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis),
     release(current);
     release(retiring);
     current = retiring = undefined;
+    targetLevel = 0;
+  }
+
+  function dispose() {
+    stop();
     cache.clear();
+    failed.clear();
   }
 
   function ramp(bus, level, time, duration) {
@@ -80,17 +86,27 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis),
 
   function fadeOut(context) {
     if (!current) return;
+    if (!context || context.state !== 'running') {
+      release(current);
+      current = undefined;
+      return;
+    }
     release(retiring);
     const voice = current;
     retiring = voice;
     current = undefined;
-    const time = context.currentTime;
-    ramp(voice.bus, 0, time, crossfadeSeconds);
-    voice.source.onended = () => {
+    try {
+      const time = context.currentTime;
+      ramp(voice.bus, 0, time, crossfadeSeconds);
+      voice.source.onended = () => {
+        release(voice);
+        if (retiring === voice) retiring = undefined;
+      };
+      voice.source.stop(time + crossfadeSeconds);
+    } catch {
       release(voice);
       if (retiring === voice) retiring = undefined;
-    };
-    voice.source.stop(time + crossfadeSeconds);
+    }
   }
 
   function start(context, url, buffer) {
@@ -167,13 +183,14 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis),
       targetLevel = level;
       const time = context.currentTime;
       if (current) ramp(current.bus, level, time, adjustmentSeconds);
-      // Retiring audio must duck too, even when a route transition is underway.
-      if (retiring && ducked) ramp(retiring.bus, 0, time, adjustmentSeconds);
+      // Retiring audio must duck too, even when silenced to 0 during a route transition.
+      if (retiring && multiplier < 1) ramp(retiring.bus, 0, time, adjustmentSeconds);
     }
 
     if (pending?.url !== url) cancelLoad();
     if (!url) { fadeOut(context); return; }
     if (current?.url === url || pending?.url === url) return;
+    if (!current && !retiring && multiplier === 0) return;
     if (retry) failed.delete(url);
     if (failed.has(url)) { fadeOut(context); return; }
     const buffer = cache.get(url);
@@ -185,5 +202,5 @@ export function createAtmosphere(fetchAudio = globalThis.fetch.bind(globalThis),
     void load(context, url);
   }
 
-  return { sync, stop };
+  return { sync, stop, dispose };
 }

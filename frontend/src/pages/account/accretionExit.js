@@ -197,7 +197,6 @@ export function beginAuthVerificationPull(layout, disk) {
   }
 
   async function suckIn() {
-    markAuthVerifiedTransition();
     const { snapshots, diskScale } = snapshotAndCancel();
     const suckAnims = [];
     for (const item of snapshots) {
@@ -216,12 +215,18 @@ export function beginAuthVerificationPull(layout, disk) {
         disk.animate([{ scale: diskScale }, { scale: '1.28' }], { duration: 680, easing: 'ease-in', fill: 'forwards' }),
       );
     }
-    await Promise.race([
-      Promise.allSettled(suckAnims.map((a) => a.finished)),
-      new Promise((resolve) => window.setTimeout(resolve, 740)),
-    ]);
-    portal?.remove();
-    suckAnims.forEach((a) => a.cancel());
+    layout.dataset.departing = 'true';
+    try {
+      await Promise.race([
+        Promise.allSettled(suckAnims.map((a) => a.finished)),
+        new Promise((resolve) => window.setTimeout(resolve, 740)),
+      ]);
+      markAuthVerifiedTransition();
+    } finally {
+      layout.dataset.departing = 'false';
+      portal?.remove();
+      suckAnims.forEach((a) => a.cancel());
+    }
   }
 
   async function revert() {

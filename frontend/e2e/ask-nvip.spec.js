@@ -124,3 +124,86 @@ test('companion waits for on-device speech and stops, resumes, and handles brows
   await expect(companion).toHaveAttribute('data-state', 'speaking');
   expect(await page.evaluate(() => Boolean(window.nvipSpeech.utterance))).toBe(true);
 });
+
+test('speech network failure falls back to a local voice and the narrator preference persists', async ({ page }) => {
+  await page.addInitScript(() => {
+    const local = { name: 'Local English', lang: 'en-US', localService: true };
+    window.nvipSpeech = { utterances: [], paused: true, resumed: 0, stops: 0 };
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      get paused() { return window.nvipSpeech.paused; },
+      resume: () => { window.nvipSpeech.paused = false; window.nvipSpeech.resumed++; },
+      getVoices: () => [local],
+      speak: (utterance) => {
+        window.nvipSpeech.utterances.push(utterance);
+        queueMicrotask(() => utterance.onstart?.());
+      },
+      cancel: () => { window.nvipSpeech.stops++; },
+    } });
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  });
+  await page.route('**/api/research/ask', (route) => route.fulfill({ json: {
+    status: 'answered', model: 'research-rag-v1', answer: 'Kepler observed periodic dips in starlight.',
+    answer_mode: 'source_excerpt', citations: [{
+      passage_id: 'test-transit', document_id: 'test-doc', title: 'Transit test fixture',
+      quote: 'Kepler observed periodic dips in starlight.', institution: 'Example institution',
+      locator: 'p. 1', source_url: 'https://example.org/test-transit', required_notice: 'Test fixture',
+    }],
+  } }));
+  await page.route('**/api/research/speak', (route) => route.abort('timedout'));
+  await preview(page, 'Researcher');
+  await enterDestination(page, 'Research Center');
+  const autoRead = page.getByRole('checkbox', { name: 'Auto-read new answers' });
+  await expect(autoRead).not.toBeChecked();
+  await page.getByRole('textbox', { name: 'Scientific question' }).fill('What did Kepler observe?');
+  await page.getByRole('button', { name: 'Submit question' }).click();
+  await page.getByRole('button', { name: 'Listen to latest' }).click();
+  await expect(page.locator('.ask-companion')).toHaveAttribute('data-state', 'speaking');
+  expect(await page.evaluate(() => window.nvipSpeech.resumed)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Stop', exact: true }).first().click();
+  await expect(page.locator('.ask-companion')).not.toHaveAttribute('data-state', 'speaking');
+  await autoRead.check();
+  await page.goto('/accessibility');
+  await expect(page.getByRole('checkbox', { name: 'Read new assistant answers aloud' })).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Read new assistant answers aloud' })).toBeChecked();
+});
+
+
+test('student auto-read honors Accessibility settings across reloads and silence after opt-out', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.spokenAnswers = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [{ name: 'Fixture English', lang: 'en-US', localService: true }],
+      speak: (utterance) => {
+        window.spokenAnswers.push(utterance.text);
+        queueMicrotask(() => { utterance.onstart?.(); utterance.onend?.(); });
+      },
+      cancel() {},
+    } });
+  });
+  await page.route('**/api/student/overview', route => route.fulfill({ json: { cards: [], elements: [] } }));
+  await page.route('**/api/student/chat', route => route.fulfill({ json: {
+    status: 'answered', model: 'student-fixture', answer: 'Test answer about lunar supplies.',
+  } }));
+  await page.route('**/api/research/speak', route => route.fulfill({ status: 503, json: {} }));
+  await preview(page);
+  await page.goto('/accessibility');
+  const setting = page.getByRole('checkbox', { name: 'Read new assistant answers aloud' });
+  await expect(setting).not.toBeChecked();
+  await setting.check();
+  await page.goto('/research/student');
+  await page.reload();
+  const enabled = page.getByRole('checkbox', { name: 'Auto-read new answers' });
+  await expect(enabled).toBeChecked();
+  const question = page.locator('#student-question');
+  await question.fill('What supplies are needed?');
+  await page.getByRole('button', { name: 'Ask Student Chatbot', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.spokenAnswers)).toEqual(['Test answer about lunar supplies.']);
+  await enabled.uncheck();
+  await question.fill('What about water?');
+  await page.getByRole('button', { name: 'Ask Student Chatbot', exact: true }).click();
+  await expect(page.getByText('Test answer about lunar supplies.', { exact: true })).toHaveCount(2);
+  expect(await page.evaluate(() => window.spokenAnswers)).toHaveLength(1);
+});
