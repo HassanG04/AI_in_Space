@@ -419,15 +419,17 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     wav_bytes = synthesize_local_speech(payload.get("text"))
                 except SpeechUnavailable as error:
-                    return self.respond(501, {"error": str(error)})
+                    reply = (501, {"error": str(error)})
                 except ValueError as error:
-                    return self.respond(400, {"error": str(error)})
+                    reply = (400, {"error": str(error)})
                 except Exception as error:
                     self.log_error("Local speech synthesis failed: %s", type(error).__name__)
-                    return self.respond(503, {"error": "Local speech synthesis is unavailable."})
+                    reply = (503, {"error": "Local speech synthesis is unavailable."})
+                else:
+                    reply = (200, wav_bytes, "audio/wav")
                 finally:
                     SPEECH_SLOT.release()
-                return self.respond(200, wav_bytes, "audio/wav")
+                return self.respond(*reply)
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):
