@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                 response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
             return self.respond(200,response)
         if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(
-            ("/assets/", "/imagery/", "/audio/music/", "/audio/narration/")
+            ("/assets/", "/imagery/", "/audio/music/", "/audio/narration/", "/audio/effects/")
         )):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
