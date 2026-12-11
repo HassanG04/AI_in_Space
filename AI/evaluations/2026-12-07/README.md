@@ -1,6 +1,6 @@
 # Production-readiness review
 
-Protocols were frozen on 7 December 2026. Verification continued through 9 December. Azure serves the public release. The staging code and local experiments are available on the contributor branch.
+Protocols were frozen on 7 December 2026. Verification continued through 11 December. Azure serves the public release. The staging code and local experiments are available on the contributor branch.
 
 ## Training inputs
 
@@ -13,7 +13,7 @@ The historical downloader selected 1,000 stars. Of those, 940 were recovered, an
 
 The first frozen build accepted 2,088 signals from 1,903 stars. Targeted acquisition added 128 products, completing 94 more stars. Of those, 92 contributed 94 positive TESS training signals. The expanded build contains 2,182 arrays from 1,995 stars. Of 22,456 verified products, 22,435 belong to complete stars. The remaining 21 belong to incomplete targets.
 
-The audit rehashed both builds in full. Six conflicting signals were quarantined in each. The expanded scalers use 929 resolved training signals. The identities, labels and array hashes for 289 validation and 269 reserved-test rows match their frozen references. [Saved scaler and partition audit](lightcurves/scaler-audit.json) · [Evaluation gates](gates.json)
+The audit rehashed both builds in full. Six conflicting signals were quarantined in each. The expanded scalers use 929 resolved training signals. The identities, labels and array hashes for 289 validation and 269 reserved-test rows match their frozen references. [Gold rebuild](lightcurves/manifest-reproduction.json) · [Saved scaler and partition audit](lightcurves/scaler-audit.json) · [Evaluation gates](gates.json)
 
 ## Decisions by task
 
