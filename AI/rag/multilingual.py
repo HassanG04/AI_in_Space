@@ -1,8 +1,10 @@
 """Optional, local multilingual evidence retrieval. Catalog and encoder hashes bind the index."""
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import hashlib
 import json
 from pathlib import Path
+import re
+import unicodedata
 
 import numpy as np
 
@@ -11,6 +13,39 @@ REV = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 ASSETS = {"model_qint8_avx512_vnni.onnx": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
           "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"}
 INDEX = Path(__file__).resolve().parents[1] / "models/research-rag-v1/index.json"
+
+
+EGYPTIAN_FORMS = {
+    "إزاي": "كيف",
+    "ازاي": "كيف",
+    "ليه": "لماذا",
+    "إيه": "ماذا",
+    "ايه": "ماذا",
+    "منين": "من أين",
+    "بنسمي": "نسمي",
+    "اللي": "الذي",
+    "كام": "كم",
+    "امبارح": "أمس",
+    "النهارده": "اليوم",
+    "مفيش": "لا يوجد",
+    "مافيش": "لا يوجد",
+    "من غير": "بدون",
+    "قدام": "أمام",
+    "ده": "هذا",
+    "دي": "هذه",
+    "ميه": "ماء",
+    "الميه": "الماء",
+    "ماوس": "فأرة",
+    "الماوس": "الفأرة",
+}
+DIALECT_PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, EGYPTIAN_FORMS)) + r")(?!\w)")
+ARABIC_MARKS = re.compile(r"[\u0640\u064b-\u065f\u0670\u200e\u200f\u202a-\u202e]")
+
+
+def normalize_arabic(question):
+    """Normalize Arabic spelling and common Egyptian forms for query encoding."""
+    text = ARABIC_MARKS.sub("", unicodedata.normalize("NFKC", question))
+    return DIALECT_PATTERN.sub(lambda match: EGYPTIAN_FORMS[match[0]], text)
 
 
 def sha(path):
@@ -46,6 +81,42 @@ class Encoder:
         return np.concatenate(result).astype("float32")
 
 
+def remove_common_direction(vectors, direction):
+    projected = vectors - (vectors @ direction)[:, None] * direction
+    return projected / np.maximum(np.linalg.norm(projected, axis=1, keepdims=True), 1e-12)
+
+
+class ArabicRanker:
+    TITLE_WEIGHT = 0.5
+    WINDOW_COUNT_WEIGHT = 0.006
+
+    def __init__(self, index):
+        titles = {}
+        groups = {}
+        for window_index, window in enumerate(index.windows):
+            passage = index.passages[window["passage"]]
+            document_id = passage["document_id"]
+            titles[document_id] = passage["title"]
+            groups.setdefault(document_id, []).append(window_index)
+        self.window_groups = [np.asarray(group) for group in groups.values()]
+        self.window_count_penalty = self.WINDOW_COUNT_WEIGHT * np.log([len(group) for group in self.window_groups])
+
+        title_vectors = index.encoder.encode(["passage: " + title for title in titles.values()])
+        # Remove the common direction of the English corpus before comparing an Arabic query.
+        center = index.vectors.mean(axis=0)
+        direction = center / max(np.linalg.norm(center), 1e-12)
+        self.window_vectors = remove_common_direction(index.vectors, direction)
+        self.title_vectors = remove_common_direction(title_vectors, direction)
+
+    def rank(self, query):
+        window_scores = self.window_vectors @ query
+        best_windows = np.asarray([group[np.argmax(window_scores[group])] for group in self.window_groups])
+        # A document gets one candidate. The count penalty reduces the advantage of more windows.
+        scores = window_scores[best_windows] + self.TITLE_WEIGHT * (self.title_vectors @ query)
+        scores -= self.window_count_penalty
+        return best_windows[np.argsort(-scores, kind="stable")]
+
+
 class EvidenceIndex:
     def __init__(self,directory,build=False):
         self.encoder=Encoder(directory)
@@ -69,20 +140,38 @@ class EvidenceIndex:
         if self.vectors.shape!=(len(self.windows),384):
             raise ValueError("Invalid research vector dimensions")
 
-    def evidence(self,question,limit=3):
-        scores=self.vectors @ self.encoder.encode(["query: "+question])[0]
-        return self.from_ranking(np.argsort(-scores,kind="stable"),limit)
+    def evidence(self, question, limit=3, *, full_attribution=False):
+        if limit <= 0:
+            return []
+        scores = self.vectors @ self.encoder.encode(["query: " + question])[0]
+        ranked = np.argsort(-scores, kind="stable")
+        return self.from_ranking(ranked, limit, full_attribution=full_attribution)
 
-    def from_ranking(self,ranked,limit):
-        found={}
+    @cached_property
+    def arabic_ranker(self):
+        return ArabicRanker(self)
+
+    def arabic_evidence(self, question, limit=3):
+        if limit <= 0:
+            return []
+        query = self.encoder.encode(["query: " + normalize_arabic(question)])[0]
+        return self.from_ranking(self.arabic_ranker.rank(query), limit, full_attribution=True)
+
+    def from_ranking(self, ranked, limit, *, full_attribution=False):
+        fields = ("passage_id", "document_id", "title", "source_url", "locator", "required_notice")
+        if full_attribution:
+            fields += ("license_url", "institution")
+        found = {}
         for i in ranked:
-            w=self.windows[i]
-            p=self.passages[w["passage"]]
-            if p["passage_id"] in found: continue
-            cite={k:p[k] for k in ("passage_id","document_id","title","source_url","locator","required_notice")}
-            cite["quote"]=w["text"]
-            found[p["passage_id"]]=cite
-            if len(found)==limit: break
+            window = self.windows[i]
+            passage = self.passages[window["passage"]]
+            if passage["passage_id"] in found:
+                continue
+            citation = {field: passage[field] for field in fields}
+            citation["quote"] = window["text"]
+            found[passage["passage_id"]] = citation
+            if len(found) == limit:
+                break
         return list(found.values())
 
 

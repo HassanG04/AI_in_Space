@@ -70,6 +70,13 @@ def prepare(gold,identifiers,out, *, splits=("train", "validation")):
     ids,_=physical_stars(targets(),identifiers)
     rows=attach_identity(rows,ids)
     rows=rows[rows.split.isin(splits) & rows.label.ne("to_score") & ~rows.split_conflict].sort_values("signal_id")
+    return prepare_rows(gold, rows, out)
+
+
+def prepare_rows(gold, rows, out):
+    """Extract the same development features for explicitly selected Gold rows."""
+    if not rows.split.isin(["train", "validation"]).all() or rows.split_conflict.any():
+        raise ValueError("Only non-quarantined development signals may be prepared")
     data=[]; global_views=[]; local_views=[]; manifest=[]
     for r in rows.itertuples():
         try:

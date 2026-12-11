@@ -52,7 +52,10 @@ def evidence(payload):
         if not directory:
             return []
         from AI.rag.multilingual import get_index
-        return get_index(directory).evidence(question)
+        index = get_index(directory)
+        if os.environ.get("NVIP_ARABIC_RETRIEVAL_PILOT") == "1":
+            return index.arabic_evidence(question)
+        return index.evidence(question, full_attribution=True)
     _, data = knowledge({"q": question, "limit": "3"})
     return [{"title": r["title"], "document_id": r["documentId"], "passage_id": r["passageId"],
              "source_url": r["url"], "quote": r["approvedPassage"], "locator": r["locator"],
@@ -119,10 +122,8 @@ def answer(role,payload):
         refs=[dict(title=p["title"],source_url=p["url"],document_id=p["id"],locator=p["publicationDate"]) for p in data["results"]]
         if not refs: return reply("No papers found.","لم أعثر على مراجع مطابقة.","insufficient_evidence","papers")
         return reply("Matching bibliographic records from Crossref.","هذه سجلات المراجع المطابقة في كروسرف.","sources","papers",refs)
-    directory=os.environ.get("NVIP_MULTILINGUAL_INDEX")
-    if arabic and directory:
-        from AI.rag.multilingual import get_index
-        refs=get_index(directory).evidence(question)
+    if arabic and os.environ.get("NVIP_MULTILINGUAL_INDEX"):
+        refs = evidence({"question": question, "language": language})
         return reply("","هذه مقاطع مرشحة من المراجع باللغة الأصلية. لم تُقيَّم بعد إجابة عربية مولّدة لهذا السؤال.","sources","assistant",refs)
     if arabic:
         return reply("","البحث متعدد اللغات غير مهيأ حالياً. يمكنك فتح مكتبة المراجع أو طرح السؤال بالإنجليزية.","unavailable","papers")

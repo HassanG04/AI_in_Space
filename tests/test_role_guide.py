@@ -58,6 +58,27 @@ class RoleGuideTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 edge_role(headers, "POST", path, body, now=now)
 
+    def test_native_arabic_evidence_and_research_use_the_same_retriever(self):
+        question = "إزاي نرصد عبور كوكب؟"
+        payload = {"language": "ar", "question": question}
+        citations = [{"passage_id": "synthetic-test-passage"}]
+        for flag in ("", "0", "unexpected", "1"):
+            settings = {"NVIP_MULTILINGUAL_INDEX": "synthetic-test-cache", "NVIP_ARABIC_RETRIEVAL_PILOT": flag}
+            with self.subTest(flag=flag), patch.dict("os.environ", settings), patch("AI.rag.multilingual.get_index") as get_index:
+                index = get_index.return_value
+                index.evidence.return_value = index.arabic_evidence.return_value = citations
+                self.assertEqual(guide.evidence(payload), citations)
+                status, reply = guide.answer("researcher", {**payload, "tool": "research"})
+                self.assertEqual((status, reply["status"], reply["citations"]), (200, "sources", citations))
+                if flag == "1":
+                    self.assertEqual(index.arabic_evidence.call_count, 2)
+                    index.arabic_evidence.assert_called_with(question)
+                    index.evidence.assert_not_called()
+                else:
+                    self.assertEqual(index.evidence.call_count, 2)
+                    index.evidence.assert_called_with(question, full_attribution=True)
+                    index.arabic_evidence.assert_not_called()
+
     def test_native_evidence_shape_and_absent_optional_index(self):
         with patch.dict("os.environ", NVIP_MULTILINGUAL_INDEX=""):
             self.assertEqual(guide.evidence({"language":"ar","question":"ما هو النجم؟"}), [])
