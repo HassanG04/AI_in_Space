@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from io import BytesIO
 import json
 import os
-from threading import Thread
+from threading import BoundedSemaphore, Thread
 from unittest import TestCase
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -11,7 +11,7 @@ import wave
 
 import numpy as np
 
-from AI.app import DemoServer
+from AI.app import DemoServer, Handler
 from AI.speech import SpeechUnavailable, is_local_speech_available, normalize_speech_wav
 
 
@@ -53,7 +53,23 @@ class SpeechEndpointTests(TestCase):
         self.assertLess(peak_db, -0.3)
 
     def test_speech_route_guards_and_unavailable_fallback(self):
-        with application() as origin:
+        slot = BoundedSemaphore(1)
+        observed = []
+        original_respond = Handler.respond
+
+        def observe_reply(handler, code, body, *args, **kwargs):
+            if code in (400, 501, 503):
+                available = slot.acquire(blocking=False)
+                observed.append((code, available))
+                if available:
+                    slot.release()
+            return original_respond(handler, code, body, *args, **kwargs)
+
+        with (
+            patch("AI.app.SPEECH_SLOT", slot),
+            patch.object(Handler, "respond", observe_reply),
+            application() as origin,
+        ):
             def post(body, headers=None):
                 req_headers = {"Content-Type": "application/json", **(headers or {})}
                 req = Request(origin + "/api/research/speak", data=json.dumps(body).encode(), headers=req_headers)
@@ -68,6 +84,12 @@ class SpeechEndpointTests(TestCase):
             self.assertEqual(post({"text": "x" * 1600}, {"X-NVIP-Request": "1"})[0], 400)
             with patch("AI.app.synthesize_local_speech", side_effect=SpeechUnavailable("No engine")):
                 self.assertEqual(post({"text": "Hello"}, {"X-NVIP-Request": "1"})[0], 501)
+            with patch("AI.app.synthesize_local_speech", side_effect=RuntimeError("Engine failure")):
+                self.assertEqual(post({"text": "Hello"}, {"X-NVIP-Request": "1"})[0], 503)
+            with slot:
+                self.assertEqual(post({"text": "Hello"}, {"X-NVIP-Request": "1"})[0], 429)
+
+        self.assertEqual(observed, [(400, True), (400, True), (501, True), (503, True)])
 
     def test_live_local_os_synthesis_produces_audible_normalized_wav(self):
         if os.name != "nt" or not is_local_speech_available():
