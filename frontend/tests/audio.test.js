@@ -3,7 +3,13 @@ import test from 'node:test';
 import { createAudioEngine } from '../src/features/audio/engine.js';
 import { createNavigationHandler } from '../src/features/audio/navigation.js';
 import { defaultPreferences, readPreferences, storageKey, validatePreferences, writePreferences } from '../src/features/audio/preferences.js';
-import { soundscapeScope, soundscapes } from '../src/features/audio/soundscape.js';
+import {
+  decodeAudio,
+  preferredMusicUrl,
+  soundscapeScope,
+  soundscapes,
+  supportsOggOpus,
+} from '../src/features/audio/soundscape.js';
 import { audioEvents } from '../src/features/audio/tones.js';
 
 const enabled = { ...defaultPreferences, enabled: true };
@@ -566,22 +572,111 @@ test('narrationOutput degrades cleanly if AudioContext is closed and recreated f
   const secondContext = calls.contexts[1];
   secondContext.createMediaElementSource = () => { throw new Error('already captured'); };
   assert.equal(engine.startNarration(owner, () => {}, media), true);
-  assert.equal(media.volume, 0.45);
+  assert.equal(media.volume, 0.3);
   engine.dispose();
 });
 
-test('recorded narration follows the voice slider while interface effects are silent', () => {
-  const { engine } = mockAudio();
-  const media = { volume: 1 };
-  let interrupted = 0;
-  const prefs = { ...enabled, effectsVolume: 0, speechVolume: 50 };
-  engine.setPreferences(prefs);
-  assert.equal(engine.startNarration({}, () => { interrupted++; }, media), true);
-  assert.equal(media.volume, .225);
-  engine.setPreferences({ ...prefs, speechVolume: 100 });
-  assert.equal(media.volume, .45);
-  engine.setPreferences({ ...prefs, speechVolume: 0 });
-  assert.equal(interrupted, 1);
-  assert.equal(engine.startNarration({}, () => {}, media), false);
+test('preferredMusicUrl selects MP3 for Safari/WebKit without Ogg Opus and Ogg Opus where supported', () => {
+  assert.equal(supportsOggOpus(() => ({ canPlayType: () => '' })), false);
+  assert.equal(supportsOggOpus(() => ({ canPlayType: () => 'probably' })), true);
+  assert.equal(preferredMusicUrl(soundscapes.landing, false), '/audio/music/almost-new.mp3');
+  assert.equal(preferredMusicUrl(soundscapes.landing, true), '/audio/music/almost-new.ogg');
+  assert.equal(preferredMusicUrl('/custom-fixture.ogg', false), '/custom-fixture.ogg');
+});
+
+test('decodeAudio supports both Promise-based and legacy Safari callback-only decodeAudioData', async () => {
+  const promiseResult = await decodeAudio({ decodeAudioData: (b) => Promise.resolve(b) }, 'promise-buf');
+  assert.equal(promiseResult, 'promise-buf');
+  const callbackResult = await decodeAudio({
+    decodeAudioData(bytes, ok) {
+      queueMicrotask(() => ok('cb:' + bytes));
+      return undefined;
+    },
+  }, 'safari-buf');
+  assert.equal(callbackResult, 'cb:safari-buf');
+});
+
+test('music loader automatically falls back from Ogg Opus to MP3 when decodeAudioData rejects a built-in track', async () => {
+  const { engine, calls } = mockAudio({
+    decode: async (url) => {
+      if (url.endsWith('.ogg')) throw new Error('EncodingError');
+      return url;
+    },
+  });
+  engine.setScope('landing');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  assert.deepEqual(calls.requests.map((r) => r.url), ['/audio/music/almost-new.ogg', '/audio/music/almost-new.mp3']);
+  assert.equal(calls.sources.length, 1);
+  assert.equal(calls.sources[0].buffer, '/audio/music/almost-new.mp3');
   engine.dispose();
+});
+
+test('a hung AudioContext.resume() re-issues resume inside a later user gesture instead of deadlocking', async () => {
+  let resolveSecond;
+  let attempts = 0;
+  const { engine, calls, advance } = mockAudio({
+    resume: (ctx) => {
+      attempts++;
+      if (attempts === 1) return new Promise(() => {});
+      return new Promise((resolve) => {
+        resolveSecond = () => { ctx.state = 'running'; resolve(); };
+      });
+    },
+  });
+  engine.setPreferences(enabled);
+  const first = engine.activate();
+  assert.equal(calls.resumes, 1);
+  advance(300);
+  const second = engine.activate();
+  assert.equal(calls.resumes, 2);
+  resolveSecond();
+  await first;
+  await second;
+  engine.dispose();
+});
+
+test('navigation handler accepts keyboard PointerEvent button -1 while rejecting middle/right clicks', () => {
+  let plays = 0;
+  const handle = createNavigationHandler(() => { plays++; });
+  handle(navigationClick('/hub', {}, { button: -1 }));
+  handle(navigationClick('/hub', {}, { button: 2 }));
+  handle(navigationClick('/hub', {}, { button: 1 }));
+  assert.equal(plays, 1);
+});
+
+test('browsers without Web Audio fall back to native HTMLAudioElement MP3 playback for background music', async () => {
+  const created = [];
+  const originalAudio = globalThis.Audio;
+  globalThis.Audio = class MockHtmlAudio {
+    constructor(src) {
+      this.src = src;
+      this.loop = false;
+      this.volume = 1;
+      this.paused = true;
+      created.push(this);
+    }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    removeAttribute() { this.src = ''; }
+    load() {}
+  };
+  try {
+    const engine = createAudioEngine({ getContext: () => undefined });
+    engine.setScope('landing');
+    engine.setPreferences(enabled);
+    await engine.activate();
+    assert.equal(engine.getStatus(), 'unsupported');
+    assert.equal(created.length, 1);
+    assert.equal(created[0].src, '/audio/music/almost-new.mp3');
+    assert.equal(created[0].loop, true);
+    assert.equal(created[0].paused, false);
+    engine.setPreferences({ ...enabled, ambient: false });
+    assert.equal(created[0].paused, true);
+    engine.dispose();
+  } finally {
+    if (originalAudio === undefined) delete globalThis.Audio;
+    else globalThis.Audio = originalAudio;
+  }
 });

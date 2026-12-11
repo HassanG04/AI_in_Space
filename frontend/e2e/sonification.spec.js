@@ -105,6 +105,26 @@ test('workspace music loads on demand, crossfades across tracks and continues ac
   expect(await page.evaluate(() => window.nvipLoops.at(-1).ended)).toBe(false);
 });
 
+test('plays the MP3 fallback after a gesture when Opus is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      return type.includes('audio/ogg') ? '' : original.call(this, type);
+    };
+  });
+  const loads = musicRequests(page);
+  await monitorAudio(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect.poll(() => page.evaluate(() => window.nvipLoops.some(({ source, context }) => {
+    if (!source.loop || context.state !== 'running' || !source.buffer) return false;
+    const { sampleRate, duration } = source.buffer;
+    const firstSecond = source.buffer.getChannelData(0).subarray(0, sampleRate);
+    return duration > 60 && firstSecond.some(sample => Math.abs(sample) > .001);
+  }))).toBe(true);
+  expect(loads).toEqual(['almost-new.mp3']);
+});
+
 test('a failed music asset is silent and an explicit retry can recover', async ({ page }) => {
   await monitorAudio(page);
   const url = '**/audio/music/almost-new.ogg';

@@ -32,6 +32,7 @@ const suggestions = {
 
 function resolveCompanionState(latestState, speechStatus, answeredPulse) {
   if (latestState === 'pending') return 'thinking';
+  if (speechStatus === 'starting') return 'starting';
   if (speechStatus === 'speaking') return 'speaking';
   if (speechStatus === 'paused') return 'paused';
   if (latestState === 'error' || speechStatus === 'error') return 'error';
@@ -54,8 +55,11 @@ function AssistantWorkspace({ initial, researcher }) {
   const pending = latest?.state === 'pending';
   const length = questionLength(draft);
   const prefix = useId();
-  const evidence = useMemo(() => evidenceIndex(turns.flatMap(({ id, reply }) => (reply?.citations ?? [])
-    .map((citation) => ({ ...citation, id: `${id}/${citation.passageId}` }))), prefix), [turns, prefix]);
+  const evidence = useMemo(
+    () => evidenceIndex(turns.flatMap(({ id, reply }) => (reply?.citations ?? [])
+      .map((citation) => ({ ...citation, id: `${id}/${citation.passageId}` }))), prefix),
+    [turns, prefix],
+  );
   const questions = suggestions[researcher ? 'researcher' : 'explorer'];
 
   useLayoutEffect(() => () => {
@@ -151,48 +155,81 @@ function AssistantWorkspace({ initial, researcher }) {
               />
               <span>Auto-read new answers</span>
             </label>
-            {speech.supported && latestCompleted && (
+            {speech.supported && (
               <div className="actions">
-                {speech.status === 'starting' ? (
-                  <Button type="button" variant="secondary" onClick={speech.stop}>
-                    <Square size={14} aria-hidden="true" /> Stop
-                  </Button>
-                ) : speech.status === 'speaking' ? (
-                  <>
-                    <Button type="button" variant="secondary" onClick={speech.pause}>
-                      <Pause size={15} aria-hidden="true" /> Pause
-                    </Button>
+                {latestCompleted && (
+                  speech.status === 'starting' && speech.activeTurnId !== '__preview__' ? (
                     <Button type="button" variant="secondary" onClick={speech.stop}>
                       <Square size={14} aria-hidden="true" /> Stop
                     </Button>
-                  </>
-                ) : speech.status === 'paused' ? (
-                  <>
-                    <Button type="button" variant="secondary" onClick={speech.resume}>
-                      <Play size={15} aria-hidden="true" /> Resume
+                  ) : speech.status === 'speaking' && speech.activeTurnId !== '__preview__' ? (
+                    <>
+                      <Button type="button" variant="secondary" onClick={speech.pause}>
+                        <Pause size={15} aria-hidden="true" /> Pause
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={speech.stop}>
+                        <Square size={14} aria-hidden="true" /> Stop
+                      </Button>
+                    </>
+                  ) : speech.status === 'paused' && speech.activeTurnId !== '__preview__' ? (
+                    <>
+                      <Button type="button" variant="secondary" onClick={speech.resume}>
+                        <Play size={15} aria-hidden="true" /> Resume
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={speech.stop}>
+                        <Square size={14} aria-hidden="true" /> Stop
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => speech.speak(latestCompleted.id, latestCompleted.reply)}
+                    >
+                      {speech.status === 'ended' ? <RotateCcw size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                      {speech.status === 'ended' ? 'Replay latest' : 'Listen to latest'}
                     </Button>
-                    <Button type="button" variant="secondary" onClick={speech.stop}>
-                      <Square size={14} aria-hidden="true" /> Stop
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => speech.speak(latestCompleted.id, latestCompleted.reply)}
-                  >
-                    {speech.status === 'ended' ? <RotateCcw size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
-                    {speech.status === 'ended' ? 'Replay latest' : 'Listen to latest'}
-                  </Button>
+                  )
                 )}
+                <Button type="button" variant="secondary" onClick={() => speech.previewVoice()}>
+                  {speech.activeTurnId === '__preview__' && (speech.status === 'starting' || speech.status === 'speaking') ? (
+                    <><Square size={14} aria-hidden="true" /> Stop preview</>
+                  ) : (
+                    <><Volume2 size={15} aria-hidden="true" /> Preview voice</>
+                  )}
+                </Button>
               </div>
             )}
             {!speech.supported && (
               <p className="ask-voice-note">Speech playback is unavailable here; written answers and citations remain fully accessible.</p>
             )}
             {speech.supported && (
-              <>
-                <p className="ask-voice-note">Spoken answers synthesize on-device with no external cloud speech services.</p>
+              <div className="ask-voice-settings">
+                <label className="ask-voice-choice">
+                  <span>Voice style</span>
+                  <select
+                    aria-label="Companion voice style"
+                    value={speech.voiceStyle}
+                    onChange={(event) => speech.setVoiceStyle(event.target.value)}
+                  >
+                    <option value="robot">Robot companion</option>
+                    <option value="natural">Natural voice</option>
+                  </select>
+                </label>
+                <label className="ask-voice-speed">
+                  <span>Speed</span>
+                  <input
+                    type="range"
+                    aria-label="Reading speed"
+                    min="0.65"
+                    max="1.35"
+                    step="0.05"
+                    value={speech.rate}
+                    aria-valuetext={`${speech.rate.toFixed(2)} times`}
+                    onChange={(event) => speech.setRate(event.target.value)}
+                  />
+                  <span className="ask-voice-speed-val">{speech.rate.toFixed(2)}×</span>
+                </label>
                 {speech.voices.length > 1 && (
                   <label className="ask-voice-choice">
                     <span>Fallback voice</span>
@@ -208,7 +245,10 @@ function AssistantWorkspace({ initial, researcher }) {
                     </select>
                   </label>
                 )}
-              </>
+              </div>
+            )}
+            {speech.supported && (
+              <p className="ask-voice-note">Robot companion and natural voices synthesize on-device with no external cloud speech services.</p>
             )}
             {speech.errorMessage && (
               <p role="status" className="ask-voice-note">{speech.errorMessage}</p>
@@ -216,7 +256,7 @@ function AssistantWorkspace({ initial, researcher }) {
           </div>
           <div className="ask-backdrop-credit"><ImageCredits images={[backdrop]} /></div>
         </div>
-        <CompanionAvatar state={companionState} speechLevel={speech.speechLevel} />
+        <CompanionAvatar state={companionState} speechLevel={speech.speechLevel} voiceStyle={speech.voiceStyle} />
       </header>
 
       <div className="ask-grid">

@@ -1,5 +1,30 @@
 import { expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { enterDestination, preview, test, workspaceLink } from './helpers/navigation.js';
+
+function makeSilentPcmWav(sampleRate = 22050, durationSec = 0.45) {
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const dataSize = numSamples * 2;
+  const buf = Buffer.alloc(44 + dataSize);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + dataSize, 4);
+  buf.write('WAVE', 8);
+  buf.write('fmt ', 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(sampleRate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(dataSize, 40);
+  for (let i = 0; i < numSamples; i++) {
+    const sample = Math.round(Math.sin((2 * Math.PI * 330 * i) / sampleRate) * 7000);
+    buf.writeInt16LE(sample, 44 + i * 2);
+  }
+  return buf;
+}
 
 test('retains the question after a 503, retries once, and renders returned content as text', async ({ page }) => {
   let count = 0;
@@ -125,7 +150,7 @@ test('companion waits for on-device speech and stops, resumes, and handles brows
   expect(await page.evaluate(() => Boolean(window.nvipSpeech.utterance))).toBe(true);
 });
 
-test('speech network failure falls back to a local voice and the narrator preference persists', async ({ page }) => {
+test('speech timeout falls back cleanly and guide narrator stays independent of Ask NVIP auto-read', async ({ page }) => {
   await page.addInitScript(() => {
     const local = { name: 'Local English', lang: 'en-US', localService: true };
     window.nvipSpeech = { utterances: [], paused: true, resumed: 0, stops: 0 };
@@ -144,12 +169,15 @@ test('speech network failure falls back to a local voice and the narrator prefer
   await page.route('**/api/research/ask', (route) => route.fulfill({ json: {
     status: 'answered', model: 'research-rag-v1', answer: 'Kepler observed periodic dips in starlight.',
     answer_mode: 'source_excerpt', citations: [{
-      passage_id: 'test-transit', document_id: 'test-doc', title: 'Transit test fixture',
+      passage_id: 'timeout-passage', document_id: 'timeout-doc', title: 'Kepler fixture source',
       quote: 'Kepler observed periodic dips in starlight.', institution: 'Example institution',
-      locator: 'p. 1', source_url: 'https://example.org/test-transit', required_notice: 'Test fixture',
+      locator: 'p. 1', source_url: 'https://example.org/kepler', required_notice: 'Fixture attribution',
     }],
   } }));
-  await page.route('**/api/research/speak', (route) => route.abort('timedout'));
+  await page.route('**/api/research/speak', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 7000));
+    await route.abort('timedout').catch(() => {});
+  });
   await preview(page, 'Researcher');
   await enterDestination(page, 'Research Center');
   const autoRead = page.getByRole('checkbox', { name: 'Auto-read new answers' });
@@ -157,18 +185,74 @@ test('speech network failure falls back to a local voice and the narrator prefer
   await page.getByRole('textbox', { name: 'Scientific question' }).fill('What did Kepler observe?');
   await page.getByRole('button', { name: 'Submit question' }).click();
   await page.getByRole('button', { name: 'Listen to latest' }).click();
-  await expect(page.locator('.ask-companion')).toHaveAttribute('data-state', 'speaking');
+  await expect(page.locator('.ask-companion')).toHaveAttribute('data-state', 'speaking', { timeout: 12_000 });
   expect(await page.evaluate(() => window.nvipSpeech.resumed)).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'Stop', exact: true }).first().click();
+  // Starting the Guide narrator uses its own narration owner (interrupting Ask NVIP)
+  // and stores its narrator setting separately from Ask NVIP's auto-read toggle.
+  await page.getByRole('button', { name: 'NVIP assistant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'NVIP assistant' });
+  await dialog.locator('.guide-speech summary').click();
+  await dialog.getByRole('button', { name: 'Turn on narrator' }).click();
   await expect(page.locator('.ask-companion')).not.toHaveAttribute('data-state', 'speaking');
-  await autoRead.check();
-  await page.goto('/accessibility');
-  await expect(page.getByRole('checkbox', { name: 'Read new assistant answers aloud' })).toBeChecked();
+  await page.keyboard.press('Escape');
   await page.reload();
-  await expect(page.getByRole('checkbox', { name: 'Read new assistant answers aloud' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Auto-read new answers' })).not.toBeChecked();
 });
 
+test('robot companion voice plays via backend WAV synthesis, switches styles, and works in Student Chatbot', async ({ page }) => {
+  const speakPayloads = [];
+  const wav = makeSilentPcmWav();
+  await page.route('**/api/research/speak', (route) => {
+    speakPayloads.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'audio/wav', body: wav });
+  });
+  await preview(page, 'Researcher');
+  await enterDestination(page, 'Research Center');
+
+  const companion = page.locator('.ask-companion');
+  await expect(companion).toHaveAttribute('data-voice-style', 'robot');
+  const styleSelect = page.getByLabel('Companion voice style');
+  await expect(styleSelect).toHaveValue('robot');
+
+  await page.getByRole('button', { name: 'Preview voice' }).click();
+  await expect.poll(() => speakPayloads.length).toBeGreaterThanOrEqual(1);
+  expect(speakPayloads[0].text).toContain('N V I P');
+  expect(speakPayloads[0].language).toBe('en');
+  await expect(companion).toHaveAttribute('data-state', /speaking|idle/);
+
+  await styleSelect.selectOption('natural');
+  await expect(companion).toHaveAttribute('data-voice-style', 'natural');
+  await page.getByLabel('Reading speed').press('ArrowRight');
+  const { violations: askViolations } = await new AxeBuilder({ page })
+    .include('.ask-intro')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(askViolations.map((v) => v.id)).toEqual([]);
+
+  // Student Chatbot also renders the animated robot companion and voice controls.
+  await page.route('**/api/student/overview', (route) => route.fulfill({ json: {
+    cards: [{ card_id: 'c1', question: 'What is a transit?', answer: 'A planet crossing a star.', entry_terms: ['transit'], citations: [] }],
+    elements: [{ element_id: 'o2', name: 'Oxygen', what_to_bring: 'Tanks', what_to_use_it_for: 'Breathing', exclusions: '' }],
+    glossary: [{ term: 'Transit', definition: 'Periodic dimming.' }],
+    scenarios: [{ scenario_id: 'lunar_base_30d', label: 'Lunar Base', default_inputs: { crewmembers: 4, duration_days: 30, water_profile: 'water_brief_reference', food_profile: 'bvad_nominal_iva', eva_crewmember_hours: 12, reserve_fraction: 0 }, required_elements: ['o2'] }],
+    non_additive_rules: [],
+  } }));
+  await preview(page, 'Explorer');
+  await page.goto('/research/student');
+  const studentCompanion = page.locator('.student-intro .ask-companion');
+  await expect(studentCompanion).toBeVisible();
+  await expect(studentCompanion).toHaveAttribute('data-voice-style', 'natural');
+  await page.getByLabel('Companion voice style').selectOption('robot');
+  await expect(studentCompanion).toHaveAttribute('data-voice-style', 'robot');
+  await page.getByRole('button', { name: 'Preview voice' }).click();
+  await expect.poll(() => speakPayloads.length).toBeGreaterThanOrEqual(2);
+  const { violations: studentViolations } = await new AxeBuilder({ page })
+    .include('.student-intro')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(studentViolations.map((v) => v.id)).toEqual([]);
+});
 
 test('student auto-read honors Accessibility settings across reloads and silence after opt-out', async ({ page }) => {
   await page.addInitScript(() => {

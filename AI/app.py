@@ -27,7 +27,7 @@ from AI.auth import (
 from AI.inference import Classifier, ROOT, research_priority
 from AI.rag.assistant import ROUTE as RESEARCH_ROUTE, get_assistant, validate_question
 from AI.rag.discovery import CONVERSATION, KNOWLEDGE, PAPERS, conversation_query, serve_discovery
-from AI.speech import SPEECH_ROUTE, SPEECH_SLOT, SpeechUnavailable, synthesize_local_speech
+from AI.speech import SPEECH_ROUTE, SPEECH_SLOT, SpeechUnavailable, synthesize_local_speech, validate_speech_style
 from AI.studentchatbot import (
     get_student_chatbot,
     validate_chat_payload,
@@ -117,7 +117,7 @@ def satellite_preview(image):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def respond(self, code, body, kind="application/json", *, cookie=None):
+    def respond(self, code, body, kind="application/json", *, cookie=None, headers=None):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
         self.send_response(code)
@@ -125,6 +125,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(body)))
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Cache-Control","no-store")
+        if headers:
+            for name, value in headers.items():
+                self.send_header(name, value)
         if cookie:
             self.send_header("Set-Cookie",cookie)
         self.end_headers()
@@ -416,8 +419,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(403, {"error": "Submit through the website."})
                 if not SPEECH_SLOT.acquire(blocking=False):
                     return self.respond(429, {"error": "Speech synthesis is busy. Please retry."})
+                extra_headers = None
                 try:
-                    wav_bytes = synthesize_local_speech(payload.get("text"))
+                    resolved_style = validate_speech_style(payload.get("style"))
+                    wav_bytes = synthesize_local_speech(
+                        payload.get("text"),
+                        rate=payload.get("rate"),
+                        style=resolved_style,
+                        language=payload.get("language"),
+                    )
                 except SpeechUnavailable as error:
                     reply = (501, {"error": str(error)})
                 except ValueError as error:
@@ -427,9 +437,10 @@ class Handler(BaseHTTPRequestHandler):
                     reply = (503, {"error": "Local speech synthesis is unavailable."})
                 else:
                     reply = (200, wav_bytes, "audio/wav")
+                    extra_headers = {"X-NVIP-Voice-Style": resolved_style}
                 finally:
                     SPEECH_SLOT.release()
-                return self.respond(*reply)
+                return self.respond(*reply, headers=extra_headers)
             if self.path in (RESEARCH_ROUTE, CONVERSATION):
                 question = conversation_query(payload) if self.path == CONVERSATION else validate_question(payload)
                 if not RESEARCH_SLOT.acquire(blocking=False):
