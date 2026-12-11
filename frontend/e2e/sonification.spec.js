@@ -188,3 +188,21 @@ test('uploaded flux synchronizes with the chart and playback continues when only
   await expect(player).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.nvipVoices.filter((v) => v.pitches.length > 2).every((v) => v.ended))).toBe(true);
 });
+
+test('muting background music on first click stays silent and does not fetch music', async ({ page }) => {
+  const loads = musicRequests(page);
+  await monitorAudio(page, true);
+  await page.goto('/');
+  const sound = page.getByRole('button', { name: 'Background music' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  expect(loads).toEqual([]);
+  expect(await page.evaluate(() => window.nvipVoices.length)).toBe(0);
+  expect(await page.evaluate(() => window.nvipLoops.length)).toBe(0);
+  // Turning music back on starts playback cleanly without an extra click tone.
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => window.nvipLoops.length)).toBe(1);
+  expect(await page.evaluate(() => window.nvipVoices.length)).toBe(0);
+});

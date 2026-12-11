@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, ExternalLink, FileText, Pause, Play, RotateCcw, Square, Volume2 } from 'lucide-react';
 import ReferenceLink from '../../../components/common/ReferenceLink.jsx';
 import { Button, ErrorState, LoadingState } from '../../../components/common/primitives.jsx';
@@ -78,7 +78,7 @@ function Answer({ turn, evidence, researcher, speech }) {
       <div className="ask-answer-head">
         <h4>{reply.status === 'insufficient_evidence' ? 'Insufficient evidence' : label[reply.mode]}</h4>
         {speech?.supported && (
-          <div className="ask-answer-voice">
+          <div className="ask-answer-voice" data-own-audio="">
             {isStarting ? (
               <Button type="button" variant="secondary" onClick={speech.stop}>
                 <Square size={14} aria-hidden="true" /> Stop
@@ -131,7 +131,7 @@ function Answer({ turn, evidence, researcher, speech }) {
   );
 }
 
-export default function Conversation({ turns, evidence, researcher, speech, onCancel, onRetry }) {
+export default memo(function Conversation({ turns, evidence, researcher, speech, onCancel, onRetry }) {
   if (!turns.length) return null;
   const latest = turns.at(-1);
   const received = latest.state === 'complete';
@@ -156,4 +156,4 @@ export default function Conversation({ turns, evidence, researcher, speech, onCa
       </>}
     </section>
   );
-}
+});

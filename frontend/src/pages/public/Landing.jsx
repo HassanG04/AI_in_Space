@@ -53,11 +53,20 @@ const accountPaths = [
 function DestinationPortal({ destination }) {
   const image = portalImages[destination.key];
   const isPlanet = destination.key === 'exoplanets' || destination.key === 'earth';
+  const lightFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(lightFrame.current), []);
   return (
     <article id={`destination-${destination.key}`} className="landing-portal" data-destination={destination.key} onPointerMove={(event) => {
       if (event.pointerType !== 'mouse') return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      event.currentTarget.style.setProperty('--portal-light', `${(event.clientX - bounds.left) / bounds.width * 100}%`);
+      const el = event.currentTarget;
+      const { clientX } = event;
+      if (lightFrame.current) cancelAnimationFrame(lightFrame.current);
+      lightFrame.current = requestAnimationFrame(() => {
+        lightFrame.current = 0;
+        const bounds = el.getBoundingClientRect();
+        if (!bounds.width) return;
+        el.style.setProperty('--portal-light', `${(clientX - bounds.left) / bounds.width * 100}%`);
+      });
     }}>
       <div className="landing-portal-link" data-surface="dark-media">
         <div className="landing-portal-media">
@@ -103,11 +112,11 @@ function HeroEnvironment({ dark }) {
   useEffect(() => {
     const saturn = rotation.current;
     if (!saturn) return;
-    if (dark && active) {
+    if (dark && active && !reduced) {
       saturn.playbackRate = .45;
       void saturn.play().catch(() => {});
     } else saturn.pause();
-  }, [active, dark, loadRotation]);
+  }, [active, dark, loadRotation, reduced]);
 
   return (
     <div className="landing-hero-media" data-theme-scene={visibleBody} data-active={active} ref={media}>

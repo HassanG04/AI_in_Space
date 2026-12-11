@@ -31,9 +31,12 @@ function fbm(x, y, octaves = 4) {
   return value;
 }
 
+const textureCache = new Map();
+
 export function createPlanetTextureCanvas(preset = 'exoplanet') {
-  const width = 512;
-  const height = 256;
+  if (textureCache.has(preset)) return textureCache.get(preset);
+  const width = 256;
+  const height = 128;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -115,6 +118,7 @@ export function createPlanetTextureCanvas(preset = 'exoplanet') {
   }
 
   ctx.putImageData(img, 0, 0);
+  textureCache.set(preset, canvas);
   return canvas;
 }
 

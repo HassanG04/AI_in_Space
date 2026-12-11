@@ -69,6 +69,7 @@ function StudentConversation({ turns, speech, onCancel, onRetry, onFollowUp, onO
       <h2 id="student-conv-title">Student Tutor Conversation</h2>
       {turns.map((turn) => {
         const isCurrent = speech?.activeTurnId === turn.id;
+        const isStarting = isCurrent && speech.status === 'starting';
         const isSpeaking = isCurrent && speech.status === 'speaking';
         const isPaused = isCurrent && speech.status === 'paused';
         return (
@@ -84,8 +85,12 @@ function StudentConversation({ turns, speech, onCancel, onRetry, onFollowUp, onO
                     <span className="student-badge">{turn.reply.model}</span>
                   </div>
                   {speech?.supported && turn.reply.answer && (
-                    <div className="actions">
-                      {isSpeaking ? (
+                    <div className="actions" data-own-audio="">
+                      {isStarting ? (
+                        <Button variant="secondary" onClick={speech.stop}>
+                          <Square size={14} aria-hidden="true" /> Stop
+                        </Button>
+                      ) : isSpeaking ? (
                         <>
                           <Button variant="secondary" onClick={speech.pause}>
                             <Pause size={14} aria-hidden="true" /> Pause
@@ -111,6 +116,7 @@ function StudentConversation({ turns, speech, onCancel, onRetry, onFollowUp, onO
                     </div>
                   )}
                 </div>
+                {isCurrent && speech?.errorMessage && <p role="status" className="student-note">{speech.errorMessage}</p>}
                 <p className="student-preline">{turn.reply.answer}</p>
 
                 {turn.reply.missionElements.length > 0 && (
@@ -282,7 +288,7 @@ export default function StudentChatbot() {
   async function sendQuestion(question, retryId, explicitCardId) {
     const size = questionLength(question);
     if (activeChat.current || !size || size > questionLimit) return;
-    speech.stop();
+    speech.prepareAnswer();
     const id = retryId ?? ++nextTurn.current;
     const controller = new AbortController();
     const request = { id, controller };
@@ -303,6 +309,7 @@ export default function StudentChatbot() {
       });
       if (activeChat.current !== request || controller.signal.aborted) return;
       setTurns((curr) => curr.map((t) => (t.id === id ? { ...t, state: 'complete', reply } : t)));
+      speech.autoSpeak(id, reply);
       if (reply.simulation) {
         setSimulationResult(reply.simulation);
       }
@@ -460,6 +467,11 @@ export default function StudentChatbot() {
                 </p>
               )}
 
+              <label className="accessibility-check" data-own-audio="">
+                <input type="checkbox" checked={speech.autoRead} disabled={!speech.supported}
+                  onChange={(event) => speech.setAutoRead(event.target.checked)} />
+                Auto-read new answers
+              </label>
               <form
                 className="student-form"
                 onSubmit={(event) => {

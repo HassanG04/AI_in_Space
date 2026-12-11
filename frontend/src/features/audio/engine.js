@@ -21,6 +21,7 @@ export function createAudioEngine({
   let preferences = defaultPreferences;
   let context = null;
   let pending = null;
+  let pendingExplicit = false;
   let voice = null;
   let visible = true;
   let activated = false;
@@ -60,6 +61,12 @@ export function createAudioEngine({
     voice = null;
     oscillator.onended = null;
     if (stop) {
+      if (context?.state === 'running') {
+        try {
+          envelope.gain?.cancelScheduledValues?.(context.currentTime);
+          envelope.gain?.setValueAtTime?.(0, context.currentTime);
+        } catch { /* Gain node already released. */ }
+      }
       try { oscillator.stop(); } catch { /* Already stopped or never started. */ }
     }
     oscillator.disconnect();
@@ -87,11 +94,13 @@ export function createAudioEngine({
     const needsAtmosphere = atmosphereRequested && preferences.ambient && preferences.ambientVolume && hasAtmospheres;
     if ((!scientific && !needsAtmosphere && (!preferences.effects || !preferences.effectsVolume)) || status === 'unsupported' ||
       (status === 'blocked' && !force)) return Promise.resolve(false);
+    if (explicit) pendingExplicit = true;
     if (pending) return pending;
     try {
       if (!context) {
         const AudioContextClass = getContext();
         if (!AudioContextClass) {
+          pendingExplicit = false;
           setStatus('unsupported');
           return Promise.resolve(false);
         }
@@ -99,8 +108,10 @@ export function createAudioEngine({
         context.addEventListener('statechange', handleContextState);
       }
       if (context.state === 'running') {
+        const retry = pendingExplicit;
+        pendingExplicit = false;
         setStatus('ready');
-        syncAmbient(explicit);
+        syncAmbient(retry);
         return Promise.resolve(true);
       }
       const attemptRevision = revision;
@@ -109,16 +120,21 @@ export function createAudioEngine({
         () => revision === attemptRevision && context?.state === 'running',
         () => false,
       ).then((ready) => {
-        if (pending === attempt) pending = null;
+        const retry = pendingExplicit;
+        if (pending === attempt) {
+          pending = null;
+          pendingExplicit = false;
+        }
         if (revision === attemptRevision) {
           setStatus(ready ? 'ready' : 'blocked');
-          if (ready) syncAmbient(explicit || atmosphereRequested);
+          if (ready) syncAmbient(retry);
         }
         return ready;
       });
       pending = attempt;
       return attempt;
     } catch {
+      pendingExplicit = false;
       setStatus('blocked');
       return Promise.resolve(false);
     }
@@ -174,6 +190,7 @@ export function createAudioEngine({
   function deactivate() {
     revision++;
     pending = null;
+    pendingExplicit = false;
     activated = false;
     atmosphereRequested = false;
     failedTrack = undefined;
@@ -231,21 +248,27 @@ export function createAudioEngine({
     notify();
   }
 
+  function narrationGain() {
+    return .45 * (preferences.speechVolume ?? 100) / 100;
+  }
+
   function narrationOutput(media) {
     if (!media) return null;
     void unlock(true, false, true);
-    if (!context?.createMediaElementSource) return null;
+    if (!context || context.state === 'closed' || !context.createMediaElementSource) return null;
     try {
-      let bus = narrationOutputs.get(media);
-      if (!bus) {
-        bus = context.createGain();
+      let entry = narrationOutputs.get(media);
+      if (entry && entry.context !== context) return null;
+      if (!entry) {
+        const bus = context.createGain();
         context.createMediaElementSource(media).connect(bus);
-        narrationOutputs.set(media, bus);
+        entry = { context, bus };
+        narrationOutputs.set(media, entry);
       }
-      bus.gain.value = preferences.effectsVolume / 100;
-      bus.connect(context.destination);
+      entry.bus.gain.value = narrationGain();
+      entry.bus.connect(context.destination);
       media.volume = 1;
-      return bus;
+      return entry.bus;
     } catch { return null; }
   }
 
@@ -265,9 +288,9 @@ export function createAudioEngine({
       preferences = next;
       if (prior.enabled && !next.enabled) deactivate();
       const speechLevel = Number.isFinite(next.speechVolume) ? next.speechVolume : 100;
-      if (narration && (narration.media ? !next.effectsVolume : !speechLevel)) endNarration(true);
-      if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
-      else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
+      if (narration && !speechLevel) endNarration(true);
+      if (narration?.bus) narration.bus.gain.value = narrationGain();
+      else if (narration?.media) narration.media.volume = narrationGain();
       if (!next.effects || !next.effectsVolume) stopVoice();
       if (!next.hoverEffects && voice?.event === audioEvents.hover) stopVoice();
       syncAmbient();
@@ -297,13 +320,13 @@ export function createAudioEngine({
     startSonification,
     startNarration(owner, stop, media, options = {}) {
       const activeSpeech = Number.isFinite(preferences.speechVolume) ? preferences.speechVolume : 100;
-      const channelReady = media ? preferences.effectsVolume : activeSpeech;
+      const channelReady = activeSpeech;
       if (!preferences.enabled || !channelReady || !visible || science) return false;
       if (narration?.owner === owner) return true;
       endNarration(true);
       stopVoice();
       const bus = narrationOutput(media);
-      if (media && !bus) media.volume = preferences.effectsVolume / 100;
+      if (media && !bus) media.volume = narrationGain();
       narration = { owner, stop, bus, media, silenceAmbient: Boolean(options?.silenceAmbient) };
       syncAmbient();
       notify();
@@ -317,6 +340,7 @@ export function createAudioEngine({
     play,
     dispose() {
       deactivate();
+      atmosphere.dispose();
       const closing = context;
       context = null;
       if (closing) {

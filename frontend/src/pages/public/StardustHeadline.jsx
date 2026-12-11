@@ -6,7 +6,6 @@ const phrases = [['NVIP'], ['Beyond', 'observation.'], ['Into', 'discovery.']];
 const hold = 3200;
 const flight = 1450;
 const cycle = hold + flight * 2;
-const particleBudget = 1050;
 const pixelBudget = 1_350_000;
 const dustColors = ['#c7d9f6', '#9ebbe5', '#efd0ab'];
 const blueDustColors = ['#7cc4ff', '#a8daff', '#4b9fff'];
@@ -44,12 +43,15 @@ function makeMasks(width, height, size, stageWidth, stageHeight, originX, origin
       }
     }
     const palette = phraseIndex === 0 ? blueDustColors : dustColors;
-    const count = Math.min(points.length, particleBudget);
-    return Array.from({ length: count }, (_, index) => {
+    const budget = stageWidth < 640 ? 520 : 820;
+    const count = Math.min(points.length, budget);
+    const groups = palette.map((color) => ({ color, particles: [] }));
+    for (let index = 0; index < count; index++) {
       const { x, y } = points[Math.floor(index * points.length / count)];
       const depth = Math.random();
       const reach = depth < .52 ? .28 + depth * .6 : .72 + depth * .28;
-      return {
+      const bucket = groups[Math.floor(Math.random() * groups.length)];
+      bucket.particles.push({
         x, y,
         dx: (stageWidth * (.04 + Math.random() * .92) - x) * reach,
         dy: (stageHeight * (.05 + Math.random() * .90) - y) * reach,
@@ -57,9 +59,9 @@ function makeMasks(width, height, size, stageWidth, stageHeight, originX, origin
         pace: .68 + Math.random() * 1.08,
         size: .85 + depth * 1.65,
         brightness: .34 + depth * .54,
-        color: palette[Math.floor(Math.random() * palette.length)],
-      };
-    });
+      });
+    }
+    return groups;
   });
 }
 
@@ -130,11 +132,13 @@ export default function StardustHeadline() {
       }
       if (spread > 0) {
         const presence = Math.min(1, spread * 10) * (1 - spread) ** .56;
-        for (const { x, y, dx, dy, arc, pace, size, brightness, color } of masks[index]) {
-          const drift = spread ** pace;
-          ctx.globalAlpha = brightness * presence;
-          ctx.fillStyle = color;
-          ctx.fillRect(x + dx * drift, y + dy * drift + Math.sin(Math.PI * drift) * arc, size, size);
+        for (const group of masks[index]) {
+          ctx.fillStyle = group.color;
+          for (const { x, y, dx, dy, arc, pace, size, brightness } of group.particles) {
+            const drift = spread ** pace;
+            ctx.globalAlpha = brightness * presence;
+            ctx.fillRect(x + dx * drift, y + dy * drift + Math.sin(Math.PI * drift) * arc, size, size);
+          }
         }
       }
       ctx.globalAlpha = 1;

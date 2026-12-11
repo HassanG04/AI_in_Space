@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AccessLink from '../../../features/access/AccessLink.jsx';
 import { ArrowUpRight, CircleHelp, Pause, Play, RotateCcw, Send, Square, Telescope, Volume2 } from 'lucide-react';
@@ -54,8 +54,8 @@ function AssistantWorkspace({ initial, researcher }) {
   const pending = latest?.state === 'pending';
   const length = questionLength(draft);
   const prefix = useId();
-  const evidence = evidenceIndex(turns.flatMap(({ id, reply }) => (reply?.citations ?? [])
-    .map((citation) => ({ ...citation, id: `${id}/${citation.passageId}` }))), prefix);
+  const evidence = useMemo(() => evidenceIndex(turns.flatMap(({ id, reply }) => (reply?.citations ?? [])
+    .map((citation) => ({ ...citation, id: `${id}/${citation.passageId}` }))), prefix), [turns, prefix]);
   const questions = suggestions[researcher ? 'researcher' : 'explorer'];
 
   useLayoutEffect(() => () => {
@@ -82,7 +82,7 @@ function AssistantWorkspace({ initial, researcher }) {
   async function send(question, retryId) {
     const size = questionLength(question);
     if (active.current || !size || size > questionLimit) return;
-    speech.stop();
+    speech.prepareAnswer();
     setAnsweredPulse(false);
     const id = retryId ?? ++nextTurn.current;
     const controller = new AbortController();
@@ -141,7 +141,7 @@ function AssistantWorkspace({ initial, researcher }) {
             ? 'Frame a scientific question around observations, methods, and the quality of available evidence. Ask NVIP cites curated passages and can speak verified responses aloud.'
             : 'Explore scientific questions through evidence, observations, and research. Ask NVIP retrieves grounded answers and can read them aloud.'}</p>
 
-          <div className="ask-voice-bar" aria-label="Companion voice playback controls">
+          <div className="ask-voice-bar" aria-label="Companion voice playback controls" data-own-audio="">
             <label className="ask-autoread-toggle">
               <input
                 type="checkbox"

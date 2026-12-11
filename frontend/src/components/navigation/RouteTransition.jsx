@@ -354,7 +354,7 @@ export default function RouteTransition({ children }) {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="none"
             poster={`${import.meta.env.BASE_URL}imagery/accretion-disk.webp`}
           />
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { useReducedMotion } from '../../../features/accessibility/useReducedMotion.js';
 import { useSceneActivity } from '../../../features/ambient/useSceneActivity.js';
 import './companion.css';
@@ -14,7 +14,7 @@ const STATE_LABELS = {
   error: 'Attention required',
 };
 
-export default function CompanionAvatar({ state = 'idle', speechLevel = 0 }) {
+export default memo(function CompanionAvatar({ state = 'idle', speechLevel = 0 }) {
   const stageRef = useRef(null);
   const [visible, setVisible] = useState(true);
   const reduced = useReducedMotion();
@@ -163,5 +163,5 @@ export default function CompanionAvatar({ state = 'idle', speechLevel = 0 }) {
       </figcaption>
     </figure>
   );
-}
+});
 

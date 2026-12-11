@@ -483,3 +483,105 @@ test('directional theme transform cue plays rising or falling triangle chime', a
   assert.equal(calls.oscillators.at(-1).frequencies[0][0], 880);
   engine.dispose();
 });
+
+test('silenceAmbient (ducked = 0) silences retiring crossfading tracks and restores on stop', async () => {
+  const { engine, calls } = mockAudio();
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  engine.setScope('exoplanets');
+  await flushAudio();
+  // gains[0] is the retiring hub track; gains[1] is the incoming exoplanets track.
+  const owner = Symbol('companion-speech');
+  assert.equal(engine.startNarration(owner, () => {}, undefined, { silenceAmbient: true }), true);
+  assert.deepEqual(calls.gains[0].ramps.at(-1), [0, 2.12]);
+  assert.deepEqual(calls.gains[1].ramps.at(-1), [0, 2.12]);
+  engine.stopNarration(owner);
+  assert.deepEqual(calls.gains[1].ramps.at(-1), [.017, 2.12]);
+  engine.dispose();
+});
+
+test('muting and unmuting background music reuses the decoded track cache without re-fetching', async () => {
+  const { engine, calls } = mockAudio({ registry: { hub: asset } });
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  await engine.activate();
+  await flushAudio();
+  assert.equal(calls.requests.length, 1);
+  assert.equal(calls.sources.length, 1);
+  engine.setPreferences({ ...enabled, ambient: false });
+  assert.equal(calls.sources[0].disconnected, true);
+  engine.setPreferences(enabled);
+  assert.equal(calls.requests.length, 1);
+  assert.equal(calls.sources.length, 2);
+  assert.equal(calls.sources[1].started, true);
+  engine.dispose();
+});
+
+test('concurrent explicit activate during a pending unlock still retries a failed track', async () => {
+  let finishResume;
+  let attempts = 0;
+  const { engine, calls } = mockAudio({
+    registry: { hub: asset },
+    resume: (ctx) => new Promise((resolve) => {
+      finishResume = () => { ctx.state = 'running'; resolve(); };
+    }),
+    load: async (url) => ({ ok: ++attempts > 1, arrayBuffer: async () => url }),
+  });
+  engine.setScope('hub');
+  engine.setPreferences(enabled);
+  const first = engine.activate();
+  finishResume();
+  await first;
+  await flushAudio();
+  assert.equal(attempts, 1);
+  assert.equal(calls.sources.length, 0);
+  // Simulate device suspension, then a non-explicit unlock followed by an explicit activate before resume completes.
+  calls.contexts[0].state = 'suspended';
+  calls.contexts[0].listeners.get('statechange')();
+  const nav = engine.navigate();
+  const explicit = engine.activate();
+  finishResume();
+  await Promise.all([nav, explicit]);
+  await flushAudio();
+  assert.equal(attempts, 2);
+  assert.equal(calls.sources.length, 1);
+  engine.dispose();
+});
+
+test('narrationOutput degrades cleanly if AudioContext is closed and recreated for the same media element', async () => {
+  const { engine, calls } = mockAudio();
+  engine.setPreferences(enabled);
+  await engine.activate();
+  const media = { volume: 1 };
+  const [firstContext] = calls.contexts;
+  firstContext.createMediaElementSource = () => ({ connect(target) { return target; } });
+  const owner = Symbol('starlight');
+  assert.equal(engine.startNarration(owner, () => {}, media), true);
+  engine.stopNarration(owner);
+  engine.dispose();
+  // Recreate a new context; narrationOutput must not try connecting the stale GainNode across contexts.
+  await engine.activate();
+  const secondContext = calls.contexts[1];
+  secondContext.createMediaElementSource = () => { throw new Error('already captured'); };
+  assert.equal(engine.startNarration(owner, () => {}, media), true);
+  assert.equal(media.volume, 0.45);
+  engine.dispose();
+});
+
+test('recorded narration follows the voice slider while interface effects are silent', () => {
+  const { engine } = mockAudio();
+  const media = { volume: 1 };
+  let interrupted = 0;
+  const prefs = { ...enabled, effectsVolume: 0, speechVolume: 50 };
+  engine.setPreferences(prefs);
+  assert.equal(engine.startNarration({}, () => { interrupted++; }, media), true);
+  assert.equal(media.volume, .225);
+  engine.setPreferences({ ...prefs, speechVolume: 100 });
+  assert.equal(media.volume, .45);
+  engine.setPreferences({ ...prefs, speechVolume: 0 });
+  assert.equal(interrupted, 1);
+  assert.equal(engine.startNarration({}, () => {}, media), false);
+  engine.dispose();
+});

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pickPreferredVoice, prepareSpokenAnswer, resolveSpeechVolume, splitSpeechChunks } from '../src/pages/research/assistant/useCompanionSpeech.js';
+import {
+  pickPreferredVoice,
+  prepareSpokenAnswer,
+  resolveSpeechVolume,
+  shouldFallbackAfterFetchError,
+  splitSpeechChunks,
+} from '../src/pages/research/assistant/useCompanionSpeech.js';
 
 test('prepareSpokenAnswer formats grounded answers cleanly for speech synthesis', () => {
   assert.equal(
@@ -51,5 +57,17 @@ test('resolveSpeechVolume keeps companion speech softly capped and independent o
   assert.equal(resolveSpeechVolume({ enabled: true, effectsVolume: 30, speechVolume: 50 }), 0.225);
   assert.equal(resolveSpeechVolume({ enabled: false, effectsVolume: 100, speechVolume: 100 }), 0);
   assert.equal(resolveSpeechVolume({ enabled: true, speechVolume: 0 }), 0);
+});
+
+test('shouldFallbackAfterFetchError falls back on timeout abort without deadlocking, and ignores manual cancellation', () => {
+  // Timeout sets aborted=true AND timedOut=true -> MUST fall back to browser speech.
+  assert.equal(shouldFallbackAfterFetchError(true, true, true), true);
+  // Network error (aborted=false, timedOut=false) -> MUST fall back.
+  assert.equal(shouldFallbackAfterFetchError(true, false, false), true);
+  // User cancelled or superseded request (isCurrentRequest=false) -> must NOT fall back.
+  assert.equal(shouldFallbackAfterFetchError(false, true, true), false);
+  assert.equal(shouldFallbackAfterFetchError(false, false, true), false);
+  // Explicit abort without timeout on active request -> must NOT fall back.
+  assert.equal(shouldFallbackAfterFetchError(true, false, true), false);
 });
 
