@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Rocket,
+  RotateCcw,
   Send,
   Square,
   Volume2,
@@ -15,6 +16,8 @@ import {
 import ReferenceLink from '../../../components/common/ReferenceLink.jsx';
 import { Button, ErrorState, LoadingState } from '../../../components/common/primitives.jsx';
 import { useAudio } from '../../../features/audio/context.js';
+import { audioEvents } from '../../../features/audio/tones.js';
+import CompanionAvatar from '../assistant/CompanionAvatar.jsx';
 import { useCompanionSpeech } from '../assistant/useCompanionSpeech.js';
 import MissionRealityPanel from './MissionRealityPanel.jsx';
 import {
@@ -209,16 +212,32 @@ function StudentConversation({ turns, speech, onCancel, onRetry, onFollowUp, onO
   );
 }
 
+function resolveStudentCompanionState(latestState, speechStatus, answeredPulse) {
+  if (latestState === 'pending') return 'thinking';
+  if (speechStatus === 'starting') return 'starting';
+  if (speechStatus === 'speaking') return 'speaking';
+  if (speechStatus === 'paused') return 'paused';
+  if (latestState === 'error' || speechStatus === 'error') return 'error';
+  if (answeredPulse) return 'answered';
+  return 'idle';
+}
+
 export default function StudentChatbot() {
   const audio = useAudio();
+  const { play } = audio;
   const speech = useCompanionSpeech({ audio });
   const [overview, setOverview] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
   const [tab, setTab] = useState('chat');
+  const [answeredPulse, setAnsweredPulse] = useState(false);
 
-  const [draft, setDraft] = useState('');
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => {
+    const values = params.getAll('question');
+    return values.length === 1 && questionLength(values[0]) <= questionLimit ? values[0].trim() : '';
+  });
   const [turns, setTurns] = useState([]);
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [cardQuery, setCardQuery] = useState('');
@@ -247,6 +266,7 @@ export default function StudentChatbot() {
   const activeChat = useRef(null);
   const activeSim = useRef(null);
   const nextTurn = useRef(0);
+  const pulseTimeout = useRef(null);
   const searchInputId = useId();
 
   useEffect(() => {
@@ -275,11 +295,19 @@ export default function StudentChatbot() {
 
   useLayoutEffect(
     () => () => {
+      clearTimeout(pulseTimeout.current);
       activeChat.current?.controller.abort();
       activeSim.current?.abort();
     },
     [],
   );
+
+  useEffect(() => {
+    if (!answeredPulse) return undefined;
+    clearTimeout(pulseTimeout.current);
+    pulseTimeout.current = setTimeout(() => setAnsweredPulse(false), 1800);
+    return () => clearTimeout(pulseTimeout.current);
+  }, [answeredPulse]);
 
   const length = questionLength(draft);
   const latest = turns.at(-1);
@@ -289,6 +317,7 @@ export default function StudentChatbot() {
     const size = questionLength(question);
     if (activeChat.current || !size || size > questionLimit) return;
     speech.prepareAnswer();
+    setAnsweredPulse(false);
     const id = retryId ?? ++nextTurn.current;
     const controller = new AbortController();
     const request = { id, controller };
@@ -309,14 +338,19 @@ export default function StudentChatbot() {
       });
       if (activeChat.current !== request || controller.signal.aborted) return;
       setTurns((curr) => curr.map((t) => (t.id === id ? { ...t, state: 'complete', reply } : t)));
-      speech.autoSpeak(id, reply);
       if (reply.simulation) {
         setSimulationResult(reply.simulation);
       }
+      play(audioEvents.success);
+      setAnsweredPulse(true);
       setDraft((curr) => (curr.trim() === question ? '' : curr));
+      if (reply.answer) {
+        speech.autoSpeak(id, { status: 'answered', answer: reply.answer });
+      }
     } catch (error) {
       if (activeChat.current === request && !controller.signal.aborted) {
         setTurns((curr) => curr.map((t) => (t.id === id ? { ...t, state: 'error', error: error.message } : t)));
+        play(audioEvents.warning);
       }
     } finally {
       if (activeChat.current === request) activeChat.current = null;
@@ -388,10 +422,13 @@ export default function StudentChatbot() {
     );
   }
 
+  const companionState = resolveStudentCompanionState(latest?.state, speech.status, answeredPulse);
+  const latestCompleted = [...turns].reverse().find((t) => t.state === 'complete' && t.reply?.answer);
+
   return (
     <div className="student-workspace" data-destination="research">
       <header className="student-intro">
-        <div>
+        <div className="student-intro-copy">
           <nav aria-label="Breadcrumb">
             <Link to="/research">Research Center</Link>
             <span aria-hidden="true"> / </span>
@@ -399,14 +436,119 @@ export default function StudentChatbot() {
           </nav>
           <h1>Learn space concepts and pack for a Moon mission.</h1>
           <p>
-            Student Learning Cards, simulated space missions, and guided space applications live here. For broader scientific papers
-            and Researcher RAG citations, visit <Link to="/research/assistant">Ask NVIP</Link>.
+            Explore a learning card, ask about a space concept or check which supplies your simulated mission needs.
+            Browse supporting sources in the <Link to="/research/literature">reference library</Link>.
           </p>
+          <div className="student-scope-pill">
+            <GraduationCap size={18} aria-hidden="true" />
+            <span>{overview.cards.length} Learning Cards · {overview.elements.length} Mission Elements · {overview.glossary.length} Glossary Terms</span>
+          </div>
+
+          <div className="student-voice-bar" aria-label="Companion voice playback controls" data-own-audio="">
+            <label className="student-autoread-toggle">
+              <input
+                type="checkbox"
+                checked={speech.autoRead}
+                disabled={!speech.supported}
+                onChange={(event) => speech.setAutoRead(event.target.checked)}
+              />
+              <span>Auto-read new answers</span>
+            </label>
+            {speech.supported && (
+              <div className="actions">
+                {latestCompleted && (
+                  speech.status === 'starting' && speech.activeTurnId !== '__preview__' ? (
+                    <Button type="button" variant="secondary" onClick={speech.stop}>
+                      <Square size={14} aria-hidden="true" /> Stop
+                    </Button>
+                  ) : speech.status === 'speaking' && speech.activeTurnId !== '__preview__' ? (
+                    <>
+                      <Button type="button" variant="secondary" onClick={speech.pause}>
+                        <Pause size={15} aria-hidden="true" /> Pause
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={speech.stop}>
+                        <Square size={14} aria-hidden="true" /> Stop
+                      </Button>
+                    </>
+                  ) : speech.status === 'paused' && speech.activeTurnId !== '__preview__' ? (
+                    <>
+                      <Button type="button" variant="secondary" onClick={speech.resume}>
+                        <Play size={15} aria-hidden="true" /> Resume
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={speech.stop}>
+                        <Square size={14} aria-hidden="true" /> Stop
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => speech.speak(latestCompleted.id, { status: 'answered', answer: latestCompleted.reply.answer })}
+                    >
+                      {speech.status === 'ended' ? <RotateCcw size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                      {speech.status === 'ended' ? 'Replay latest' : 'Listen to latest'}
+                    </Button>
+                  )
+                )}
+                <Button type="button" variant="secondary" onClick={() => speech.previewVoice()}>
+                  {speech.activeTurnId === '__preview__' && (speech.status === 'starting' || speech.status === 'speaking') ? (
+                    <><Square size={14} aria-hidden="true" /> Stop preview</>
+                  ) : (
+                    <><Volume2 size={15} aria-hidden="true" /> Preview voice</>
+                  )}
+                </Button>
+              </div>
+            )}
+            {speech.supported && (
+              <div className="student-voice-settings">
+                <label className="student-voice-choice">
+                  <span>Voice style</span>
+                  <select
+                    aria-label="Companion voice style"
+                    value={speech.voiceStyle}
+                    onChange={(event) => speech.setVoiceStyle(event.target.value)}
+                  >
+                    <option value="robot">Robot companion</option>
+                    <option value="natural">Natural voice</option>
+                  </select>
+                </label>
+                <label className="student-voice-speed">
+                  <span>Speed</span>
+                  <input
+                    type="range"
+                    aria-label="Reading speed"
+                    min="0.65"
+                    max="1.35"
+                    step="0.05"
+                    value={speech.rate}
+                    aria-valuetext={`${speech.rate.toFixed(2)} times`}
+                    onChange={(event) => speech.setRate(event.target.value)}
+                  />
+                  <span className="student-voice-speed-val">{speech.rate.toFixed(2)}×</span>
+                </label>
+                {speech.voices.length > 1 && (
+                  <label className="student-voice-choice">
+                    <span>Fallback voice</span>
+                    <select
+                      aria-label="Fallback browser voice"
+                      value={speech.selectedVoiceUri}
+                      onChange={(event) => speech.setSelectedVoiceUri(event.target.value)}
+                    >
+                      {speech.voices.map((voice) => {
+                        const uri = voice.voiceURI || voice.name;
+                        return <option key={uri} value={uri}>{voice.name}</option>;
+                      })}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+            {speech.errorMessage && (
+              <p role="status" className="student-note">{speech.errorMessage}</p>
+            )}
+          </div>
         </div>
-        <div className="student-scope-pill">
-          <GraduationCap size={18} aria-hidden="true" />
-          <span>{overview.cards.length} Learning Cards · {overview.elements.length} Mission Elements · {overview.glossary.length} Glossary Terms</span>
-        </div>
+        <CompanionAvatar compact state={companionState} speechLevel={speech.speechLevel} voiceStyle={speech.voiceStyle} />
       </header>
 
       <div className="student-mode-tabs" role="tablist" aria-label="Student learning modes">
@@ -435,7 +577,15 @@ export default function StudentChatbot() {
             elements={overview.elements}
             nonAdditiveRules={overview.nonAdditiveRules}
             missionState={missionState}
-            onChangeState={setMissionState}
+            onChangeState={(next) => {
+              if (next.scenario_id !== missionState.scenario_id || next.water_profile !== missionState.water_profile ||
+                  next.food_profile !== missionState.food_profile || next.eva_crewmember_hours !== missionState.eva_crewmember_hours) {
+                activeSim.current?.abort();
+                setSimulationResult(null);
+                setSimulationBusy(false);
+              }
+              setMissionState(next);
+            }}
             simulationResult={simulationResult}
             simulationBusy={simulationBusy}
             simulationError={simulationError}
@@ -467,11 +617,6 @@ export default function StudentChatbot() {
                 </p>
               )}
 
-              <label className="accessibility-check" data-own-audio="">
-                <input type="checkbox" checked={speech.autoRead} disabled={!speech.supported}
-                  onChange={(event) => speech.setAutoRead(event.target.checked)} />
-                Auto-read new answers
-              </label>
               <form
                 className="student-form"
                 onSubmit={(event) => {

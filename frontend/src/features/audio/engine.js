@@ -5,6 +5,24 @@ import { audioEvents, tones } from './tones.js';
 
 const cooldown = 160;
 const gainCeiling = 0.24;
+const resumeTimeoutMs = 2500;
+const resumeReissueGapMs = 250;
+
+function isAppleWebKit() {
+  const ua = globalThis.navigator?.userAgent ?? '';
+  return /safari/i.test(ua) && !/chrome|chromium|crios|edg|opr|android/i.test(ua);
+}
+
+function primeAppleWebKit(context) {
+  if (!isAppleWebKit() || typeof context?.createBuffer !== 'function' || typeof context?.createBufferSource !== 'function') return;
+  try {
+    const buffer = context.createBuffer(1, 1, 22050);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(0);
+  } catch { /* Hardware already primed or unavailable. */ }
+}
 
 export function createAudioEngine({
   getContext = () => globalThis.AudioContext ?? globalThis.webkitAudioContext,
@@ -22,6 +40,9 @@ export function createAudioEngine({
   let context = null;
   let pending = null;
   let pendingExplicit = false;
+  let pendingStarted = -Infinity;
+  let settlePending = null;
+  let resumeTimer = null;
   let voice = null;
   let visible = true;
   let activated = false;
@@ -49,7 +70,7 @@ export function createAudioEngine({
   function getPlaybackState() {
     if (!preferences.enabled) return 'idle';
     if (narration) return 'active';
-    if (status !== 'ready') return 'idle';
+    if (status !== 'ready' && !(status === 'unsupported' && typeof globalThis.Audio === 'function')) return 'idle';
     if (science) return 'active';
     if (preferences.ambient && failedTrack && failedTrack === registry[scope]) return 'retry';
     return atmosphereRequested ? 'active' : 'idle';
@@ -57,6 +78,13 @@ export function createAudioEngine({
 
   function stopVoice(stop = true) {
     if (!voice) return;
+    if (voice.media) {
+      const { media } = voice;
+      voice = null;
+      media.onended = media.onerror = null;
+      if (stop) media.pause();
+      return;
+    }
     const { oscillator, envelope } = voice;
     voice = null;
     oscillator.onended = null;
@@ -78,11 +106,16 @@ export function createAudioEngine({
     const asset = allowed && Object.hasOwn(registry, scope) ? registry[scope] : null;
     const volume = allowed ? preferences.ambientVolume / 100 : 0;
     const ducked = narration?.silenceAmbient ? 0 : Boolean(science || narration);
-    try { atmosphere.sync(context, asset, volume, ducked, retry); }
+    const elementFallback = status === 'unsupported' && typeof globalThis.Audio === 'function';
+    try { atmosphere.sync(context, asset, volume, ducked, retry, elementFallback); }
     catch { atmosphere.stop(); }
   }
 
   function handleContextState() {
+    if (pending && context?.state === 'running') {
+      settlePending?.(true);
+      return;
+    }
     if (status !== 'ready' || context?.state === 'running') return;
     deactivate();
   }
@@ -92,16 +125,41 @@ export function createAudioEngine({
     activated = true;
     atmosphereRequested ||= explicit;
     const needsAtmosphere = atmosphereRequested && preferences.ambient && preferences.ambientVolume && hasAtmospheres;
-    if ((!scientific && !needsAtmosphere && (!preferences.effects || !preferences.effectsVolume)) || status === 'unsupported' ||
+    if (status === 'unsupported') {
+      if (needsAtmosphere && typeof globalThis.Audio === 'function') syncAmbient(explicit);
+      return Promise.resolve(false);
+    }
+    if ((!scientific && !needsAtmosphere && (!preferences.effects || !preferences.effectsVolume)) ||
       (status === 'blocked' && !force)) return Promise.resolve(false);
     if (explicit) pendingExplicit = true;
-    if (pending) return pending;
+    if (pending) {
+      // Real browsers (Chrome/Edge/Firefox/Safari) can leave context.resume() pending indefinitely
+      // if an earlier attempt happened outside a gesture. Re-issue resume() inside a fresh gesture.
+      if (force && context && context.state !== 'running' && context.state !== 'closed' &&
+        now() - pendingStarted >= resumeReissueGapMs) {
+        const reissueRevision = revision;
+        pendingStarted = now();
+        try {
+          primeAppleWebKit(context);
+          void Promise.resolve(context.resume()).then(
+            () => {
+              if (revision === reissueRevision && context?.state === 'running') {
+                settlePending?.(true);
+              }
+            },
+            () => {},
+          );
+        } catch { /* Handled when attempt settles. */ }
+      }
+      return pending;
+    }
     try {
       if (!context) {
         const AudioContextClass = getContext();
         if (!AudioContextClass) {
           pendingExplicit = false;
           setStatus('unsupported');
+          if (needsAtmosphere && typeof globalThis.Audio === 'function') syncAmbient(explicit);
           return Promise.resolve(false);
         }
         context = new AudioContextClass();
@@ -115,15 +173,34 @@ export function createAudioEngine({
         return Promise.resolve(true);
       }
       const attemptRevision = revision;
+      pendingStarted = now();
+      primeAppleWebKit(context);
       const resume = Promise.resolve(context.resume());
-      const attempt = resume.then(
-        () => revision === attemptRevision && context?.state === 'running',
-        () => false,
-      ).then((ready) => {
+      const attempt = new Promise((resolve) => {
+        let finished = false;
+        const finish = (ready) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(resumeTimer);
+          resumeTimer = null;
+          if (settlePending === finish) settlePending = null;
+          resolve(ready);
+        };
+        settlePending = finish;
+        resumeTimer = setTimeout(() => {
+          finish(revision === attemptRevision && context?.state === 'running');
+        }, resumeTimeoutMs);
+        resumeTimer.unref?.();
+        resume.then(
+          () => finish(revision === attemptRevision && context?.state === 'running'),
+          () => finish(false),
+        );
+      }).then((ready) => {
         const retry = pendingExplicit;
         if (pending === attempt) {
           pending = null;
           pendingExplicit = false;
+          pendingStarted = -Infinity;
         }
         if (revision === attemptRevision) {
           setStatus(ready ? 'ready' : 'blocked');
@@ -135,14 +212,17 @@ export function createAudioEngine({
       return attempt;
     } catch {
       pendingExplicit = false;
+      pendingStarted = -Infinity;
       setStatus('blocked');
       return Promise.resolve(false);
     }
   }
 
   function play(event, fromPress = false) {
+    const nativeMedia = status === 'unsupported' && typeof globalThis.Audio === 'function';
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
-      !preferences.effectsVolume || !visible || !activated || science || narration || status !== 'ready' || context?.state !== 'running') return false;
+      !preferences.effectsVolume || !visible || !activated || science || narration ||
+      (!nativeMedia && (status !== 'ready' || context?.state !== 'running'))) return false;
     const hover = event === audioEvents.hover;
     if (hover && (!preferences.hoverEffects || fromPress)) return false;
     const time = now();
@@ -154,6 +234,22 @@ export function createAudioEngine({
     const [baseFrom, baseTo, duration] = tones[event];
     const from = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseTo : baseFrom;
     const to = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseFrom : baseTo;
+    const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .38 : 1);
+    if (nativeMedia) {
+      const media = new Audio();
+      const name = event === audioEvents.themeTransform && fromPress === 'to-dark' ? event + '-dark' : event;
+      const url = (import.meta.env?.BASE_URL ?? '/') + 'audio/effects/' + name + '.mp3';
+      const cleanup = () => { if (voice?.media === media) stopVoice(false); };
+      voice = { media, event };
+      media.volume = level;
+      media.onended = media.onerror = cleanup;
+      media.src = url;
+      try { void Promise.resolve(media.play()).catch(cleanup); }
+      catch { cleanup(); return false; }
+      lastTone = time;
+      lastEvent = event;
+      return true;
+    }
     let oscillator, envelope;
     try {
       oscillator = context.createOscillator();
@@ -164,7 +260,6 @@ export function createAudioEngine({
       oscillator.frequency.setValueAtTime(from, start);
       oscillator.frequency.linearRampToValueAtTime(to, end);
       envelope.gain.setValueAtTime(0, start);
-      const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .38 : 1);
       envelope.gain.linearRampToValueAtTime(level, start + (hover ? .012 : .008));
       envelope.gain.linearRampToValueAtTime(0, end);
       oscillator.connect(envelope);
@@ -189,8 +284,12 @@ export function createAudioEngine({
 
   function deactivate() {
     revision++;
+    clearTimeout(resumeTimer);
+    resumeTimer = null;
+    settlePending = null;
     pending = null;
     pendingExplicit = false;
+    pendingStarted = -Infinity;
     activated = false;
     atmosphereRequested = false;
     failedTrack = undefined;
@@ -204,7 +303,8 @@ export function createAudioEngine({
 
   async function trigger(event, force) {
     const request = revision;
-    return await unlock(force, force) && revision === request && play(event);
+    await unlock(force, force);
+    return revision === request && play(event);
   }
 
   function endScience(reason, notifyOwner, restore = true) {
@@ -248,10 +348,6 @@ export function createAudioEngine({
     notify();
   }
 
-  function narrationGain() {
-    return .45 * (preferences.speechVolume ?? 100) / 100;
-  }
-
   function narrationOutput(media) {
     if (!media) return null;
     void unlock(true, false, true);
@@ -259,13 +355,16 @@ export function createAudioEngine({
     try {
       let entry = narrationOutputs.get(media);
       if (entry && entry.context !== context) return null;
+      // Avoid hijacking an <audio> element into a suspended AudioContext on Safari/Firefox/Chrome,
+      // which can silence the first playback; fall back to native media.volume until context is running.
+      if (!entry && context.state !== 'running') return null;
       if (!entry) {
         const bus = context.createGain();
         context.createMediaElementSource(media).connect(bus);
         entry = { context, bus };
         narrationOutputs.set(media, entry);
       }
-      entry.bus.gain.value = narrationGain();
+      entry.bus.gain.value = preferences.effectsVolume / 100;
       entry.bus.connect(context.destination);
       media.volume = 1;
       return entry.bus;
@@ -288,9 +387,9 @@ export function createAudioEngine({
       preferences = next;
       if (prior.enabled && !next.enabled) deactivate();
       const speechLevel = Number.isFinite(next.speechVolume) ? next.speechVolume : 100;
-      if (narration && !speechLevel) endNarration(true);
-      if (narration?.bus) narration.bus.gain.value = narrationGain();
-      else if (narration?.media) narration.media.volume = narrationGain();
+      if (narration && (narration.media ? !next.effectsVolume : !speechLevel)) endNarration(true);
+      if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
+      else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
       if (!next.effects || !next.effectsVolume) stopVoice();
       if (!next.hoverEffects && voice?.event === audioEvents.hover) stopVoice();
       syncAmbient();
@@ -313,20 +412,21 @@ export function createAudioEngine({
     },
     async press(cue, direction = true) {
       const atPress = revision;
-      return await unlock(true, !atmosphereRequested) && revision === atPress && play(cue, direction);
+      await unlock(true, !atmosphereRequested);
+      return revision === atPress && play(cue, direction);
     },
     hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),
     startSonification,
     startNarration(owner, stop, media, options = {}) {
       const activeSpeech = Number.isFinite(preferences.speechVolume) ? preferences.speechVolume : 100;
-      const channelReady = activeSpeech;
+      const channelReady = media ? preferences.effectsVolume : activeSpeech;
       if (!preferences.enabled || !channelReady || !visible || science) return false;
       if (narration?.owner === owner) return true;
       endNarration(true);
       stopVoice();
       const bus = narrationOutput(media);
-      if (media && !bus) media.volume = narrationGain();
+      if (media && !bus) media.volume = preferences.effectsVolume / 100;
       narration = { owner, stop, bus, media, silenceAmbient: Boolean(options?.silenceAmbient) };
       syncAmbient();
       notify();

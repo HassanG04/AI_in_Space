@@ -55,13 +55,30 @@
   color: var(--starlight);
   cursor: pointer;
 }
-.ask-voice-note { font-size: .82rem; color: var(--cosmic-dust); }
-.ask-voice-choice {
+.ask-voice-note { font-size: .82rem; color: var(--cosmic-dust); margin: 0; }
+.ask-voice-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.ask-voice-choice,
+.ask-voice-speed {
   display: inline-flex;
   align-items: center;
   gap: .45rem;
   font-size: .82rem;
   color: var(--cosmic-dust);
+}
+.ask-voice-speed input[type="range"] {
+  width: 6.25rem;
+  accent-color: var(--accent);
+}
+.ask-voice-speed-val {
+  min-width: 2.75rem;
+  font: .75rem/1.3 var(--font-mono);
+  color: var(--starlight);
 }
 .ask-voice-choice select {
   min-height: 2.25rem;

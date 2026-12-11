@@ -225,7 +225,7 @@ export default function Landing() {
       </section> : <section id="accounts" className="frame landing-section landing-accounts" aria-labelledby="accounts-title" data-reveal>
         <SectionHeading id="accounts-title" title="Find your place in the universe."
           description="Two paths. One universe of discovery." tabIndex={-1} />
-        <p className="landing-account-note">Choose Explorer for guided discovery or Researcher for detailed investigations and private collaboration.</p>
+        <p className="landing-account-note">Choose Student for guided discovery or Researcher for detailed investigations and private collaboration.</p>
         <div className="landing-account-grid">
           {accountPaths.map((path) => <AccountPath key={path.role} path={path} />)}
         </div>

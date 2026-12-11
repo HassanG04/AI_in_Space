@@ -37,8 +37,16 @@ export default function AudioProvider({ children }) {
 
   useEffect(() => {
     const updateVisibility = () => engine.setVisible(!document.hidden);
+    const isPrimaryButton = (button) => button === 0 || button === -1 || button === undefined;
+    function unlockFromGesture(event) {
+      if (!event.isTrusted || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.type === 'pointerdown' && !isPrimaryButton(event.button)) return;
+      if (event.target?.closest?.('[data-own-audio]')) return;
+      if (engine.getStatus() !== 'ready') void engine.activate();
+    }
     function soundForPress(event) {
-      if (!event.isTrusted || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (!event.isTrusted || !isPrimaryButton(event.button) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       const control = interfaceControl(event.target);
       if (!control || control.closest('[data-own-audio]')) return;
       const cue = control.matches('a[href]') ? 'navigation'
@@ -51,10 +59,16 @@ export default function AudioProvider({ children }) {
       if (control && !control.contains(event.relatedTarget)) engine.hover();
     }
     updateVisibility();
+    document.addEventListener('pointerdown', unlockFromGesture, { capture: true, passive: true });
+    document.addEventListener('touchend', unlockFromGesture, { capture: true, passive: true });
+    document.addEventListener('keydown', unlockFromGesture, true);
     document.addEventListener('click', soundForPress, true);
     document.addEventListener('pointerover', soundForHover, { passive: true });
     document.addEventListener('visibilitychange', updateVisibility);
     return () => {
+      document.removeEventListener('pointerdown', unlockFromGesture, true);
+      document.removeEventListener('touchend', unlockFromGesture, true);
+      document.removeEventListener('keydown', unlockFromGesture, true);
       document.removeEventListener('click', soundForPress, true);
       document.removeEventListener('pointerover', soundForHover);
       document.removeEventListener('visibilitychange', updateVisibility);
@@ -73,6 +87,7 @@ export default function AudioProvider({ children }) {
       || changes.effects === true
       || changes.ambient === true
       || (changes.ambientVolume > 0 && next.ambient)
+      || (changes.effectsVolume > 0 && next.effects)
     )) {
       void engine.activate();
     }

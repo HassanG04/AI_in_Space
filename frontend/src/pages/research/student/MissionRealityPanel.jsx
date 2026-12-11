@@ -61,7 +61,7 @@ export default function MissionRealityPanel({
         </p>
 
         <form
-          className="sim-controls"
+          id="mission-supplies" className="sim-controls"
           onSubmit={(event) => {
             event.preventDefault();
             onRunSimulation();
@@ -129,6 +129,7 @@ export default function MissionRealityPanel({
               onChange={(event) =>
                 onChangeState({
                   ...missionState,
+                  supplies: {},
                   eva_crewmember_hours: Math.max(0, Math.min(500, Number(event.target.value) || 0)),
                 })
               }
@@ -158,7 +159,7 @@ export default function MissionRealityPanel({
             <select
               id="sim-water-profile"
               value={missionState.water_profile}
-              onChange={(event) => onChangeState({ ...missionState, water_profile: event.target.value })}
+              onChange={(event) => onChangeState({ ...missionState, supplies: {}, water_profile: event.target.value })}
             >
               {waterProfileOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -173,7 +174,7 @@ export default function MissionRealityPanel({
             <select
               id="sim-food-profile"
               value={missionState.food_profile}
-              onChange={(event) => onChangeState({ ...missionState, food_profile: event.target.value })}
+              onChange={(event) => onChangeState({ ...missionState, supplies: {}, food_profile: event.target.value })}
             >
               {foodProfileOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -264,6 +265,39 @@ export default function MissionRealityPanel({
             )}
             <h2 id="sim-results-title">Simulation Report — {simulationResult.scenario_title}</h2>
           </div>
+
+          {simulationResult.readiness && simulationResult.readiness.state !== 'not_applicable' && (
+            <section aria-labelledby="resource-coverage-title">
+              <h3 id="resource-coverage-title">Resource readiness</h3>
+              <p>Enter the available supply or removal capacity in the unit shown. Run the calculation again after editing. Percentages use the requirement including reserve and the upper end of a reference range.</p>
+              {simulationResult.readiness.resources.map((resource) => (
+                <div key={resource.parameter_id}>
+                  <label htmlFor={`supply-${resource.parameter_id}`}>
+                    {resource.label} · available ({resource.unit})
+                  </label>
+                  <input id={`supply-${resource.parameter_id}`} type="number" step="any" min="0" max="1000000000000"
+                    form="mission-supplies" value={missionState.supplies?.[resource.parameter_id]?.amount ?? ''}
+                    disabled={!resource.packed}
+                    onChange={(event) => {
+                      const supplies = { ...missionState.supplies };
+                      if (event.target.value === '') delete supplies[resource.parameter_id];
+                      else supplies[resource.parameter_id] = { amount: Number(event.target.value), unit: resource.unit };
+                      onChangeState({ ...missionState, supplies });
+                    }} />
+                  <p>Required with reserve: {formatAmount(resource.required_with_reserve, resource.unit)} ·
+                    Last calculated coverage: {resource.coverage_percent == null ? 'Unknown' : `${resource.coverage_percent}%`}
+                    {resource.state === 'shortage' && ' · Shortage'}
+                    {resource.state === 'depends_on_profile_range' && ' · Depends on the reference range'}
+                  </p>
+                </div>
+              ))}
+              <Button type="submit" form="mission-supplies" disabled={simulationBusy}>Check available supplies</Button>
+              <p role="status">Overall resource readiness: {simulationResult.readiness.state}.
+                {simulationResult.readiness.limiting_resource && ` Limiting resource: ${simulationResult.readiness.resources.find(item => item.parameter_id === simulationResult.readiness.limiting_resource)?.label}.`}
+                {simulationResult.readiness.unquantified_elements.length > 0 && ' Some essential equipment has no verified quantitative requirement.'}
+              </p>
+            </section>
+          )}
 
           {simulationResult.warnings?.length > 0 && (
             <div className="sim-alert" role="status">

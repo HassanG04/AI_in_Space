@@ -57,7 +57,7 @@ export default function VoicesEncounter() {
   const [cue, setCue] = useState(-1);
   const caption = chapters[chapter];
   const image = imagery.exoplanets;
-  const ready = preferences.enabled && preferences.speechVolume > 0;
+  const ready = preferences.enabled && preferences.effectsVolume > 0;
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -120,12 +120,12 @@ export default function VoicesEncounter() {
 
   function start(index, resume = false) {
     const player = audio.current;
+    if (!resume) player.src = `${import.meta.env.BASE_URL}audio/narration/starlight-${index + 1}.mp3`;
     if (!startNarration(owner.current, () => end('paused'), player)) return;
     const request = { index };
     session.current = request;
     activeTrack.current = index;
     setStatus('playing');
-    if (!resume) player.src = `${import.meta.env.BASE_URL}audio/narration/starlight-${index + 1}.mp3`;
     void player.play().catch(() => { if (session.current === request) end('error'); });
   }
 
@@ -163,8 +163,8 @@ export default function VoicesEncounter() {
         </div>
         <p className="encounter-note">An original NVIP script read by a synthesized voice, separate from scientific sonification.</p>
         {(!ready || status === 'error') && (
-          <p role="status">{!preferences.enabled || !preferences.speechVolume
-            ? 'Enable NVIP sound and raise the voice volume to listen.'
+          <p role="status">{!preferences.enabled || !preferences.effectsVolume
+            ? 'Enable NVIP sound and raise the effects volume to listen.'
             : 'Narration could not start. Try again or read the full transcript below.'}</p>
         )}
         <details>

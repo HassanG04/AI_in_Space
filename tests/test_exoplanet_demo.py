@@ -95,7 +95,11 @@ class ExoplanetDemoTests(unittest.TestCase):
 
     def test_priority_and_invalid_data(self):
         self.assertEqual(research_priority("Kepler",1.2,1,600,11)["priority"], "high priority")
-        self.assertEqual(research_priority("TESS",None,1,600,11)["priority"], "insufficient evidence")
+        incomplete = research_priority("TESS", None, 1, 600, 11)
+        self.assertEqual(incomplete["priority"], "insufficient evidence")
+        self.assertEqual(incomplete["missing_evidence"], ["small_radius"])
+        self.assertAlmostEqual(sum(part["points"] for part in incomplete["reasons"]), incomplete["score"], places=1)
+        self.assertIn("follow-up", incomplete["objective"])
         self.assertEqual(research_priority("TESS",12,100,80,16)["priority"], "low priority")
         with self.assertRaises(ValueError):
             numeric_features("TESS", -1, 2, 100)

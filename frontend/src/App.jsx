@@ -2,6 +2,7 @@ import { scrollSection, scrollToHeader } from './hooks/scrollSection.js';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { createBrowserRouter, createRoutesFromElements, matchPath, Navigate, Outlet, Route, RouterProvider, useLocation, useNavigationType } from 'react-router-dom';
 import AuthProvider from './context/AuthProvider.jsx';
+import { useAuth } from './hooks/useAuth.js';
 import AudioProvider from './features/audio/AudioProvider.jsx';
 import AccessibilityProvider from './features/accessibility/AccessibilityProvider.jsx';
 import { destinations } from './destinations.js';
@@ -10,11 +11,14 @@ import RequireAccess from './layouts/RequireAccess.jsx';
 import AccessProvider from './features/access/AccessProvider.jsx';
 import RequirePermission from './layouts/RequirePermission.jsx';
 import { permissionForPath } from './features/access/policy.js';
+import GuideLauncher from './features/guide/GuideLauncher.jsx';
 
 import { LoadingState } from './components/common/primitives.jsx';
 import RouteTransition from './components/navigation/RouteTransition.jsx';
 import SpaceChrome from './features/ambient/SpaceChrome.jsx';
 
+const RecoveryPage = lazy(() => import('./pages/account/RecoveryPage.jsx'));
+const VerificationPage = lazy(() => import('./pages/account/VerificationPage.jsx'));
 const loadAuthEntry = () => import('./pages/account/AuthEntry.jsx');
 const AuthLayout = lazy(() => loadAuthEntry().then((m) => ({ default: m.AuthLayout })));
 const AuthPage = lazy(() => loadAuthEntry().then((m) => ({ default: m.AuthPage })));
@@ -24,6 +28,13 @@ const NotFound = lazy(() => import('./pages/public/NotFound.jsx'));
 
 function RoutePending(props) {
   return <div data-route-pending><LoadingState {...props} /></div>;
+}
+
+function StudentEntry() {
+  const { session } = useAuth();
+  const { search } = useLocation();
+  if (session.role === 'researcher') return <Navigate replace to={{ pathname: '/research/assistant', search }} />;
+  return <Suspense fallback={<RoutePending />}><StudentChatbot /></Suspense>;
 }
 
 function workspaceAccess(path, element) {
@@ -54,7 +65,7 @@ const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.j
 const Methodology = lazy(() => import('./pages/exploration/ExplorationPages.jsx'));
 const pageTitles = [
   ['/', 'NASA Visual Intelligence Platform'], ['/accessibility', 'Accessibility and sound'],
-  ['/login', 'Sign in'], ['/register', 'Create an account'], ['/hub', 'Exploration Hub'],
+  ['/login', 'Sign in'], ['/register', 'Create an account'], ['/account/recover', 'Reset password'], ['/account/verify', 'Verify email'], ['/hub', 'Exploration Hub'],
   ['/methodology', 'Behind the Science'], ['/account', 'Account and Settings'],
   ...destinations.flatMap(({ path, name, tools }) => [[path, name], ...tools.map((tool) => [path + '/' + tool.path, tool.name])]),
 ];
@@ -100,7 +111,7 @@ function AppFrame() {
   return (
     <RouteTransition>
       <SpaceChrome />
-      <AccessProvider><Outlet /></AccessProvider>
+      <AccessProvider><Outlet /><GuideLauncher /></AccessProvider>
     </RouteTransition>
   );
 }
@@ -118,6 +129,8 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route element={<Suspense fallback={<RoutePending />}><AuthLayout /></Suspense>}>
         <Route path="login" element={<Suspense fallback={<RoutePending />}><AuthPage key="login" /></Suspense>} />
         <Route path="register" element={<Suspense fallback={<RoutePending />}><RegistrationEntry /></Suspense>} />
+        <Route path="account/recover" element={<Suspense fallback={<RoutePending />}><RecoveryPage /></Suspense>} />
+        <Route path="account/verify" element={<Suspense fallback={<RoutePending />}><VerificationPage /></Suspense>} />
       </Route>
       <Route element={<RequireAccess />}>
         <Route element={<ExplorationLayout />}>
@@ -145,7 +158,7 @@ const router = createBrowserRouter(createRoutesFromElements(
             }
             if (path === '/earth/gallery') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><SatelliteGallery /></Suspense>} />;
             if (path === '/earth/change-detection') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ChangeDetectionLab /></Suspense>} />;
-            if (path === '/research/student') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><StudentChatbot /></Suspense>} />;
+            if (path === '/research/student') return <Route key={path} path={path} element={<StudentEntry />} />;
             if (path === '/research/assistant') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><AskNvip /></Suspense>} />;
             if (path === '/research/workspaces') return <Route key={path} path={path} element={workspaceAccess(path, <Suspense fallback={<RoutePending />}><ResearchWorkspaces /></Suspense>)} />;
             if (path === '/research/literature') return <Route key={path} path={path} element={<Suspense fallback={<RoutePending />}><ScientificLiterature /></Suspense>} />;

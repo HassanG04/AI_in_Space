@@ -33,10 +33,10 @@ const studentTools = [
     action: 'Open Student Cards & Mission',
   },
   {
-    key: 'assistant', title: 'Ask NVIP (Explorer Q&A)', Icon: MessageSquareText,
-    status: 'Curated reference Q&A',
-    copy: 'Ask science questions grounded in verified NASA/W3C passages and inspect linked evidence.',
-    action: 'Open Ask NVIP',
+    key: 'literature', title: 'Reference library', Icon: Search,
+    status: 'Curated scientific references',
+    copy: 'Read the original sources for space and Earth science concepts.',
+    action: 'Browse references',
   },
 ];
 
@@ -106,7 +106,7 @@ export default function ResearchDiscovery() {
             ) : (
               <>
                 <Button to="/research/student">Learning Cards &amp; Mission App</Button>
-                <Button to="/research/assistant" variant="secondary">Ask NVIP</Button>
+                <Button to="/research/literature" variant="secondary">Browse references</Button>
               </>
             )}
           </div>
@@ -136,7 +136,7 @@ export default function ResearchDiscovery() {
           <aside className="research-questions" aria-labelledby="research-questions-title">
             <h3 id="research-questions-title">{researcher ? 'Investigation prompts' : 'Questions to explore'}</h3>
             <ul>{questions[researcher ? 'researcher' : 'explorer'].map((question) => <li key={question}>
-              <Link to={{ pathname: '/research/assistant', search: new URLSearchParams({ question }).toString() }}>{question}</Link>
+              <Link to={{ pathname: researcher ? '/research/assistant' : '/research/student', search: new URLSearchParams({ question }).toString() }}>{question}</Link>
             </li>)}</ul>
           </aside>
         </div>

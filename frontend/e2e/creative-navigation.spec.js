@@ -26,7 +26,7 @@ for (const { label, viewport, role, isMobile } of [
       await openMainMenu(page);
       await navigation.getByRole('link', { name: 'Get started' }).click();
       await expect(page.getByRole('heading', { name: 'Find your place in the universe.' })).toBeFocused();
-      await page.getByRole('region', { name: 'Find your place in the universe.' }).getByRole('button', { name: /Explorer/ }).click();
+      await page.getByRole('region', { name: 'Find your place in the universe.' }).getByRole('button', { name: /Student/ }).click();
       await page.getByRole('dialog').getByRole('link', { name: 'Begin exploring' }).click();
       await expect(page).toHaveURL('/register?role=explorer');
       await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible();
@@ -56,10 +56,13 @@ for (const { label, viewport, role, isMobile } of [
 
     });
 
-    for (const [name, tool, path] of workspaces) {
+    for (const [name, defaultTool, defaultPath] of workspaces) {
       test(`the Hub opens ${name} with the account's tools and breadcrumb`, async ({ page }) => {
         await mockCatalog(page);
         await preview(page, role);
+        const studentResearch = name === 'Research Center' && role === 'explorer';
+        const path = studentResearch ? '/research/student' : defaultPath;
+        const tool = studentResearch ? 'Student Cards & Mission' : defaultTool;
         await enterDestination(page, name);
         if (role === 'explorer' && name === 'Analytics & Insights') {
           const restriction = page.getByRole('dialog');

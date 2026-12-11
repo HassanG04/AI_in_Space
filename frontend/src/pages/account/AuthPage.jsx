@@ -110,7 +110,7 @@ function validateCredentials(form, register) {
   return errors;
 }
 
-const credentialsRejected = 'Incorrect email or password. Please try again.';
+const credentialsRejected = 'Username or password is incorrect';
 
 function accountError(reason, register) {
   if (reason instanceof ApiError && reason.status === undefined) {
@@ -121,9 +121,6 @@ function accountError(reason, register) {
   if (register && reason?.status === 409) return registrationRejected;
   if (register && reason?.status === 400) return 'Check your name, email address and password, then try again.';
   if (reason?.status === 400) return 'Check your email address and password, then try again.';
-  if ([500, 502, 503, 504].includes(reason?.status)) {
-    return 'The account service is unavailable. Try again shortly.';
-  }
   return 'The account service is unavailable. Try again shortly.';
 }
 
@@ -131,13 +128,14 @@ export default function AuthPage({ register = false }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { authenticate } = useAuth();
+  const { authenticate, capabilities } = useAuth();
   const authPortal = useAuthPortal();
   const audio = useAudio();
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [verificationEmail, setVerificationEmail] = useState('');
   const focusError = useRef(null);
   const roleKey = params.get('role');
   const selectedRole = Object.hasOwn(roles, roleKey) ? roleKey : 'explorer';
@@ -155,6 +153,7 @@ export default function AuthPage({ register = false }) {
 
   function editCredentials(event) {
     if (formError) setFormError('');
+    if (verificationEmail) setVerificationEmail('');
     if (recoveryEmail) setRecoveryEmail('');
     if (Object.keys(fieldErrors).length) setFieldErrors(validateCredentials(event.currentTarget.form, register));
   }
@@ -176,14 +175,19 @@ export default function AuthPage({ register = false }) {
     const pull = beginAuthVerificationPull(authPortal?.layoutRef?.current, authPortal?.diskRef?.current);
     const minPullDelay = new Promise((resolve) => window.setTimeout(resolve, 1300));
     try {
-      await Promise.all([
+      const [result] = await Promise.all([
         authenticate(register ? 'register' : 'login', register
           ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
           : { email: fields.email, password: fields.password }),
         minPullDelay,
       ]);
+      if (result.verificationRequired) {
+        await pull.revert();
+        setVerificationEmail(fields.email.trim());
+        return;
+      }
       await pull.suckIn();
-      navigate(state?.from || '/hub', { replace: true });
+      navigate(state?.from || '/hub', { replace: true, state: { openGuide: state?.openGuide === true } });
     } catch (reason) {
       await minPullDelay;
       await pull.revert();
@@ -230,6 +234,13 @@ export default function AuthPage({ register = false }) {
             {showLoginRecovery && <p className="auth-recovery">{createAccount}</p>}
           </div>
         </div>}
+        {verificationEmail && <div className="auth-recovery">
+          <p role="status">{capabilities?.verificationMode === 'code' ? 'Check your email for a verification code.' : 'Check your email for a verification link, then sign in.'}</p>
+          {capabilities?.verificationMode === 'code' && <Link to="/account/verify" state={{ ...state, verificationEmail }}>Enter verification code</Link>}
+        </div>}
+        {!register && !verificationEmail && capabilities?.verificationMode === 'code' &&
+          <p className="auth-recovery"><Link to="/account/verify" state={state}>Enter verification code</Link></p>}
+        {!register && capabilities?.recovery && <p className="auth-recovery"><Link to="/account/recover" state={state}>Forgot password?</Link></p>}
         <Button className="auth-submit" type="submit" disabled={busy}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>
