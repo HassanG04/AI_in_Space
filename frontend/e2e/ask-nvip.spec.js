@@ -204,6 +204,6 @@ test('student auto-read honors Accessibility settings across reloads and silence
   await enabled.uncheck();
   await question.fill('What about water?');
   await page.getByRole('button', { name: 'Ask Student Chatbot', exact: true }).click();
-  await expect(page.locator('p.student-preline')).toHaveCount(2);
+  await expect(page.getByText('Test answer about lunar supplies.', { exact: true })).toHaveCount(2);
   expect(await page.evaluate(() => window.spokenAnswers)).toHaveLength(1);
 });

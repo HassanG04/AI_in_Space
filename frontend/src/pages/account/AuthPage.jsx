@@ -103,7 +103,7 @@ const credentialsRejected = 'Incorrect email or password. Please try again.';
 
 function accountError(reason, register) {
   if (reason instanceof ApiError && reason.status === undefined) {
-    return 'Database or network connection failed. Check your connection and try again.';
+    return 'Could not connect. Check your internet connection and try again.';
   }
   if (reason?.status === 429) return 'Too many attempts. Try again shortly.';
   if (!register && reason?.status === 401) return credentialsRejected;
@@ -111,7 +111,7 @@ function accountError(reason, register) {
   if (register && reason?.status === 400) return 'Check your name, email address and password, then try again.';
   if (reason?.status === 400) return 'Check your email address and password, then try again.';
   if ([500, 502, 503, 504].includes(reason?.status)) {
-    return 'Database error or account service unavailable. Unable to verify credentials right now.';
+    return 'The account service is unavailable. Try again shortly.';
   }
   return 'The account service is unavailable. Try again shortly.';
 }

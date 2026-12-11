@@ -59,10 +59,18 @@ for (const [width, height, band] of [[1440, 960, 108], [390, 850, 76]]) {
       .toEqual({ width, y: 0 });
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(sky).toHaveAttribute('data-motion','paused');
-    const firstReduced = await canvasFrame(sky);
+    await expect(sky).toHaveAttribute('data-motion', 'running');
+    const reducedFrame = await canvasFrame(sky);
+    await expect.poll(() => canvasFrame(sky)).not.toBe(reducedFrame);
+
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, JSON.stringify({ reduced_motion: true }));
+    }, preferenceKey);
+    await page.reload();
+    await expect(sky).toHaveAttribute('data-motion', 'paused');
+    const pausedFrame = await canvasFrame(sky);
     await page.waitForTimeout(250);
-    expect(await canvasFrame(sky)).toBe(firstReduced);
+    expect(await canvasFrame(sky)).toBe(pausedFrame);
   });
 }
 
