@@ -70,7 +70,7 @@ export function createAudioEngine({
   function getPlaybackState() {
     if (!preferences.enabled) return 'idle';
     if (narration) return 'active';
-    if (status !== 'ready') return 'idle';
+    if (status !== 'ready' && !(status === 'unsupported' && typeof globalThis.Audio === 'function')) return 'idle';
     if (science) return 'active';
     if (preferences.ambient && failedTrack && failedTrack === registry[scope]) return 'retry';
     return atmosphereRequested ? 'active' : 'idle';
@@ -78,6 +78,13 @@ export function createAudioEngine({
 
   function stopVoice(stop = true) {
     if (!voice) return;
+    if (voice.media) {
+      const { media } = voice;
+      voice = null;
+      media.onended = media.onerror = null;
+      if (stop) media.pause();
+      return;
+    }
     const { oscillator, envelope } = voice;
     voice = null;
     oscillator.onended = null;
@@ -212,8 +219,10 @@ export function createAudioEngine({
   }
 
   function play(event, fromPress = false) {
+    const nativeMedia = status === 'unsupported' && typeof globalThis.Audio === 'function';
     if (!Object.hasOwn(tones, event) || !preferences.enabled || !preferences.effects ||
-      !preferences.effectsVolume || !visible || !activated || science || narration || status !== 'ready' || context?.state !== 'running') return false;
+      !preferences.effectsVolume || !visible || !activated || science || narration ||
+      (!nativeMedia && (status !== 'ready' || context?.state !== 'running'))) return false;
     const hover = event === audioEvents.hover;
     if (hover && (!preferences.hoverEffects || fromPress)) return false;
     const time = now();
@@ -225,6 +234,22 @@ export function createAudioEngine({
     const [baseFrom, baseTo, duration] = tones[event];
     const from = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseTo : baseFrom;
     const to = event === audioEvents.themeTransform && fromPress === 'to-dark' ? baseFrom : baseTo;
+    const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .38 : 1);
+    if (nativeMedia) {
+      const media = new Audio();
+      const name = event === audioEvents.themeTransform && fromPress === 'to-dark' ? event + '-dark' : event;
+      const url = (import.meta.env?.BASE_URL ?? '/') + 'audio/effects/' + name + '.mp3';
+      const cleanup = () => { if (voice?.media === media) stopVoice(false); };
+      voice = { media, event };
+      media.volume = level;
+      media.onended = media.onerror = cleanup;
+      media.src = url;
+      try { void Promise.resolve(media.play()).catch(cleanup); }
+      catch { cleanup(); return false; }
+      lastTone = time;
+      lastEvent = event;
+      return true;
+    }
     let oscillator, envelope;
     try {
       oscillator = context.createOscillator();
@@ -235,7 +260,6 @@ export function createAudioEngine({
       oscillator.frequency.setValueAtTime(from, start);
       oscillator.frequency.linearRampToValueAtTime(to, end);
       envelope.gain.setValueAtTime(0, start);
-      const level = gainCeiling * preferences.effectsVolume / 100 * (hover ? .38 : 1);
       envelope.gain.linearRampToValueAtTime(level, start + (hover ? .012 : .008));
       envelope.gain.linearRampToValueAtTime(0, end);
       oscillator.connect(envelope);
@@ -279,7 +303,8 @@ export function createAudioEngine({
 
   async function trigger(event, force) {
     const request = revision;
-    return await unlock(force, force) && revision === request && play(event);
+    await unlock(force, force);
+    return revision === request && play(event);
   }
 
   function endScience(reason, notifyOwner, restore = true) {
@@ -387,7 +412,8 @@ export function createAudioEngine({
     },
     async press(cue, direction = true) {
       const atPress = revision;
-      return await unlock(true, !atmosphereRequested) && revision === atPress && play(cue, direction);
+      await unlock(true, !atmosphereRequested);
+      return revision === atPress && play(cue, direction);
     },
     hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),

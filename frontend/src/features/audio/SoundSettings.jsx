@@ -26,7 +26,7 @@ export default function SoundSettings() {
     ready: 'Interface effects are ready.',
     blocked: 'The browser could not start interface effects. Select Preview tone to retry.',
     unsupported: typeof globalThis.Audio === 'function'
-      ? 'Background music uses native browser audio; synthesized interface effects are unavailable in this browser.'
+      ? 'Music and interface sounds use native browser audio.'
       : 'This browser does not support synthesized interface effects.',
   };
 
@@ -83,7 +83,7 @@ export default function SoundSettings() {
           </select>
         </label>
         <Button data-own-audio="" variant="secondary" disabled={!preferences.enabled || !preferences.effects || !preferences.effectsVolume ||
-          status === 'unsupported'} onClick={() => { void preview(tone); }}>Preview tone</Button>
+          (status === 'unsupported' && typeof globalThis.Audio !== 'function')} onClick={() => { void preview(tone); }}>Preview tone</Button>
         <Button data-own-audio="" variant="secondary" onClick={restoreDefaults}>Restore defaults</Button>
       </div>
       <MusicCredits />

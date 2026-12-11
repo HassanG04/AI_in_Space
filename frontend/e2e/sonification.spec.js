@@ -5,18 +5,29 @@ import { enterDestination, preview, test, workspaceLink } from './helpers/naviga
 async function monitorAudio(page, saved = false) {
   await page.addInitScript(([key, enabled]) => {
     if (enabled && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, preferences: { enabled } }));
-    const create = AudioContext.prototype.createOscillator;
-    const createBufferSource = AudioContext.prototype.createBufferSource;
     window.nvipVoices = [];
     window.nvipLoops = [];
-    AudioContext.prototype.createBufferSource = function () {
+    window.nvipMedia = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) {
+        window.nvipMedia.push(this);
+        this.addEventListener('ended', () => { this.nvipFinished = true; }, { once: true });
+      }
+      return play.call(this);
+    };
+    const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!Context) return;
+    const create = Context.prototype.createOscillator;
+    const createBufferSource = Context.prototype.createBufferSource;
+    Context.prototype.createBufferSource = function () {
       const source = createBufferSource.call(this);
       const probe = { context: this, source, ended: false };
       source.addEventListener('ended', () => { probe.ended = true; });
       window.nvipLoops.push(probe);
       return source;
     };
-    AudioContext.prototype.createOscillator = function () {
+    Context.prototype.createOscillator = function () {
       const oscillator = create.call(this);
       const schedule = oscillator.frequency.setValueAtTime.bind(oscillator.frequency);
       const voice = { context: this, oscillator, pitches: [], ended: false };
@@ -121,8 +132,14 @@ test('plays the MP3 fallback after a gesture when Opus is unavailable', async ({
     const { sampleRate, duration } = source.buffer;
     const firstSecond = source.buffer.getChannelData(0).subarray(0, sampleRate);
     return duration > 60 && firstSecond.some(sample => Math.abs(sample) > .001);
-  }))).toBe(true);
-  expect(loads).toEqual(['almost-new.mp3']);
+  }) || window.nvipMedia.some(audio => audio.loop && !audio.paused && audio.volume > 0 &&
+    audio.currentSrc.endsWith('/almost-new.mp3') && audio.duration > 60 && audio.currentTime > .05))).toBe(true);
+  const mediaPaths = await page.evaluate(() => window.nvipMedia
+    .filter(audio => audio.loop && audio.currentSrc).map(audio => new URL(audio.currentSrc).pathname.split('/').at(-1)));
+  expect([...new Set([...loads, ...mediaPaths])]).toEqual(['almost-new.mp3']);
+  await expect.poll(() => page.evaluate(() => window.nvipVoices.length > 0 ||
+    window.nvipMedia.some(audio => !audio.loop && audio.src.includes('/audio/effects/') &&
+      audio.volume > 0 && (audio.currentTime > 0 || audio.nvipFinished)))).toBe(true);
 });
 
 test('a failed music asset is silent and an explicit retry can recover', async ({ page }) => {
