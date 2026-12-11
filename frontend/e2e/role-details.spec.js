@@ -63,8 +63,15 @@ test('registration separates role details from selection and preserves entered f
 
   const researcher = page.getByRole('radio', { name: 'Researcher' });
   const explorer = page.getByRole('radio', { name: 'Explorer' });
-  await explorer.press('ArrowRight');
-  await expect(researcher).toBeChecked();
+  await explorer.focus();
+  for (const [key, choice] of [
+    ['ArrowLeft', researcher], ['ArrowDown', explorer], ['ArrowUp', researcher],
+    ['ArrowLeft', explorer], ['ArrowRight', researcher],
+  ]) {
+    await page.keyboard.press(key);
+    await expect(choice).toBeChecked();
+    await expect(choice).toBeFocused();
+  }
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.locator('.role-choice').filter({ has: researcher }).locator('.auth-role')).toHaveCSS('box-shadow', 'none');
   const trigger = page.getByRole('button', { name: 'Learn more about the Explorer role' });

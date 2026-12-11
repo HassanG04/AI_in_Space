@@ -25,6 +25,17 @@ const rolePresentation = {
 };
 
 function RoleChoice({ selectedRole, onChange }) {
+  function selectAdjacent(event) {
+    const direction = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const radios = Array.from(event.currentTarget.form.elements.namedItem('role'));
+    const index = radios.indexOf(event.currentTarget);
+    const next = radios[(index + direction + radios.length) % radios.length];
+    event.preventDefault();
+    next.focus();
+    onChange(next.value);
+  }
+
   return (
     <fieldset className="auth-role-group">
       <legend>Choose an account type</legend>
@@ -36,7 +47,7 @@ function RoleChoice({ selectedRole, onChange }) {
               <label className="auth-role">
                 <input type="radio" name="role" value={key} checked={selectedRole === key}
                   aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
-                  onChange={() => onChange(key)} />
+                  onKeyDown={selectAdjacent} onChange={() => onChange(key)} />
                 <span className="auth-role-icon"><Icon size={21} aria-hidden="true" /></span>
                 <span className="auth-role-label" id={`role-${key}-label`}>{label}</span>
                 <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
