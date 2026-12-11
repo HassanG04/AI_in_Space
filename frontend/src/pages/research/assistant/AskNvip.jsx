@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import AccessLink from '../../../features/access/AccessLink.jsx';
 import { ArrowUpRight, CircleHelp, Pause, Play, RotateCcw, Send, Square, Telescope, Volume2 } from 'lucide-react';
 import ImageCredits from '../../../components/common/ImageCredits.jsx';
@@ -292,5 +292,10 @@ export default function AskNvip() {
   const { session } = useAuth();
   const researcher = (session?.role) === 'researcher';
   const context = { ...readAssistantContext(params), source: readSourceContext(params) };
+  if (!researcher) {
+    const search = context.draft ? '?' + new URLSearchParams({ question: context.draft }) : '';
+    return <Navigate replace to={{ pathname: '/research/student', search }} />;
+  }
+  if (session.email_verified === false) return <Navigate replace to="/account" />;
   return <AssistantWorkspace key={JSON.stringify(context)} initial={context} researcher={researcher} />;
 }

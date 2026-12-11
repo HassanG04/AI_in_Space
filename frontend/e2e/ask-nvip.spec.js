@@ -12,11 +12,11 @@ test('retains the question after a 503, retries once, and renders returned conte
           institution: 'Fixture institution', locator: 'p. 1', source_url: 'javascript:alert(1)', required_notice: 'Fixture attribution' }],
       } });
   });
-  await preview(page, 'Explorer');
+  await preview(page, 'Researcher');
   await enterDestination(page, 'Research Center');
-  await page.getByRole('button', { name: 'What does the term exoplanet mean?' }).click();
+  await page.getByRole('button', { name: /brightness plotted against time/ }).click();
   const input = page.getByRole('textbox', { name: 'Scientific question' });
-  await expect(input).toHaveValue('What does the term exoplanet mean?');
+  await expect(input).toHaveValue(/brightness plotted against time/);
   const submit = page.getByRole('button', { name: 'Submit question' });
   const companion = page.locator('.ask-companion');
   await expect(companion).toHaveAttribute('data-state', 'idle');
@@ -25,7 +25,7 @@ test('retains the question after a 503, retries once, and renders returned conte
   await submit.press('Enter');
   await expect(page.getByRole('alert')).toContainText('The research assistant is unavailable');
   await expect(companion).toHaveAttribute('data-state', 'error');
-  await expect(input).toHaveValue('What does the term exoplanet mean?');
+  await expect(input).toHaveValue(/brightness plotted against time/);
   await page.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(page.getByText('Response ready.', { exact: false })).toBeVisible();
   await expect(companion).toHaveAttribute('data-state', 'answered');

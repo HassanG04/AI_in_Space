@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
@@ -218,7 +218,11 @@ export default function StudentChatbot() {
   const [retryCount, setRetryCount] = useState(0);
   const [tab, setTab] = useState('chat');
 
-  const [draft, setDraft] = useState('');
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => {
+    const values = params.getAll('question');
+    return values.length === 1 && questionLength(values[0]) <= questionLimit ? values[0].trim() : '';
+  });
   const [turns, setTurns] = useState([]);
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [cardQuery, setCardQuery] = useState('');
@@ -399,8 +403,8 @@ export default function StudentChatbot() {
           </nav>
           <h1>Learn space concepts and pack for a Moon mission.</h1>
           <p>
-            Student Learning Cards, simulated space missions, and guided space applications live here. For broader scientific papers
-            and Researcher RAG citations, visit <Link to="/research/assistant">Ask NVIP</Link>.
+            Explore a learning card, ask about a space concept or check which supplies your simulated mission needs.
+            Browse supporting sources in the <Link to="/research/literature">reference library</Link>.
           </p>
         </div>
         <div className="student-scope-pill">
@@ -435,7 +439,15 @@ export default function StudentChatbot() {
             elements={overview.elements}
             nonAdditiveRules={overview.nonAdditiveRules}
             missionState={missionState}
-            onChangeState={setMissionState}
+            onChangeState={(next) => {
+              if (next.scenario_id !== missionState.scenario_id || next.water_profile !== missionState.water_profile ||
+                  next.food_profile !== missionState.food_profile || next.eva_crewmember_hours !== missionState.eva_crewmember_hours) {
+                activeSim.current?.abort();
+                setSimulationResult(null);
+                setSimulationBusy(false);
+              }
+              setMissionState(next);
+            }}
             simulationResult={simulationResult}
             simulationBusy={simulationBusy}
             simulationError={simulationError}

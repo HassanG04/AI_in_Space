@@ -126,7 +126,7 @@ export async function fetchStudentOverview(signal) {
   try {
     const data = await apiFetch('/student/overview', {
       method: 'GET',
-      credentials: 'omit',
+      credentials: 'same-origin',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     return normalizeStudentOverview(data);
@@ -142,8 +142,8 @@ export async function runStudentSimulation(inputs, signal) {
   try {
     const data = await apiFetch('/student/simulate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json', 'X-NVIP-Request': '1' },
+      credentials: 'same-origin',
       body: JSON.stringify(inputs),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
@@ -169,8 +169,8 @@ export async function askStudentQuestion(question, signal, { history = [], missi
   try {
     const data = await apiFetch('/student/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json', 'X-NVIP-Request': '1' },
+      credentials: 'same-origin',
       body: JSON.stringify(payload),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });

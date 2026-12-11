@@ -81,7 +81,7 @@ test('both landing role paths use their own primary accent and open the correct 
     expect(item.midpoint).toBeCloseTo(centers[0].midpoint, 0);
   }
   const paths = [
-    ['Begin exploring', 'Explorer', 'rgb(169, 215, 250)'],
+    ['Begin exploring', 'Student', 'rgb(169, 215, 250)'],
     ['Begin investigating', 'Researcher', 'rgb(212, 193, 250)'],
   ];
   for (const [label, role, color] of paths) {
