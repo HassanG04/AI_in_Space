@@ -112,6 +112,21 @@ function validateCredentials(form, register) {
 
 const credentialsRejected = 'Incorrect email or password. Please try again.';
 
+function transientAccountFailure(reason) {
+  return [502, 503, 504].includes(reason?.status);
+}
+
+async function authenticateWithRetry(authenticate, action, fields) {
+  try {
+    return await authenticate(action, fields);
+  } catch (reason) {
+    if (!transientAccountFailure(reason)) throw reason;
+    // Azure SQL and the app can need one request to wake after an idle period.
+    await new Promise((resolve) => window.setTimeout(resolve, 900));
+    return authenticate(action, fields);
+  }
+}
+
 function accountError(reason, register) {
   if (reason instanceof ApiError && reason.status === undefined) {
     return 'Could not connect. Check your internet connection and try again.';
@@ -177,7 +192,7 @@ export default function AuthPage({ register = false }) {
     const minPullDelay = new Promise((resolve) => window.setTimeout(resolve, 1300));
     try {
       await Promise.all([
-        authenticate(register ? 'register' : 'login', register
+        authenticateWithRetry(authenticate, register ? 'register' : 'login', register
           ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
           : { email: fields.email, password: fields.password }),
         minPullDelay,
