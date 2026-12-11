@@ -63,11 +63,13 @@ def summarize(rows,scores,baseline):
     return result
 
 
-def prepare(gold,identifiers,out):
+def prepare(gold,identifiers,out, *, splits=("train", "validation")):
+    if not splits or not set(splits).issubset({"train", "validation"}):
+        raise ValueError("Only development partitions may be prepared")
     rows=pd.read_parquet(gold/"signals.parquet")
     ids,_=physical_stars(targets(),identifiers)
     rows=attach_identity(rows,ids)
-    rows=rows[rows.split.isin(["train","validation"]) & rows.label.ne("to_score") & ~rows.split_conflict].sort_values("signal_id")
+    rows=rows[rows.split.isin(splits) & rows.label.ne("to_score") & ~rows.split_conflict].sort_values("signal_id")
     data=[]; global_views=[]; local_views=[]; manifest=[]
     for r in rows.itertuples():
         try:
