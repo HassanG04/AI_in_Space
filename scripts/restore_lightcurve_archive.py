@@ -287,20 +287,25 @@ def run(args):
         if args.mode in {"ffi","qlp"}:
             prefix = "hlsp_tess-spoc" if args.mode=="ffi" else "hlsp_qlp"
             pending = [row for row in pending if row[3].startswith(prefix)]
-        def fetch(row):
-            if shutil.disk_usage(cache).free < args.reserve_gib * 2**30:
-                raise OSError("Disk reserve reached; resume on a larger volume")
-            return retrieve(archive, cache, row)
-        for row, result, error in jobs(fetch, pending, args):
-            if error:
-                db.execute("UPDATE product SET status='failed',error=? WHERE id=?", (error, row[3]))
-            else:
-                db.execute("UPDATE product SET segment=?,sha256=?,bytes=?,header_warning=?,status='ok',error=NULL WHERE id=?", (*result, row[3]))
-            db.commit()
-            if error and "Disk reserve reached" in error:
-                raise OSError(error)
+        download_products(archive, cache, db, pending, args)
     print("Inventory", db.execute("SELECT status,count(*) FROM inventory GROUP BY status").fetchall())
     print("Products", db.execute("SELECT status,count(*),sum(bytes) FROM product GROUP BY status").fetchall())
+
+
+def download_products(archive, cache, db, pending, args):
+    """Fetch planned products with the same archive verification and status updates."""
+    def fetch(row):
+        if shutil.disk_usage(cache).free < args.reserve_gib * 2**30:
+            raise OSError("Disk reserve reached; resume on a larger volume")
+        return retrieve(archive, cache, row)
+    for row, result, error in jobs(fetch, pending, args):
+        if error:
+            db.execute("UPDATE product SET status='failed',error=? WHERE id=?", (error, row[3]))
+        else:
+            db.execute("UPDATE product SET segment=?,sha256=?,bytes=?,header_warning=?,status='ok',error=NULL WHERE id=?", (*result, row[3]))
+        db.commit()
+        if error and "Disk reserve reached" in error:
+            raise OSError(error)
 
 
 def jobs(function, items, args):
