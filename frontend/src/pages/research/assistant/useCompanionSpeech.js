@@ -22,10 +22,10 @@ export function resolveSpeechVolume(preferences) {
   return Math.min(SPEECH_VOLUME_CAP, Math.max(0, (raw / 100) * SPEECH_VOLUME_CAP));
 }
 
-export function prepareSpokenAnswer(reply) {
+export function prepareSpokenAnswer(reply, language = 'en') {
   if (!reply || typeof reply.answer !== 'string') return '';
   const raw = reply.status === 'insufficient_evidence'
-    ? `Insufficient evidence was found in the curated reference collection. ${reply.answer}`
+    ? (language === 'ar' ? 'لا تتوفر أدلة كافية. ' : 'Insufficient evidence was found in the curated reference collection. ') + reply.answer
     : reply.answer;
   return raw
     .replace(/https?:\/\/\S+/g, '')
@@ -38,7 +38,7 @@ export function prepareSpokenAnswer(reply) {
 export function splitSpeechChunks(text, maxLength = 220) {
   const clean = String(text ?? '').trim();
   if (!clean) return [];
-  const sentences = clean.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [clean];
+  const sentences = clean.match(/[^.!?؟]+(?:[.!?؟]+|$)/g) ?? [clean];
   const chunks = [];
   let buffer = '';
   for (const rawSentence of sentences) {
@@ -67,16 +67,15 @@ export function splitSpeechChunks(text, maxLength = 220) {
   return chunks;
 }
 
-export function pickPreferredVoice(voices, preferredUri = '') {
+export function pickPreferredVoice(voices, preferredUri = '', language = 'en') {
   if (!Array.isArray(voices) || !voices.length) return null;
-  const local = voices.filter((voice) => voice.localService === true);
+  const local = voices.filter((voice) => voice.localService === true && (voice.lang || '').toLowerCase().split(/[-_]/)[0] === language);
   if (!local.length) return null;
   if (preferredUri) {
     const chosen = local.find((voice) => (voice.voiceURI || voice.name) === preferredUri);
     if (chosen) return chosen;
   }
-  const english = local.filter((voice) => /^en([-_]|$)/i.test(voice.lang || ''));
-  const pool = english.length ? english : local;
+  const pool = local;
   const neural = pool.find((v) => /natural|neural/i.test(v.name || ''));
   if (neural) return neural;
   for (const hint of VOICE_LOUDNESS_ORDER) {
@@ -102,12 +101,17 @@ function writeStorage(key, value) {
   }
 }
 
-function listLocalEnglishVoices() {
+function listLocalVoices(language) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
   try {
-    const all = window.speechSynthesis.getVoices().filter((voice) => voice.localService === true);
-    const english = all.filter((voice) => /^en([-_]|$)/i.test(voice.lang || ''));
-    return english.length ? english : all;
+    const voices = window.speechSynthesis.getVoices().filter(voice =>
+      voice.localService === true && (voice.lang || '').toLowerCase().split(/[-_]/)[0] === language);
+    const unique = new Map();
+    for (const voice of voices) {
+      const id = voice.voiceURI || voice.name;
+      if (id && !unique.has(id)) unique.set(id, voice);
+    }
+    return [...unique.values()];
   } catch {
     return [];
   }
@@ -120,7 +124,7 @@ function truncateForBackend(text) {
   return sentenceEnd > 240 ? slice.slice(0, sentenceEnd + 1).trim() : slice.trim();
 }
 
-export function useCompanionSpeech({ audio }) {
+export function useCompanionSpeech({ audio, language = 'en', localOnly = false }) {
   const browserSpeechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window &&
     typeof window.SpeechSynthesisUtterance === 'function';
   const webAudioClass = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
@@ -130,8 +134,21 @@ export function useCompanionSpeech({ audio }) {
   const [speechLevel, setSpeechLevel] = useState(0);
   const [activeTurnId, setActiveTurnId] = useState(null);
   const [autoRead, setAutoReadState] = useState(() => readStorage(AUTO_READ_KEY, 'false') === 'true');
-  const [voices, setVoices] = useState(listLocalEnglishVoices);
-  const [selectedVoiceUri, setSelectedVoiceUriState] = useState(() => readStorage(VOICE_KEY, ''));
+  const [voices, setVoices] = useState(() => listLocalVoices(language));
+  const voiceKey = language === 'en' ? VOICE_KEY : VOICE_KEY + '.' + language;
+  const [rate, setRateState] = useState(() => {
+    const saved = Number(readStorage('nvip.ask.rate', '0.98'));
+    return Number.isFinite(saved) ? Math.max(.65, Math.min(1.35, saved)) : .98;
+  });
+  const rateRef = useRef(rate);
+  const setRate = useCallback((value) => {
+    const next = Math.max(.65, Math.min(1.35, Number(value)));
+    if (!Number.isFinite(next)) return;
+    rateRef.current = next;
+    setRateState(next);
+    writeStorage('nvip.ask.rate', String(next));
+  }, []);
+  const [selectedVoiceUri, setSelectedVoiceUriState] = useState(() => readStorage(voiceKey, ''));
   const [errorMessage, setErrorMessage] = useState('');
 
   const current = useRef(null);
@@ -145,7 +162,7 @@ export function useCompanionSpeech({ audio }) {
 
   useEffect(() => {
     if (!browserSpeechSupported) return undefined;
-    const syncVoices = () => setVoices(listLocalEnglishVoices());
+    const syncVoices = () => setVoices(listLocalVoices(language));
     syncVoices();
     const synth = window.speechSynthesis;
     if ('onvoiceschanged' in synth) {
@@ -153,7 +170,7 @@ export function useCompanionSpeech({ audio }) {
       return () => synth.removeEventListener?.('voiceschanged', syncVoices);
     }
     return undefined;
-  }, [browserSpeechSupported]);
+  }, [browserSpeechSupported, language]);
 
   const teardownBackendNodes = useCallback((request) => {
     if (!request) return;
@@ -203,8 +220,8 @@ export function useCompanionSpeech({ audio }) {
   const setSelectedVoiceUri = useCallback((uri) => {
     selectedVoiceRef.current = uri;
     setSelectedVoiceUriState(uri);
-    writeStorage(VOICE_KEY, uri);
-  }, []);
+    writeStorage(voiceKey, uri);
+  }, [voiceKey]);
 
   const playBackendBuffer = useCallback(async (request) => {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -284,7 +301,7 @@ export function useCompanionSpeech({ audio }) {
     const volume = resolveSpeechVolume(engine.preferences);
     let voice;
     try {
-      voice = browserSpeechSupported && pickPreferredVoice(window.speechSynthesis.getVoices(), selectedVoiceRef.current);
+      voice = browserSpeechSupported && pickPreferredVoice(window.speechSynthesis.getVoices(), selectedVoiceRef.current, language);
     } catch { /* Voice discovery disabled. */ }
 
     const missing = !voice
@@ -337,7 +354,8 @@ export function useCompanionSpeech({ audio }) {
       request.utterance = utterance;
       utterance.voice = voice;
       utterance.volume = volume;
-      utterance.rate = 0.98;
+      utterance.lang = voice.lang;
+      utterance.rate = rateRef.current;
       setStatus('starting');
       setSpeechLevel(0);
       const isCurrent = () => current.current === request && request.utterance === utterance;
@@ -369,7 +387,7 @@ export function useCompanionSpeech({ audio }) {
 
     speakChunk();
     return true;
-  }, [browserSpeechSupported, release]);
+  }, [browserSpeechSupported, release, language]);
 
   const start = useCallback((position) => {
     release();
@@ -404,7 +422,7 @@ export function useCompanionSpeech({ audio }) {
       return true;
     }
 
-    if (!backendAvailableRef.current || typeof webAudioClass !== 'function' || typeof fetch !== 'function' || !position.fullText) {
+    if (localOnly || language !== 'en' || !backendAvailableRef.current || typeof webAudioClass !== 'function' || typeof fetch !== 'function' || !position.fullText) {
       return startWebSpeech(position);
     }
 
@@ -460,13 +478,13 @@ export function useCompanionSpeech({ audio }) {
     })();
 
     return true;
-  }, [playBackendBuffer, release, startWebSpeech, stop, webAudioClass]);
+  }, [playBackendBuffer, release, startWebSpeech, stop, webAudioClass, localOnly, language]);
 
   const speak = useCallback((turnId, reply) => {
-    const fullText = prepareSpokenAnswer(reply);
+    const fullText = prepareSpokenAnswer(reply, language);
     const chunks = splitSpeechChunks(fullText);
     return chunks.length > 0 && start({ turnId, fullText, chunks, index: 0, offset: 0 });
-  }, [start]);
+  }, [start, language]);
 
   const autoSpeak = useCallback((turnId, reply) => {
     if (supported && autoReadRef.current && audioRef.current.preferences.enabled) speak(turnId, reply);
@@ -529,7 +547,7 @@ export function useCompanionSpeech({ audio }) {
     };
   }, [release, stop]);
 
-  const activeVoice = pickPreferredVoice(voices, selectedVoiceUri);
+  const activeVoice = pickPreferredVoice(voices, selectedVoiceUri, language);
 
   return {
     supported,
@@ -539,6 +557,7 @@ export function useCompanionSpeech({ audio }) {
     autoRead,
     setAutoRead,
     voices,
+    rate, setRate,
     selectedVoiceUri: activeVoice ? (activeVoice.voiceURI || activeVoice.name) : selectedVoiceUri,
     setSelectedVoiceUri,
     errorMessage,

@@ -130,7 +130,7 @@ for (const [title, destination, child, heading] of [
   ['Analytics default view', 'Analytics & Insights', null, 'Scientific Analytics'],
 ]) {
   test(title, async ({ page }, info) => {
-    await preview(page, ['Light Curve Lab', 'Analytics default view'].includes(title) ? 'Researcher' : 'Explorer');
+    await preview(page, ['Light Curve Lab', 'Analytics default view', 'Research Center default assistant'].includes(title) ? 'Researcher' : 'Explorer');
     await enterDestination(page, destination);
     if (child) await workspaceLink(page, child);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
@@ -243,9 +243,14 @@ test('Account settings and enabled sound controls', async ({ page }, info) => {
   await workspaceLink(page, 'Account and Settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Account & Settings' })).toBeVisible();
   await workspaceLink(page, 'Accessibility and sound');
+  await expect(page).toHaveURL('/accessibility');
+  await expect(page.getByRole('main')).toBeFocused();
   await page.getByRole('checkbox', { name: 'Master sound' }).check();
   await expect(button(page, 'Preview tone')).toBeEnabled();
-  await page.getByText('Music credits', { exact: true }).press('Enter');
+  const credits = page.getByText('Music credits', { exact: true });
+  await credits.focus();
+  await expect(credits).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
   await audit(page, info);
 });

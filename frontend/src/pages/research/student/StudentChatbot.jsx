@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
@@ -212,7 +212,11 @@ export default function StudentChatbot() {
   const [retryCount, setRetryCount] = useState(0);
   const [tab, setTab] = useState('chat');
 
-  const [draft, setDraft] = useState('');
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(() => {
+    const values = params.getAll('question');
+    return values.length === 1 && questionLength(values[0]) <= questionLimit ? values[0].trim() : '';
+  });
   const [turns, setTurns] = useState([]);
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [cardQuery, setCardQuery] = useState('');
@@ -392,8 +396,8 @@ export default function StudentChatbot() {
           </nav>
           <h1>Learn space concepts and pack for a Moon mission.</h1>
           <p>
-            Student Learning Cards, simulated space missions, and guided space applications live here. For broader scientific papers
-            and Researcher RAG citations, visit <Link to="/research/assistant">Ask NVIP</Link>.
+            Explore a learning card, ask about a space concept or check which supplies your simulated mission needs.
+            Browse supporting sources in the <Link to="/research/literature">reference library</Link>.
           </p>
         </div>
         <div className="student-scope-pill">

@@ -182,8 +182,19 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .workspace-full.worksp
 @media (max-width: 42rem) {
   html:is([data-text-scale="150"], [data-text-scale="200"]) .navigation-header .navbar { padding-inline: 12px; }
   html:is([data-text-scale="150"], [data-text-scale="200"]) .navigation-header .brand-text strong { font-size: 1.05rem; }
-  .navigation-header .sound-nav-actions { gap: var(--space-2); }
-  .navigation-header .sound-nav-actions :is(button, a.navigation-home) { inline-size: 2.75rem; block-size: 2.75rem; min-inline-size: 2.75rem; min-block-size: 2.75rem; padding: 0; }
+  .navigation-header .sound-nav-actions {
+    --action-size: clamp(44px, 15vw, 2.75rem);
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    gap: min(var(--space-2), 2vw);
+  }
+  .navigation-header .sound-nav-actions :is(button, a.navigation-home) {
+    inline-size: var(--action-size);
+    block-size: var(--action-size);
+    min-inline-size: var(--action-size);
+    min-block-size: var(--action-size);
+    padding: 0;
+  }
 }
 
 @media (max-width: 24rem) {

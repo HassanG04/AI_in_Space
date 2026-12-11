@@ -61,7 +61,7 @@ test('saved music stays silent until activation and keeps playing across public 
   await page.getByLabel('Email address').fill('audio@example.test');
   await page.getByLabel('Password',{exact:true}).fill('Audio-password-927!');
   await page.getByLabel('Confirm password', { exact: true }).fill('Audio-password-927!');
-  await page.getByRole('button',{name:'Create Explorer account'}).click();
+  await page.getByRole('button',{name:'Create Student account'}).click();
   await expect(page).toHaveURL(/\/hub$/);
   expect(loads).toEqual(['almost-new.ogg']);
   expect(await page.evaluate(() => window.nvipLoops.length === 1 && !window.nvipLoops[0].ended)).toBe(true);
