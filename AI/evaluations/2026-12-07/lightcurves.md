@@ -57,12 +57,27 @@ The queue prioritizes 734 incomplete positive TESS training stars, after cross-m
 The same boosting comparison on the same 265 eligible validation signals moved from 89.1% to **86.1% Kepler balanced accuracy**. Its paired advantage over the shipped SVM was +5.77 points (95% interval +0.55 to +10.96). Kepler AP was 85.6%. Training acquisition improved class representation. It did not improve this validation score. One positive still prevents a reliable TESS performance estimate. [Paired validation](transit-additional-training.json) · [Frozen panel hashes and array verification](lightcurves/training-supplement.json) · [Supplemental product manifest](lightcurves/training-supplement-products.csv.gz)
 
 
+## Rebuild the expanded Gold cohort from the two frozen manifests
+
+Use the archived FITS cache and a fresh output directory for each build. The checkout supplies the Bronze target table, the physical-star cross-match and both verified product manifests. Set `CACHE` to the archive root containing `Kepler/` and `TESS/`. Set `DEV` to a local directory outside the checkout with space for both Gold builds. Run from the repository root.
+
+```sh
+E=AI/evaluations/2026-12-07
+S=data/lightcurves/restoration-manifest/2026-12-07
+ORIGINAL_GOLD="$DEV/original-gold"
+EXPANDED_GOLD="$DEV/expanded-gold"
+python scripts/build_restored_lightcurves.py "$ORIGINAL_GOLD" --cache "$CACHE" --products "$S/products.csv.gz"
+python scripts/build_restored_lightcurves.py "$EXPANDED_GOLD" --cache "$CACHE" --products "$S/products.csv.gz" --training-products "$E/lightcurves/training-supplement-products.csv.gz" --products-sha256 5de521e95f10f7329a70101f2c1d1f6cbbe4d9d12fc8361c28a281db9ce40844
+python scripts/verify_gold_partitions.py "$ORIGINAL_GOLD" "$EXPANDED_GOLD" "$E/lightcurves/training-supplement.json" "$DEV/rebuilt-scaler-audit.json"
+python -c 'import json, sys; from pathlib import Path; actual, expected = (json.loads(Path(f).read_bytes()) for f in sys.argv[1:]); sys.exit(0 if actual == expected else "Gold audit differs from frozen report")' "$DEV/rebuilt-scaler-audit.json" "$E/lightcurves/scaler-audit.json"
+```
+
+The 22,307 base products and 128 supplemental TESS products identify 2,007 complete stars. The builder verifies product identities and checksums and rejects overlapping targets, duplicate products and stars outside the eligible TESS training cohort. The SHA-256 covers the canonical merged CSV sorted by mission, star and product ID. The expected expanded result is 2,182 accepted signals from 1,995 stars. Eight signals failed local transit coverage and five failed global coverage. [Inventory hashes](lightcurves/manifest-reproduction.json)
+
+A separate build from those manifests reproduced all 2,182 array paths and SHA-256 hashes. The signal and exclusion tables, scalers, and validation report also matched byte for byte.
+
 ## Saved scaler and array audit
 
 The rebuild embeds the physical star ID and quarantine flag in each Gold row. The original scalers use 835 resolved training signals. The expanded scalers use 929. Six conflicting signals are quarantined in each cohort. All eight saved scaler medians and interquartile ranges were recomputed from eligible rows, and every exported scaled value and missing-data mask was checked. No fitted physical star also appears in a scored partition.
 
 The verifier rehashed 2,088 original arrays and 2,182 expanded arrays. The 289 validation and 269 reserved-test identities, labels and array checksums match the pre-acquisition reference. [Counts, hashes and scaler sample sizes](lightcurves/scaler-audit.json)
-
-```sh
-python scripts/verify_gold_partitions.py "$ORIGINAL_GOLD" "$EXPANDED_GOLD" AI/evaluations/2026-12-07/lightcurves/training-supplement.json scaler-audit.json
-```

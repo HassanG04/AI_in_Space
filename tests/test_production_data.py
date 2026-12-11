@@ -57,3 +57,38 @@ class CohortSafety(unittest.TestCase):
             attach_identity(changed, mapping)
         with self.assertRaisesRegex(ValueError, "Missing"):
             attach_identity(rows, mapping.iloc[:1])
+
+    def test_supplement_only_adds_verified_training_stars(self):
+        from build_restored_lightcurves import frozen_products, PRODUCT_COLUMNS
+        cohort = pd.DataFrame({
+            "mission": ["Kepler", "TESS", "TESS", "TESS"],
+            "star_id": [1, 2, 3, 4], "label": ["planet"] * 4,
+            "split": ["test", "train", "validation", "train"],
+            "split_conflict": [False, False, False, True],
+        })
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder) / "base.csv"
+            extra = Path(folder) / "extra.csv"
+            old = ["Kepler", 1, "kplr000000001-2009166043257_llc.fits", 1, "a" * 64, "ok", "https://example.test/k"]
+            pd.DataFrame([old], columns=PRODUCT_COLUMNS).to_csv(base, index=False)
+
+            def save(star=2, name=None, count=1, status="ok"):
+                name = name or f"tess2018206045859-s0001-{star:016d}-0120-s_lc.fits"
+                row = ["TESS", star, name, 1, "b" * 64, status, "https://example.test/t"]
+                pd.DataFrame([row] * count, columns=PRODUCT_COLUMNS).to_csv(extra, index=False)
+
+            save()
+            self.assertEqual(frozen_products(base, extra, cohort=cohort).star.tolist(), [1, 2])
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                frozen_products(base, extra, expected_digest="c" * 64, cohort=cohort)
+            with self.assertRaisesRegex(ValueError, "absent from Bronze"):
+                frozen_products(base, cohort=cohort[cohort.mission.eq("TESS")])
+            with self.assertRaisesRegex(ValueError, "overlaps"):
+                frozen_products(extra, extra, cohort=cohort)
+            for args in ({"star": 3}, {"star": 4}, {"star": 5}, {"name": "../untrusted.fits"},
+                         {"name": "tess2018206045859-s0001-0000000000000003-0120-s_lc.fits"},
+                         {"count": 2}, {"status": "queued"}):
+                with self.subTest(args=args):
+                    save(**args)
+                    with self.assertRaises(ValueError):
+                        frozen_products(base, extra, cohort=cohort)

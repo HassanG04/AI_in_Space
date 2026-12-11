@@ -1,7 +1,5 @@
 # Kepler and TESS light-curve classification data
 
-The December production-readiness build verified **2,182 signals from 1,995 stars**. It includes the training-only TESS supplement, physical-star quarantine, array checksums and training-fitted scalers. [Rebuild and per-mission evidence](../../AI/evaluations/2026-12-07/lightcurves.md)
-
 ## Current Bronze and Silver work (27 November 2026)
 
 - `bronze/targets.parquet` contains 17,594 catalog signals.
