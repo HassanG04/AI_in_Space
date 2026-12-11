@@ -32,6 +32,10 @@ class ExoplanetDemoTests(unittest.TestCase):
             music = frontend / "audio" / "music"
             music.mkdir(parents=True)
             (music / "track.ogg").write_bytes(b"OggS-test")
+            effects = frontend / "audio" / "effects"
+            effects.mkdir()
+            click = (ROOT / "frontend/public/audio/effects/selection.mp3").read_bytes()
+            (effects / "selection.mp3").write_bytes(click)
             narration = frontend / "audio" / "narration"
             narration.mkdir()
             clip = (ROOT / "frontend/public/audio/narration/starlight-1.mp3").read_bytes()
@@ -47,6 +51,9 @@ class ExoplanetDemoTests(unittest.TestCase):
                             self.assertEqual(response.read(), index)
                     with urlopen(origin + "/assets/demo.js", timeout=5) as response:
                         self.assertIn(response.headers.get_content_type(), {"text/javascript", "application/javascript"})
+                    with urlopen(origin + "/audio/effects/selection.mp3", timeout=5) as response:
+                        self.assertEqual(response.headers.get_content_type(), "audio/mpeg")
+                        self.assertEqual(response.read(), click)
                     with urlopen(origin + "/audio/music/track.ogg", timeout=5) as response:
                         self.assertEqual(response.headers.get_content_type(), "audio/ogg")
                         self.assertEqual(response.read(), b"OggS-test")
@@ -59,7 +66,7 @@ class ExoplanetDemoTests(unittest.TestCase):
                         rows = json.load(response)["results"]
                         self.assertTrue(rows)
                         self.assertTrue(all(row["mission"] == "TESS" for row in rows))
-                    for route in ("/api/unknown", "/assets/missing.js", "/audio/music/missing.ogg",
+                    for route in ("/api/unknown", "/audio/effects/missing.mp3", "/assets/missing.js", "/audio/music/missing.ogg",
                                   "/audio/narration/missing.mp3", "/audio/unlisted.mp3",
                                   "/audio/narration/../../../outside.mp3"):
                         with self.assertRaises(HTTPError) as error:
