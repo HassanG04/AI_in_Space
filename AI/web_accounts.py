@@ -10,7 +10,7 @@ import secrets
 from threading import BoundedSemaphore
 from uuid import UUID
 
-from AI.sql_catalog import catalog_connection, connect, sql_state
+from AI.sql_catalog import catalog_connection, connect, is_transient_connection_error, sql_state
 from AI.permissions import researcher_denial
 
 COOKIE = "__Host-nvip-session"
@@ -259,7 +259,19 @@ def handle_account(handler, path):
             raise RequestError(503, EDIT_UNAVAILABLE if path in ACCOUNT_EDITS else "Account services are unavailable.")
         import pyodbc
         try:
-            db = catalog_connection(server, pyodbc) if path == "/api/web/auth/login" else connect(server)
+            if path == "/api/web/auth/login":
+                try:
+                    db = catalog_connection(server, pyodbc, verify=True)
+                except pyodbc.Error as exc:
+                    if not is_transient_connection_error(exc):
+                        raise
+                    handler.log_error("Sign-in connection unavailable before verification (SQLSTATE %s)", sql_state(exc))
+                    return handler.respond(503, {
+                        "error": "Account service is starting. Please try again shortly.",
+                        "code": "login_not_started",
+                    })
+            else:
+                db = connect(server)
             with closing(db), db, closing(db.cursor()) as cursor:
                 db.timeout = 12
                 status, data, cookie = run_action(cursor, path, method, body, token)
