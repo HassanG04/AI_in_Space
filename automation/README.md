@@ -13,7 +13,7 @@ docker compose ps
 docker compose exec -T n8n n8n import:workflow --separate --input=/workflows/
 ~~~
 
-Initialize the local owner at http://localhost:5678 before importing. Publish the six imported workflows from the n8n editor after checking their Cairo schedules. A local machine must be running for schedules to fire. Collection starts with yesterday UTC. The resume workflow catches up from the last committed source page. A job lock prevents overlapping writes. A deferred source keeps its cursor and respects the provider cooldown. The indexer runs at the end of each harvest or reconciliation.
+Initialize the local owner at http://localhost:5689 before importing. Set NVIP_N8N_PORT in .env to select a different loopback port if needed. Publish the six imported workflows from the n8n editor after checking their Cairo schedules. A local machine must be running for schedules to fire. Collection starts with yesterday UTC. The resume workflow catches up from the last committed source page. A job lock prevents overlapping writes. A deferred source keeps its cursor and respects the provider cooldown. The indexer runs at the end of each harvest or reconciliation.
 
 For a manual dry configuration check, use the report job. The collection job performs real network reads and persists public metadata.
 
