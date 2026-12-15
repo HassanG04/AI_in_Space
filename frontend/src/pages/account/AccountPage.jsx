@@ -204,7 +204,7 @@ function AccountWorkspace({ session, signOut, updateSessionUser }) {
             {returnTo === '/hub' ? 'Back to Exploration Hub' : 'Back to previous page'}
           </Button>
           {session && (
-            <Button variant="destructive" onClick={leaveAccount} disabled={savingProfile || savingPassword}>
+            <Button variant="secondary" className="sign-out" onClick={leaveAccount} disabled={savingProfile || savingPassword}>
               <LogOut size={16} aria-hidden="true" /> Sign out
             </Button>
           )}

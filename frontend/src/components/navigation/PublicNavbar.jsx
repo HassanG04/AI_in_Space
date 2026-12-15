@@ -179,7 +179,7 @@ export default function PublicNavbar({ landing = false }) {
                 <NavLink to="/account" state={location.pathname === '/account' ? location.state : { returnTo: location }}
                   onClick={followLink} data-own-audio>Account and Settings</NavLink>
                 <NavLink to="/accessibility" onClick={followLink} data-own-audio>Accessibility and sound</NavLink>
-                <button type="button" className="button button--destructive" onClick={leaveAccount}>Sign out</button>
+                <button type="button" className="sign-out" onClick={leaveAccount}>Sign out</button>
                 {error && <p role="alert">{error}</p>}
               </div>
             </NavigationDisclosure>
