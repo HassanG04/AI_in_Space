@@ -10,6 +10,7 @@ for (const width of [360, 1366]) {
     await page.route('**/api/web/auth/me', route => route.fulfill({
       json: { user: submissions === 2 ? null : { name, user_id: 'fixture', role: 'explorer' } },
     }));
+    await page.route('**/api/web/auth/delete-check', route => route.fulfill({ json: { available: true } }));
     await page.route('**/api/web/auth/delete', async route => {
       submissions++;
       expect(route.request().headers()['x-nvip-request']).toBe('1');
@@ -104,4 +105,16 @@ test('browser plays a loop and click sound after first gesture despite an unavai
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.levels), { timeout: 18000 }).toEqual({ loop: true, tone: true });
+});
+
+test('a pending database migration does not expose deletion', async ({ page }) => {
+  await page.route('**/api/web/auth/me', route => route.fulfill({
+    json: { user: { name: 'Demo User', role: 'researcher', user_id: 'fixture' } },
+  }));
+  await page.route('**/api/web/auth/delete-check', route => route.fulfill({ json: { available: false } }));
+  const checked = page.waitForResponse('**/api/web/auth/delete-check');
+  await page.goto('/account');
+  await checked;
+  await expect(page.getByRole('heading', { name: 'Profile information' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete account', exact: true })).toHaveCount(0);
 });

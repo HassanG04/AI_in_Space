@@ -25,12 +25,14 @@ ACCOUNT_PATHS = {
     "/api/web/auth/profile",
     "/api/web/auth/password",
     "/api/web/auth/delete",
+    "/api/web/auth/delete-check",
     "/api/workspaces",
     "/api/workspaces/invites",
     "/api/workspaces/join",
 }
 HASH_SLOTS = BoundedSemaphore(2)
-ACCOUNT_EDITS = {"/api/web/auth/profile": "PATCH", "/api/web/auth/password": "POST", "/api/web/auth/delete": "POST"}
+ACCOUNT_EDITS = {"/api/web/auth/profile": "PATCH", "/api/web/auth/password": "POST", "/api/web/auth/delete": "POST",
+                 "/api/web/auth/delete-check": "POST"}
 EDIT_UNAVAILABLE = "Account updates are temporarily unavailable. Try again later."
 
 
@@ -244,6 +246,15 @@ def run_action(cursor, path, method, body, token):
         return 200, {"user": profile(row) if row else None}, None
     if path == "/api/web/auth/profile":
         return update_profile(cursor, body, token)
+    if path == "/api/web/auth/delete-check":
+        if not cursor.execute("EXEC auth.WebSession ?", token).fetchone():
+            raise RequestError(401, "Sign in again.")
+        # Check only when opening account settings. Deployment may precede DBA migration.
+        capability = cursor.execute(
+            "SELECT HAS_PERMS_BY_NAME(N'auth.DeleteWebAccount', 'OBJECT', 'EXECUTE'), "
+            "HAS_PERMS_BY_NAME(N'auth.BeginWebReauth', 'OBJECT', 'EXECUTE')"
+        ).fetchone()
+        return 200, {"available": bool(capability and tuple(capability) == (1, 1))}, None
     if path == "/api/web/auth/delete":
         return delete_account(cursor, body, token)
     if path == "/api/web/auth/password":

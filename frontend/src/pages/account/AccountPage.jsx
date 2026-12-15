@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Accessibility, ArrowLeft, Compass, KeyRound, LogOut, Shield, Telescope, Trash2 } from 'lucide-react';
 import PageShell from '../../components/common/PageShell.jsx';
@@ -24,10 +24,19 @@ function formatError(error, fallback) {
 function DeleteAccount({ name, disabled }) {
   const dialog = useRef(null);
   const opener = useRef(null);
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    submitWorkspace('/web/auth/delete-check', {})
+      .then(result => { if (active) setAvailable(result?.available === true); })
+      .catch(() => { if (active) setAvailable(false); });
+    return () => { active = false; };
+  }, []);
   const [phrase, setPhrase] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  if (!available) return null;
   const expected = 'YES I WANT TO DELETE ' + name;
   const ready = phrase === expected && password.length > 0 && !busy && !disabled;
 

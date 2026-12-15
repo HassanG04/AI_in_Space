@@ -10,6 +10,7 @@ from AI.web_accounts import (
     RequestError,
     credential_form,
     delete_account,
+    run_action,
     digest,
     handle_account,
     profile,
@@ -117,6 +118,17 @@ class WebAccountTests(TestCase):
         for password in ["short", "a" * 129]:
             with self.assertRaises(RequestError):
                 credential_form({"email": "user@example.org", "password": password}, True)
+
+    def test_delete_capability_checks_session_and_both_effective_grants(self):
+        path = "/api/web/auth/delete-check"
+        with self.assertRaises(RequestError):
+            run_action(FakeCursor([None]), path, "POST", {}, "expired")
+        for grants in [(None, 1), (0, 1), (1, 0), (1, 1)]:
+            cursor = FakeCursor([object(), grants])
+            status, body, _ = run_action(cursor, path, "POST", {}, "session")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["available"], grants == (1, 1))
+            self.assertIn("HAS_PERMS_BY_NAME", cursor.calls[-1][0])
 
     def test_delete_requires_session_post_and_same_origin(self):
         path = "/api/web/auth/delete"
