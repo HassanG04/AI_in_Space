@@ -68,6 +68,7 @@ jobs:
             | tar -x -C "$package_dir"
           mkdir "$package_dir/frontend"
           cp -R frontend/dist "$package_dir/frontend/dist"
+          find "$package_dir/frontend/dist/assets" -type f \( -name '*.js' -o -name '*.css' \) -exec gzip -n -k -- {} +
           for chapter in 1 2 3; do
             asset="audio/narration/starlight-$chapter.mp3"
             test -s "$package_dir/frontend/dist/$asset"

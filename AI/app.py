@@ -9,6 +9,7 @@ import json
 from mimetypes import guess_type
 import os
 from pathlib import Path
+import re
 from socket import SHUT_WR
 from threading import BoundedSemaphore, Lock
 from time import monotonic
@@ -117,14 +118,14 @@ def satellite_preview(image):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def respond(self, code, body, kind="application/json", *, cookie=None, headers=None):
+    def respond(self, code, body, kind="application/json", *, cookie=None, headers=None, cache="no-store"):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type",kind)
         self.send_header("Content-Length",str(len(body)))
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Cache-Control","no-store")
+        self.send_header("Cache-Control",cache)
         if headers:
             for name, value in headers.items():
                 self.send_header(name, value)
@@ -243,11 +244,24 @@ class Handler(BaseHTTPRequestHandler):
         )):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
-            if asset.is_relative_to(FRONTEND.resolve()) and asset.is_file():
+            if asset.is_relative_to(FRONTEND.resolve()) and asset.suffix != ".gz" and asset.is_file():
                 audio_types = {".ogg": "audio/ogg", ".mp3": "audio/mpeg"}
                 media_type = audio_types.get(asset.suffix.lower()) or guess_type(asset.name)[0]
                 media_type = media_type or "application/octet-stream"
-                return self.respond(200, asset.read_bytes(), media_type)
+                cache = "no-store"
+                headers = {}
+                if url.path.startswith("/assets/") and re.fullmatch(r".+-[A-Za-z0-9_-]{8}\.[a-z0-9]+", asset.name):
+                    cache = "public, max-age=31536000, immutable"
+                    compressed = asset.with_name(asset.name + ".gz")
+                    if asset.suffix in (".js", ".css") and compressed.is_file():
+                        headers["Vary"] = "Accept-Encoding"
+                        for entry in self.headers.get("Accept-Encoding", "").lower().split(","):
+                            coding, _, quality = entry.strip().partition(";")
+                            if coding.strip() == "gzip" and (not quality or re.fullmatch(r"\s*q\s*=\s*(?:1(?:\.0*)?|0?\.0*[1-9][0-9]*)\s*", quality)):
+                                asset = compressed
+                                headers["Content-Encoding"] = "gzip"
+                                break
+                return self.respond(200, asset.read_bytes(), media_type, headers=headers, cache=cache)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
             return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8")

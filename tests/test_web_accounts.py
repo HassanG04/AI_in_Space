@@ -65,22 +65,52 @@ class WebAccountTests(TestCase):
         user = SimpleNamespace(user_id="1", full_name="Pilot", role="Explorer")
         cursor = FakeCursor([SimpleNamespace(user_id="1", salt=salt, password_hash=verifier), user])
         cursor.close = Mock()
-        db.cursor.return_value = cursor
+        db.cursor.side_effect = [MagicMock(), cursor]
 
         class DriverError(Exception):
             pass
 
+        stale = MagicMock()
+        stale.cursor.return_value.execute.side_effect = DriverError("08S01", "Connection reset")
         with patch.dict("os.environ", {"NVIP_SQL_SERVER": "test.database.windows.net"}), \
              patch.dict("sys.modules", {"pyodbc": SimpleNamespace(Error=DriverError)}), \
-             patch("AI.sql_catalog.connect", side_effect=[DriverError("42000", "(40613)"), db]) as connect, \
+             patch("AI.sql_catalog.connect", side_effect=[DriverError("42000", "(40613)"), stale, db]) as connect, \
              patch("AI.sql_catalog.time.sleep"):
             handle_account(request, "/api/web/auth/login")
 
-        self.assertEqual(connect.call_count, 2)
+        self.assertEqual(connect.call_count, 3)
+        stale.close.assert_called_once()
         self.assertEqual(request.respond.call_args.args, (200, {"user": profile(user)}))
         self.assertIn(COOKIE + "=", request.respond.call_args.kwargs["cookie"])
         self.assertEqual([stmt for stmt, _ in cursor.calls],
                          ["EXEC auth.BeginWebLogin ?", "EXEC auth.OpenWebSession ?,?,?"])
+
+    def test_login_only_marks_pre_verification_outages_for_browser_retry(self):
+        body = b'{"email":"pilot@example.test","password":"fixture"}'
+        headers = Message()
+        headers["X-NVIP-Request"] = "1"
+        headers["Content-Type"] = "application/json"
+        headers["Content-Length"] = str(len(body))
+
+        class DriverError(Exception):
+            pass
+
+        for phase in ("connection", "credentials"):
+            with self.subTest(phase=phase):
+                request = Mock(command="POST", headers=headers, rfile=BytesIO(body))
+                outage = DriverError("08S01", "Connection reset")
+                db = MagicMock()
+                db.cursor.side_effect = [MagicMock(), MagicMock(execute=Mock(side_effect=outage))]
+                with patch.dict("os.environ", {"NVIP_SQL_SERVER": "test.database.windows.net"}), \
+                     patch.dict("sys.modules", {"pyodbc": SimpleNamespace(Error=DriverError)}), \
+                     patch("AI.sql_catalog.connect", side_effect=outage if phase == "connection" else None,
+                           return_value=db) as connect, \
+                     patch("AI.sql_catalog.time.sleep"):
+                    handle_account(request, "/api/web/auth/login")
+                status, data = request.respond.call_args.args
+                self.assertEqual(status, 503)
+                self.assertEqual(data.get("code"), "login_not_started" if phase == "connection" else None)
+                self.assertEqual(connect.call_count, 3 if phase == "connection" else 1)
 
     def test_registration_limits(self):
         for password in ["short", "a" * 129]:

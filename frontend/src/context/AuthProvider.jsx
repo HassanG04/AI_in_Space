@@ -34,7 +34,17 @@ export default function AuthProvider({ children }) {
     return () => controller.abort();
   }, []);
   async function authenticate(action, fields) {
-    const { user, verification_required } = await submitWorkspace('/web/auth/' + action, fields);
+    const endpoint = '/web/auth/' + action;
+    let result;
+    try {
+      result = await submitWorkspace(endpoint, fields);
+    } catch (error) {
+      // The server sends this code only before it reads or changes any account state.
+      if (action !== 'login' || error?.status !== 503 || error.payload?.code !== 'login_not_started') throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      result = await submitWorkspace(endpoint, fields);
+    }
+    const { user, verification_required } = result;
     if (verification_required === true && user === null) return { verificationRequired: true };
     if (!verifiedUser(user)) throw new Error('The account service returned an invalid session.');
     restore.current?.abort();
