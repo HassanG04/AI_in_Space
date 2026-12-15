@@ -68,6 +68,30 @@ const ROUTE_PIECE_SELECTOR = [
   'footer',
 ].join(',');
 
+export function playDisk(video) {
+  if (!video) return;
+  const parent = video.parentElement;
+  function fallback() { parent?.setAttribute('data-fallback', ''); }
+  if (!CSS.supports('mix-blend-mode', 'screen') ||
+      !['mask-image', '-webkit-mask-image'].some(prop => CSS.supports(prop, 'radial-gradient(black,transparent)'))) {
+    fallback();
+    return;
+  }
+  // Some mobile engines leave play() pending when a codec cannot start.
+  // A delayed first frame should still show the transparent horizon.
+  const deadline = window.setTimeout(() => {
+    if (video.readyState < 2) fallback();
+  }, 1800);
+  video.onerror = fallback;
+  void video.play().then(() => {
+    clearTimeout(deadline);
+    parent?.removeAttribute('data-fallback');
+  }, error => {
+    clearTimeout(deadline);
+    if (error.name !== 'AbortError') fallback();
+  });
+}
+
 function createMobileVideoPortal() {
   const host = document.createElement('div');
   host.className = 'auth-exit-portal';
@@ -82,7 +106,7 @@ function createMobileVideoPortal() {
   video.src = DISK_VIDEO_SRC;
   host.append(video);
   document.body.append(host);
-  void video.play().catch(() => {});
+  playDisk(video);
   return host;
 }
 

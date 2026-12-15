@@ -3,7 +3,7 @@ import { useBlocker, useLocation, useNavigation } from 'react-router-dom';
 import { motionIsReduced, useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
 import { scrollToPosition } from '../../hooks/scrollSection.js';
 import {
-  accretionEnter,
+  accretionEnter, playDisk,
   accretionExit,
   accretionExitViewport,
   consumeAuthVerifiedTransition,
@@ -45,7 +45,7 @@ function playPortalVideo(video) {
     video.load();
   }
   video.currentTime = 0;
-  void video.play().catch(() => {});
+  playDisk(video);
 }
 
 function scrollDestinationsIntoFrame() {
@@ -216,7 +216,7 @@ export default function RouteTransition({ children }) {
     if (phase === 'arriving') {
       if (fromAuth.current) {
         setUnderlay(true);
-        void portalVideo.current?.play().catch(() => {});
+        playDisk(portalVideo.current);
         const enterDuration = 1320;
         const cancelEnter = accretionEnter(content.current, enterDuration);
         const cancelVeil = animate(
