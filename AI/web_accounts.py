@@ -24,12 +24,13 @@ ACCOUNT_PATHS = {
     "/api/web/auth/logout",
     "/api/web/auth/profile",
     "/api/web/auth/password",
+    "/api/web/auth/delete",
     "/api/workspaces",
     "/api/workspaces/invites",
     "/api/workspaces/join",
 }
 HASH_SLOTS = BoundedSemaphore(2)
-ACCOUNT_EDITS = {"/api/web/auth/profile": "PATCH", "/api/web/auth/password": "POST"}
+ACCOUNT_EDITS = {"/api/web/auth/profile": "PATCH", "/api/web/auth/password": "POST", "/api/web/auth/delete": "POST"}
 EDIT_UNAVAILABLE = "Account updates are temporarily unavailable. Try again later."
 
 
@@ -168,6 +169,40 @@ def update_profile(cursor, body, token):
     return 200, {"user": profile(updated)}, None
 
 
+def verify_current(cursor, token, current_password):
+    reauth = cursor.execute("EXEC auth.BeginWebReauth ?", token).fetchone()
+    if reauth is None:
+        return None, (429, {"error": "Too many password attempts. Try again in 10 minutes."}, None)
+    verifier = pbkdf2_hmac("sha256", current_password.encode("utf-8"), bytes(reauth.salt), 600000).hex()
+    if not compare_digest(reauth.password_hash, verifier):
+        # Return normally so the shared failed-attempt counter commits.
+        return None, (401, {"error": "Current password is incorrect."}, None)
+    return verifier, None
+
+
+def delete_account(cursor, body, token):
+    password, confirmation = body.get("current_password"), body.get("confirmation")
+    if set(body) != {"current_password", "confirmation"} or not isinstance(password, str) or not 1 <= len(password) <= 128:
+        raise RequestError(400, "Enter your current password and confirmation.")
+    user = cursor.execute("EXEC auth.WebSession ?", token).fetchone()
+    if user is None:
+        raise RequestError(401, "Sign in again.")
+    if confirmation != "YES I WANT TO DELETE " + user.full_name:
+        raise RequestError(400, "Enter the confirmation exactly as shown.")
+    if not HASH_SLOTS.acquire(blocking=False):
+        raise RequestError(429, "Account service is busy. Try again shortly.")
+    try:
+        verifier, failure = verify_current(cursor, token, password)
+        if failure:
+            return failure
+        result = cursor.execute("EXEC auth.DeleteWebAccount ?,?,?", token, verifier, confirmation).fetchone()
+        if result is None or not result.deleted:
+            raise RequestError(503, EDIT_UNAVAILABLE)
+        return 200, {"deleted": True, "user": None}, session_cookie("")
+    finally:
+        HASH_SLOTS.release()
+
+
 def update_password(cursor, body, token):
     current_password = body.get("current_password")
     new_password = body.get("new_password")
@@ -180,13 +215,9 @@ def update_password(cursor, body, token):
     if not HASH_SLOTS.acquire(blocking=False):
         raise RequestError(429, "Account service is busy. Try again shortly.")
     try:
-        reauth = cursor.execute("EXEC auth.BeginWebReauth ?", token).fetchone()
-        if reauth is None:
-            return 429, {"error": "Too many password attempts. Try again in 10 minutes."}, None
-        old_verifier = pbkdf2_hmac("sha256", current_password.encode("utf-8"), bytes(reauth.salt), 600000).hex()
-        if not compare_digest(reauth.password_hash, old_verifier):
-            # Commit the failed attempt without writing credentials or a session.
-            return 401, {"error": "Current password is incorrect."}, None
+        old_verifier, failure = verify_current(cursor, token, current_password)
+        if failure:
+            return failure
         new_salt = secrets.token_bytes(16)
         new_verifier = pbkdf2_hmac("sha256", new_password.encode("utf-8"), new_salt, 600000).hex()
         new_token = secrets.token_urlsafe(32)
@@ -213,6 +244,8 @@ def run_action(cursor, path, method, body, token):
         return 200, {"user": profile(row) if row else None}, None
     if path == "/api/web/auth/profile":
         return update_profile(cursor, body, token)
+    if path == "/api/web/auth/delete":
+        return delete_account(cursor, body, token)
     if path == "/api/web/auth/password":
         return update_password(cursor, body, token)
     current = cursor.execute("EXEC auth.WebSession ?", token).fetchone()
@@ -292,6 +325,8 @@ def handle_account(handler, path):
                 (2601, 409, conflict_msg),
                 (51013, 401, "Sign in again."),
                 (51015, 401, "Current password is incorrect."),
+                (51016, 409, "Your name changed. Refresh and confirm again."),
+                (51017, 409, "Ask an administrator to transfer your shared workspaces before deleting this account."),
                 (51001, 403, "Workspace access denied."),
                 (51014, 400, "Invitation invalid or expired."),
             ):
