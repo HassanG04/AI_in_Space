@@ -27,10 +27,20 @@ for (const width of [360, 1366]) {
     await profile.click();
     const out = page.locator('.profile-menu button');
     await expect(out).toBeVisible();
-    for (const button of [out, page.locator('.account-actions button')]) {
-      const color = await button.evaluate(el => getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
-      expect(color[0]).toBeGreaterThan(color[1]);
+    const style = el => {
+      const css = getComputedStyle(el);
+      return [css.padding, css.borderWidth, css.borderRadius, css.fontSize, css.fontWeight,
+        css.backgroundColor, css.justifyContent, css.marginTop, el.offsetHeight];
+    };
+    const accountOut = page.locator('.account-actions button');
+    for (const button of [out, accountOut]) {
+      const color = await button.evaluate(el => getComputedStyle(el).color.match(/\d+/g).map(Number));
+      expect(color[0]).toBeGreaterThan(Math.max(color[1], color[2]));
     }
+    const neighbor = page.locator('.profile-menu a').last();
+    expect(await out.evaluate(style)).toEqual(await neighbor.evaluate(style));
+    expect(await out.evaluate(el => el.offsetWidth)).toBe(await neighbor.evaluate(el => el.offsetWidth));
+    expect(await accountOut.evaluate(style)).toEqual(await page.locator('.account-actions a').evaluate(style));
     await page.keyboard.press('Escape');
     if (await page.getByRole('button', { name: 'Close menu' }).isVisible()) await page.keyboard.press('Escape');
     const open = page.getByRole('button', { name: 'Delete account', exact: true });

@@ -215,9 +215,8 @@ html:is([data-text-scale="150"], [data-text-scale="200"]) .workspace-full.worksp
 .navigation-header .navbar .profile-initials:is(:hover, [aria-expanded="true"]) {
   background: color-mix(in srgb, var(--accent) 25%, var(--midnight));
 }
-.navigation-header .profile-menu button.button--destructive {
-  background: var(--error);
-  color: var(--deep-space);
-  justify-content: center;
-  margin-top: var(--space-2);
+.navigation-header .profile-menu button.sign-out {
+  --radius-button: var(--radius-input);
+  border: 0;
+  color: var(--error);
 }
