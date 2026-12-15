@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigation } from 'react-router-dom';
 import { motionIsReduced, useReducedMotion } from '../../features/accessibility/useReducedMotion.js';
+import { useAudio } from '../../features/audio/context.js';
 import { scrollToPosition } from '../../hooks/scrollSection.js';
 import {
   accretionEnter, playDisk,
@@ -65,6 +66,7 @@ function setUnderlay(active) {
 }
 
 export default function RouteTransition({ children }) {
+  const { infall } = useAudio();
   const location = useLocation();
   const navigation = useNavigation();
   const reduced = useReducedMotion();
@@ -132,6 +134,7 @@ export default function RouteTransition({ children }) {
       const disk = account?.querySelector('.auth-disk');
       const isAuthDeparture = Boolean(account && disk);
       const useBlackHole = isAuthDeparture || homeShowcase;
+      if (useBlackHole) infall(isAuthDeparture ? 1120 : 1080);
       fromAuth.current = useBlackHole;
       homeShowcasePending.current = homeShowcase;
 
@@ -294,7 +297,7 @@ export default function RouteTransition({ children }) {
     }
 
     portalVideo.current?.pause();
-  }, [phase, reduced]);
+  }, [phase, reduced, infall]);
 
   useLayoutEffect(() => {
     if (phase !== 'covered' || navigation.state !== 'idle') return;

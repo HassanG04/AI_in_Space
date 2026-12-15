@@ -104,6 +104,7 @@ export default function AudioProvider({ children }) {
     preview: engine.preview,
     play: engine.play,
     press: engine.press,
+    infall: engine.infall,
     onNavigationClick,
     select: engine.select,
     activate: engine.activate,

@@ -196,6 +196,7 @@ export default function AuthPage({ register = false }) {
       }
       clearTimeout(progress);
       const exitStart = performance.now();
+      audio?.infall?.(680);
       await pull.suckIn();
       performance.measure('nvip:login-exit', { start: exitStart });
       performance.measure('nvip:login-to-navigation', { start });

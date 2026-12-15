@@ -1,3 +1,5 @@
+import { streamParticles } from './accretionTrails.js';
+
 let authVerifiedTransition = false;
 let homeShowcaseTransition = false;
 
@@ -204,7 +206,10 @@ export function beginAuthVerificationPull(layout, disk) {
     entries.push({ element, dx, dy });
   }
 
+  const stopDust = streamParticles(entries.map(({ element }) => element), x, y, 1500, true);
+
   function snapshotAndCancel() {
+    stopDust();
     const snapshots = entries.map(({ element, dx, dy }) => {
       const style = window.getComputedStyle(element);
       return {
@@ -222,6 +227,7 @@ export function beginAuthVerificationPull(layout, disk) {
 
   async function suckIn() {
     const { snapshots, diskScale } = snapshotAndCancel();
+    const endTrails = streamParticles(entries.map(({ element }) => element), x, y, 680);
     const suckAnims = [];
     for (const item of snapshots) {
       suckAnims.push(
@@ -247,6 +253,7 @@ export function beginAuthVerificationPull(layout, disk) {
       ]);
       markAuthVerifiedTransition();
     } finally {
+      endTrails();
       layout.dataset.departing = 'false';
       portal?.remove();
       suckAnims.forEach((a) => a.cancel());
@@ -300,6 +307,7 @@ export function accretionExit(layout, disk, duration = 1120) {
     );
   }
   const pieces = visiblePieces(layout);
+  const endTrails = streamParticles(pieces.map(([el]) => el), x, y, duration);
   pieces.forEach(([element, box], index) => {
     const dx = x - box.left - box.width / 2;
     const dy = y - box.top - box.height / 2;
@@ -338,6 +346,7 @@ export function accretionExit(layout, disk, duration = 1120) {
     x,
     y,
     cancel() {
+      endTrails();
       animations.forEach((animation) => animation.cancel());
       portal?.remove();
     },
@@ -376,6 +385,7 @@ export function accretionExitViewport(root, duration = 1080) {
     );
   });
 
+  const endTrails = streamParticles(pieces.map(([el]) => el), cx, cy, duration);
   const media = root.querySelectorAll('.landing-hero-media, .hub-horizon');
   media.forEach((node) => {
     if (typeof node.animate === 'function') {
@@ -387,6 +397,7 @@ export function accretionExitViewport(root, duration = 1080) {
 
   return {
     cancel() {
+      endTrails();
       animations.forEach((animation) => animation.cancel());
     },
   };
