@@ -7,9 +7,12 @@ import { collections, crossref, lookup, refresh, sourcePage } from '../pilot/src
 import { HttpError, textField } from '../pilot/src/http.mjs';
 import { defaultModel, evidence, indexNew, passageId, fuse } from './indexer.mjs';
 
+const native = process.env.NVIP_NATIVE_HOST === '1';
+const localBind = native ? '127.0.0.1' : undefined;
+const encoder = native ? 'http://127.0.0.1:8793/' : 'http://encoder:8793/';
 const model=process.env.NVIP_FEED_ENCODER || defaultModel;
 const callEncoder=async (action,payload,timeout)=>{
-  const response=await fetch('http://encoder:8793/'+action,{
+  const response=await fetch(encoder+action,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
     signal:AbortSignal.timeout(timeout)
   });
@@ -66,7 +69,7 @@ export async function reviews(sql,input) {
   });
 }
 async function reviewSet(sql) {
-  try {return await reviews(sql,await readFile('/review/questions.jsonl','utf8'));}
+  try {return await reviews(sql,await readFile(native ? '/var/lib/nvip-feed/review/questions.jsonl' : '/review/questions.jsonl','utf8'));}
   catch(e) { if(e.code==='ENOENT') return []; throw e; }
 }
 async function measure(sql,rows,name) {
@@ -162,7 +165,7 @@ if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   if(!token || token.length<32) throw Error('Set a random NVIP_PAPER_TOKEN of at least 32 characters');
   const pool=new pg.Pool({max:6,connectionTimeoutMillis:5000,statement_timeout:15000});
   const sql=async(q,args=[])=>(await pool.query(q,args)).rows;
-  server(req=>readApi(sql,token,req)).listen(8791);
+  server(req=>readApi(sql,token,req)).listen(8791,localBind);
   // Isolated operator port. Only the read API is published on the host.
-  server(req=>run(pool,req)).listen(8792);
+  server(req=>run(pool,req)).listen(8792,localBind);
 }

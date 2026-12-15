@@ -12,7 +12,8 @@ from pathlib import Path
 
 BASE = "e5-614241f6"
 REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
-ROOT = Path("/models")
+NATIVE = os.getenv("NVIP_NATIVE_HOST") == "1"
+ROOT = Path("/var/lib/nvip-encoder" if NATIVE else "/models")
 current = None
 lock = threading.Lock()
 
@@ -167,4 +168,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", 8793), Handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1" if NATIVE else "0.0.0.0", 8793), Handler).serve_forever()
