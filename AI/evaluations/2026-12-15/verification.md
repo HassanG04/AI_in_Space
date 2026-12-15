@@ -38,4 +38,4 @@ Six inactive workflows were imported and enumerated in local n8n. PostgreSQL ini
 
 ## Release decision
 
-Keep the branch under review. The existing Azure homepage and health endpoint returned HTTP 200 on commit 6a44d27. A separate public catalog request returned HTTP 503. Health alone does not establish SQL availability. No Azure settings or production weights changed. To roll back local feed integration, unset the two optional paper service environment variables and restart the backend. Confirm local research sources and researcher access checks still work.
+Keep the branch under review. The existing Azure homepage and health endpoint returned HTTP 200 on commit 6a44d27. The first public catalog request returned HTTP 503. A repeat of /api/catalog?limit=1 returned HTTP 200 with source azure-sql. The original cause remains unconfirmed. Health alone does not establish SQL availability. No Azure settings or production weights changed. To roll back local feed integration, unset the two optional paper service environment variables and restart the backend. Confirm local research sources and researcher access checks still work.
