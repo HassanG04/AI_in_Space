@@ -1,11 +1,5 @@
 # Kepler and TESS light-curve classification data
 
-## Download the Gold training dataset
-
-The published Gold dataset contains 2,208 processed Kepler and TESS signals from 2,021 mission/star IDs. The archive includes phase-folded arrays, Parquet metadata, provenance, split assignments and per-file checksums. [Download the dataset and SHA-256 checksum](https://github.com/HassanG04/AI_in_Space/releases/tag/lightcurves-gold-2026-12-12) · [Data card](gold-release.md)
-
-Use the [Gold builder](../../scripts/build_restored_lightcurves.py) to regenerate the views from the verified MAST cache and the [release packager](../../scripts/package_lightcurve_gold.py) to validate and bundle the outputs.
-
 ## Current Bronze and Silver work (27 November 2026)
 
 - `bronze/targets.parquet` contains 17,594 catalog signals.
