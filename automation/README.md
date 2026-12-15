@@ -2,6 +2,8 @@
 
 This local Compose stack runs independently of Azure SQL. The public backend keeps its local research collection until a private index is configured. Do not enable both this scheduler and the pilot Worker cron for the same data.
 
+For an always-on machine without Docker, use the [private Linux deployment](native/README.md). Choose one active scheduler.
+
 ## Local installation
 
 Run the commands below in the automation directory. Generate independent random values of at least 32 bytes for PAPER_DB_PASSWORD, FEED_DB_PASSWORD and NVIP_PAPER_TOKEN in the ignored .env file. Never reuse production credentials. Optionally set CROSSREF_CONTACT to the project's contact address. Pin N8N_TAG to the tested deployment image before transferring to an always-on host.

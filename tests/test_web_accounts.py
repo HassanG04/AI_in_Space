@@ -9,6 +9,8 @@ from AI.web_accounts import (
     COOKIE,
     RequestError,
     credential_form,
+    delete_account,
+    run_action,
     digest,
     handle_account,
     profile,
@@ -116,6 +118,55 @@ class WebAccountTests(TestCase):
         for password in ["short", "a" * 129]:
             with self.assertRaises(RequestError):
                 credential_form({"email": "user@example.org", "password": password}, True)
+
+    def test_delete_capability_checks_session_and_both_effective_grants(self):
+        path = "/api/web/auth/delete-check"
+        with self.assertRaises(RequestError):
+            run_action(FakeCursor([None]), path, "POST", {}, "expired")
+        for grants in [(None, 1), (0, 1), (1, 0), (1, 1)]:
+            cursor = FakeCursor([object(), grants])
+            status, body, _ = run_action(cursor, path, "POST", {}, "session")
+            self.assertEqual(status, 200)
+            self.assertEqual(body["available"], grants == (1, 1))
+            self.assertIn("HAS_PERMS_BY_NAME", cursor.calls[-1][0])
+
+    def test_delete_requires_session_post_and_same_origin(self):
+        path = "/api/web/auth/delete"
+        headers = Message()
+        headers["X-NVIP-Request"] = "1"
+        headers["Content-Type"] = "application/json"
+        headers["Content-Length"] = "2"
+        for method, site, status in [("GET", "same-origin", 405), ("POST", "cross-site", 403),
+                                     ("POST", "same-site", 403), ("POST", "same-origin", 401)]:
+            request = Mock(command=method, headers=Message(), rfile=BytesIO(b"{}"))
+            for key, value in headers.items():
+                request.headers[key] = value
+            request.headers["Sec-Fetch-Site"] = site
+            with patch("AI.web_accounts.connect") as connect:
+                handle_account(request, path)
+                connect.assert_not_called()
+            self.assertEqual(request.respond.call_args.args[0], status)
+
+    def test_delete_exact_identity_password_and_cookie_expiry(self):
+        user = SimpleNamespace(full_name="Demo User")
+        salt = bytes(16)
+        verifier = pbkdf2_hmac("sha256", b"fixture", salt, 600000).hex()
+        credentials = SimpleNamespace(salt=salt, password_hash=verifier)
+        body = {"confirmation": "YES I WANT TO DELETE Demo User", "current_password": "fixture"}
+        for change in [{"confirmation": body["confirmation"] + " "}, {"user_id": "other"}, {"confirmation": ""}]:
+            cursor = FakeCursor([user])
+            with self.assertRaises(RequestError):
+                delete_account(cursor, {**body, **change}, "session")
+            self.assertLessEqual(len(cursor.calls), 1)
+        for result, status in [(None, 429), (credentials, 401)]:
+            cursor = FakeCursor([user, result])
+            self.assertEqual(delete_account(cursor, {**body, "current_password": "wrong"}, "session")[0], status)
+            self.assertEqual(len(cursor.calls), 2)
+        cursor = FakeCursor([user, credentials, SimpleNamespace(deleted=True)])
+        status, data, cookie = delete_account(cursor, body, "session")
+        self.assertEqual((status, data), (200, {"deleted": True, "user": None}))
+        self.assertIn("Max-Age=0", cookie)
+        self.assertEqual(cursor.calls[-1], ("EXEC auth.DeleteWebAccount ?,?,?", ("session", verifier, body["confirmation"])))
 
     def test_profile_includes_email(self):
         row = SimpleNamespace(user_id="u-1", full_name="Ada Lovelace", email="ada@example.org", role="Researcher")
