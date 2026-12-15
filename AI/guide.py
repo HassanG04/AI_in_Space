@@ -57,6 +57,8 @@ def evidence(payload):
             return []
         from AI.rag.multilingual import get_index
         index = get_index(directory)
+        if os.environ.get("NVIP_ARABIC_CONTEXT_PILOT") == "1":
+            return index.contextual_evidence(question)
         if os.environ.get("NVIP_ARABIC_RETRIEVAL_PILOT") == "1":
             return index.arabic_evidence(question)
         return index.evidence(question, full_attribution=True)

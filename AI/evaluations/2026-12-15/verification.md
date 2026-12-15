@@ -1,5 +1,7 @@
 # December 15 development verification
 
+The [follow-up experiments](diagnosis.md) cover additional city training pairs, building gain and loss, Arabic excerpt expansion, English generation and the completed Crossref retry.
+
 ## Website
 
 The sign-in form preloads the hub module during authentication and keeps the full animation. The account API checks a pooled connection before credential verification, bounds connection retries and returns login_not_started only for failures before database account work. Set NVIP_LOGIN_TIMINGS=1 with INFO logging for aggregate timing collection. Never log the submitted form. Code paths for app startup and credential hashing still need real Azure timings.
