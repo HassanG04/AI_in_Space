@@ -15,6 +15,19 @@ docker compose exec -T n8n n8n import:workflow --separate --input=/workflows/
 
 Initialize the local owner at http://localhost:5689 before importing. Set NVIP_N8N_PORT in .env to select a different loopback port if needed. Publish the six imported workflows from the n8n editor after checking their Cairo schedules. A local machine must be running for schedules to fire. Collection starts with yesterday UTC. The resume workflow catches up from the last committed source page. A job lock prevents overlapping writes. A deferred source keeps its cursor and respects the provider cooldown. The indexer runs at the end of each harvest or reconciliation.
 
+## Operations and recovery
+
+The six workflows accept both a schedule and a manual start from the editor. All times use Africa/Cairo. Collection is daily at 02:00, notices at 04:00 and catch-up at 06:30, 12:30 and 18:30. Evaluation and reporting run on Fridays at 05:00 and 05:30. Training runs on the first day of the month at 01:00, conditional on the review threshold.
+
+Use the following from PowerShell to check progress. Replace the model argument when an approved encoder changes.
+
+~~~powershell
+docker compose exec -T n8n n8n list:workflow --active=true
+Get-Content -Raw verify.sql | docker compose exec -T database psql -U nvip_feed -d papers -v model=e5-614241f6
+~~~
+
+Check each source independently. A completed workflow can report deferred if an upstream provider sets a cooldown. Catch-up retains its page cursor and respects retry_after. A database lock rejects concurrent jobs. Let the running job finish before trying again. A healthy scheduler alone cannot establish that the search index is current.
+
 For a manual dry configuration check, use the report job. The collection job performs real network reads and persists public metadata.
 
 ~~~sh

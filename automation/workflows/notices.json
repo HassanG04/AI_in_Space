@@ -39,10 +39,32 @@
           "timeout": 1800000
         }
       }
+    },
+    {
+      "id": "3c106e85-4d3b-5e31-bc33-f006cd0c2b6e",
+      "name": "Run on demand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
     "Cairo schedule": {
+      "main": [
+        [
+          {
+            "node": "NVIP notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run on demand": {
       "main": [
         [
           {

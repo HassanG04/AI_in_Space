@@ -39,10 +39,32 @@
           "timeout": 3900000
         }
       }
+    },
+    {
+      "id": "5c380825-931b-51e1-ac37-74386c482308",
+      "name": "Run on demand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
     "Cairo schedule": {
+      "main": [
+        [
+          {
+            "node": "NVIP train",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run on demand": {
       "main": [
         [
           {

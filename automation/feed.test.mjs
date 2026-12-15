@@ -40,6 +40,9 @@ test('all scheduler actions use the internal job port',()=>{
     const flow=JSON.parse(readFileSync(new URL('./workflows/'+job+'.json',import.meta.url)));
     assert.equal(flow.settings.timezone,'Africa/Cairo');
     assert.equal(flow.nodes[1].parameters.url,'http://feed:8792/jobs/'+job);
+    assert.equal(flow.nodes[2].type,'n8n-nodes-base.manualTrigger');
+    assert.deepEqual(flow.connections['Run on demand'],flow.connections['Cairo schedule']);
+    assert.equal(flow.connections['Cairo schedule'].main[0][0].node,flow.nodes[1].name);
     assert.equal(flow.active,false);
   }
 });

@@ -34,7 +34,9 @@ Run `python scripts/replay_paper_ranking.py` from the repository root to regener
 
 The final default Python suite ran 302 tests with 236 passes and 66 skips. The imagery environment separately exercised the two neural transit checks and both vegetation checks. The frontend passed lint, 135 unit tests and the production build. Six local feed tests and three encoder checks passed. Browser coverage above uses a controlled account service. Production login latency, public research freshness and signed-in model quality still need separate measurement.
 
-Six inactive workflows were imported and enumerated in local n8n. PostgreSQL initialized the paper schema and pgvector, and a local role check read the empty job and vector tables. The first collection attempt failed because the interrupted database initialization left no host authentication rule for the feed container. No validated ingestion or retriever update has taken place. Keep schedules inactive until an administrator verifies connectivity, recovery, duplicate suppression and withdrawals in the installed stack.
+The private feed now uses password authentication for its limited role on the local Docker storage network. Six n8n workflows were published and appeared in the scheduler after a restart. The team can check actual source freshness with [the read-only report](../../../automation/verify.sql). The installation needs a running computer and Docker. No Azure connection to the laptop is configured.
+
+The December 15 first harvest stored 19 arXiv, two NASA NTRS and two Crossref records for 21 distinct searchable works. Ten eligible abstracts produced 26 unique indexed excerpts. A manual n8n replay indexed zero duplicates. The Crossref daily notice scan advanced two pages on replay and then deferred for provider cooldown. Three other source checkpoints covered the last complete UTC day. The local Python feed client found articles for TESS, lunar and light curves, resolved the records by ID and verified seven quote lookups across English and Arabic queries. These are smoke checks, not an independent quality evaluation.
 
 ## Release decision
 
