@@ -35,15 +35,17 @@ export default function AuthProvider({ children }) {
   }, []);
   async function authenticate(action, fields) {
     const endpoint = '/web/auth/' + action;
+    const started = performance.now();
     let result;
     try {
       result = await submitWorkspace(endpoint, fields);
     } catch (error) {
       // The server sends this code only before it reads or changes any account state.
-      if (action !== 'login' || error?.status !== 503 || error.payload?.code !== 'login_not_started') throw error;
+      if (action !== 'login' || error?.status !== 503 || error.payload?.code !== 'login_not_started' || performance.now() - started > 13000) throw error;
       await new Promise(resolve => setTimeout(resolve, 1000));
       result = await submitWorkspace(endpoint, fields);
     }
+    performance.measure('nvip:account-request', { start: started });
     const { user, verification_required } = result;
     if (verification_required === true && user === null) return { verificationRequired: true };
     if (!verifiedUser(user)) throw new Error('The account service returned an invalid session.');

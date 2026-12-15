@@ -1,3 +1,4 @@
+import { playInfall } from './infall.js';
 import { defaultPreferences } from './preferences.js';
 import { createAtmosphere, soundscapes } from './soundscape.js';
 import { playScientificSequence } from './scientificVoice.js';
@@ -43,6 +44,7 @@ export function createAudioEngine({
   let pendingStarted = -Infinity;
   let settlePending = null;
   let resumeTimer = null;
+  let stopInfall;
   let voice = null;
   let visible = true;
   let activated = false;
@@ -294,6 +296,7 @@ export function createAudioEngine({
     atmosphereRequested = false;
     failedTrack = undefined;
     lastTone = -Infinity;
+    stopInfall?.();
     stopVoice();
     atmosphere.stop();
     endScience('interrupted', true, false);
@@ -321,6 +324,7 @@ export function createAudioEngine({
     if (!preferences.enabled || !visible) return null;
     endNarration(true);
     endScience('interrupted', true, false);
+    stopInfall?.();
     stopVoice();
     const request = { owner, onEnd };
     science = request;
@@ -390,7 +394,10 @@ export function createAudioEngine({
       if (narration && (narration.media ? !next.effectsVolume : !speechLevel)) endNarration(true);
       if (narration?.bus) narration.bus.gain.value = next.effectsVolume / 100;
       else if (narration?.media) narration.media.volume = next.effectsVolume / 100;
-      if (!next.effects || !next.effectsVolume) stopVoice();
+      if (!next.effects || !next.effectsVolume) {
+        stopInfall?.();
+        stopVoice();
+      }
       if (!next.hoverEffects && voice?.event === audioEvents.hover) stopVoice();
       syncAmbient();
       notify();
@@ -398,6 +405,7 @@ export function createAudioEngine({
     setVisible(next) {
       visible = next;
       if (!visible) {
+        stopInfall?.();
         stopVoice();
         lastTone = -Infinity;
         endScience('interrupted', true);
@@ -415,6 +423,12 @@ export function createAudioEngine({
       await unlock(true, !atmosphereRequested);
       return revision === atPress && play(cue, direction);
     },
+    infall(duration) {
+      if (!visible || !preferences.enabled || !preferences.effects || !preferences.effectsVolume ||
+          narration || science) return;
+      stopInfall?.();
+      stopInfall = playInfall(context, duration, preferences.effectsVolume / 100);
+    },
     hover: () => play(audioEvents.hover),
     activate: () => unlock(true, true),
     startSonification,
@@ -424,6 +438,7 @@ export function createAudioEngine({
       if (!preferences.enabled || !channelReady || !visible || science) return false;
       if (narration?.owner === owner) return true;
       endNarration(true);
+      stopInfall?.();
       stopVoice();
       const bus = narrationOutput(media);
       if (media && !bus) media.volume = preferences.effectsVolume / 100;

@@ -42,6 +42,7 @@ from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
 from AI.pilot_identity import edge_role
 from AI.request_access import scientific_denial, verified_role
 from AI import guide
+from AI.rag import feed
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -173,7 +174,17 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path == "/api/pilot/capabilities":
-            return self.respond(200, {"recovery": False, "paper_feed": False})
+            return self.respond(200, {"recovery": False, "paper_feed": bool(feed.endpoint())})
+        if url.path == "/api/research/paper-sync":
+            sync = feed.request("paper-sync")
+            if not sync or not isinstance(sync.get("sources"), list):
+                return self.respond(503, {"error": "Paper synchronization status unavailable."})
+            return self.respond(200, {
+                "expected_sources": sync.get("expected_sources", []),
+                "sources": [{"source": s.get("source"), "last_success": s.get("last_success"),
+                             "last_error": "unavailable" if s.get("last_error") else None}
+                            for s in sync["sources"] if isinstance(s, dict)],
+            })
         if url.path in (KNOWLEDGE, PAPERS):
             return serve_discovery(self, url, RESEARCH_SLOT)
         if url.path == STUDENT_OVERVIEW_ROUTE:
@@ -202,6 +213,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path=="/api/health":
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
                                      "deployment_commit":DEPLOYMENT_COMMIT,
+                                     "research_index": "local+feed-configured" if feed.endpoint() else "local",
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_models":self.server.satellite_models,
                                      "urban_vegetation": False,

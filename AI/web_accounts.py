@@ -7,6 +7,8 @@ import json
 import os
 import re
 import secrets
+import time
+import logging
 from threading import BoundedSemaphore
 from uuid import UUID
 
@@ -134,6 +136,7 @@ def authenticate(cursor, body, register, *, browser=True):
             registered = cursor.execute("EXEC auth.RegisterWebUser ?,?,?,?,?", email, name.strip(), role, salt, verifier).fetchone()
             if not browser:
                 return 201, {"user": api_profile(registered)}, None
+        verify_start = time.perf_counter()
         row = cursor.execute("EXEC auth.BeginWebLogin ?", email).fetchone()
         if not register or row is None:
             verifier = pbkdf2_hmac("sha256", password, bytes(row.salt) if row else bytes(16), 600000).hex()
@@ -141,7 +144,11 @@ def authenticate(cursor, body, register, *, browser=True):
             # Caller commits the attempt counter even when verification fails.
             return 401, {"error": "Username or password is incorrect"}, None
         token = secrets.token_urlsafe(32)
+        session_start = time.perf_counter()
         current = cursor.execute("EXEC auth.OpenWebSession ?,?,?", row.user_id, verifier, digest(token)).fetchone()
+        if not register and os.environ.get("NVIP_LOGIN_TIMINGS") == "1":
+            logging.getLogger(__name__).info("login verify_ms=%.1f session_ms=%.1f",
+                1000 * (session_start - verify_start), 1000 * (time.perf_counter() - session_start))
         if not browser:
             return 200, {"user": api_profile(current), "session_token": token, "expires_in_seconds": 43200}, None
         return (201 if register else 200), {"user": profile(current)}, session_cookie(token)
@@ -261,7 +268,10 @@ def handle_account(handler, path):
         try:
             if path == "/api/web/auth/login":
                 try:
+                    connect_start = time.perf_counter()
                     db = catalog_connection(server, pyodbc, verify=True)
+                    if os.environ.get("NVIP_LOGIN_TIMINGS") == "1":
+                        handler.log_message("login connect_ms=%.1f", 1000 * (time.perf_counter() - connect_start))
                 except pyodbc.Error as exc:
                     if not is_transient_connection_error(exc):
                         raise
