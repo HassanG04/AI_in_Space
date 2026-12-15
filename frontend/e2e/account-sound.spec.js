@@ -41,6 +41,23 @@ for (const width of [360, 1366]) {
     expect(await out.evaluate(style)).toEqual(await neighbor.evaluate(style));
     expect(await out.evaluate(el => el.offsetWidth)).toBe(await neighbor.evaluate(el => el.offsetWidth));
     expect(await accountOut.evaluate(style)).toEqual(await page.locator('.account-actions a').evaluate(style));
+    const highlight = await out.evaluate(el => {
+      const sample = document.createElement('span');
+      sample.style.backgroundColor = 'color-mix(in srgb, var(--error) 14%, var(--midnight))';
+      el.append(sample);
+      const color = getComputedStyle(sample).backgroundColor;
+      sample.remove();
+      return color;
+    });
+    const red = await out.evaluate(el => getComputedStyle(el).color);
+    await out.hover();
+    await expect(out).toHaveCSS('background-color', highlight);
+    await page.mouse.move(0, 0);
+    await neighbor.focus();
+    await page.keyboard.press('Tab');
+    await expect(out).toBeFocused();
+    await expect(out).toHaveCSS('background-color', highlight);
+    await expect(out).toHaveCSS('outline-color', red);
     await page.keyboard.press('Escape');
     if (await page.getByRole('button', { name: 'Close menu' }).isVisible()) await page.keyboard.press('Escape');
     const open = page.getByRole('button', { name: 'Delete account', exact: true });
