@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AuthContext, roles } from './auth.js';
 import { apiFetch } from '../services/api.js';
+import { loginWhenReady } from '../services/loginReadiness.js';
 import { submitWorkspace } from '../services/workspace.js';
 
 function verifiedUser(user) {
@@ -33,18 +34,13 @@ export default function AuthProvider({ children }) {
       .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
   }, []);
-  async function authenticate(action, fields) {
+  async function authenticate(action, fields, readiness) {
     const endpoint = '/web/auth/' + action;
     const started = performance.now();
-    let result;
-    try {
-      result = await submitWorkspace(endpoint, fields);
-    } catch (error) {
-      // The server sends this code only before it reads or changes any account state.
-      if (action !== 'login' || error?.status !== 503 || error.payload?.code !== 'login_not_started' || performance.now() - started > 13000) throw error;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      result = await submitWorkspace(endpoint, fields);
-    }
+    const submit = () => submitWorkspace(endpoint, fields);
+    const result = action === 'login' && readiness
+      ? await loginWhenReady(submit, readiness)
+      : await submit();
     performance.measure('nvip:account-request', { start: started });
     const { user, verification_required } = result;
     if (verification_required === true && user === null) return { verificationRequired: true };

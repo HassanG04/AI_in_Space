@@ -9,7 +9,7 @@ import re
 import secrets
 import time
 import logging
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 from uuid import UUID
 
 from AI.sql_catalog import catalog_connection, connect, is_transient_connection_error, sql_state
@@ -17,7 +17,9 @@ from AI.permissions import researcher_denial
 
 COOKIE = "__Host-nvip-session"
 EDIT_HEADER = "X-NVIP-Request"
+PREPARE_LOGIN = "/api/web/auth/prepare"
 ACCOUNT_PATHS = {
+    PREPARE_LOGIN,
     "/api/web/auth/me",
     "/api/web/auth/register",
     "/api/web/auth/login",
@@ -287,6 +289,34 @@ def run_action(cursor, path, method, body, token):
     return 200, result, None
 
 
+# Share a short-lived, anonymous connection check across concurrent page opens.
+# No worker runs in the background and no account or credential is read here.
+_probe_lock = Lock()
+_probe_cache = None
+
+
+def prepare_login(server, driver):
+    global _probe_cache
+    if not _probe_lock.acquire(blocking=False):
+        return 202, {"ready": False}
+    try:
+        if _probe_cache:
+            host, until, ready = _probe_cache
+            if server == host and time.monotonic() < until:
+                return (200 if ready else 202), {"ready": ready}
+        try:
+            with closing(catalog_connection(server, driver, verify=True)):
+                ready = True
+        except driver.Error as exc:
+            if not is_transient_connection_error(exc):
+                raise
+            ready = False
+        _probe_cache = (server, time.monotonic() + (15 if ready else 2), ready)
+        return (200 if ready else 202), {"ready": ready}
+    finally:
+        _probe_lock.release()
+
+
 def handle_account(handler, path):
     method = handler.command
     if path in ACCOUNT_EDITS:
@@ -295,12 +325,14 @@ def handle_account(handler, path):
     elif method == "GET" and path not in ("/api/web/auth/me", "/api/workspaces") or method == "POST" and path == "/api/web/auth/me" or method == "PATCH":
         return handler.respond(405, {"error": "Unsupported method."})
     try:
-        if path in ACCOUNT_EDITS and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+        if (path in ACCOUNT_EDITS or path == PREPARE_LOGIN) and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             raise RequestError(403, "Submit through the website.")
         token = session_hash(handler.headers)
         if not token and path.startswith("/api/workspaces"):
             return handler.respond(401, {"error": "Sign in to open private workspaces."})
         body = read_body(handler) if method in ("POST", "PATCH") else {}
+        if path == PREPARE_LOGIN and body:
+            raise RequestError(400, "Expected an empty object.")
         if not token and path == "/api/web/auth/me":
             return handler.respond(200, {"user": None})
         if not token and path in ACCOUNT_EDITS:
@@ -310,6 +342,8 @@ def handle_account(handler, path):
             raise RequestError(503, EDIT_UNAVAILABLE if path in ACCOUNT_EDITS else "Account services are unavailable.")
         import pyodbc
         try:
+            if path == PREPARE_LOGIN:
+                return handler.respond(*prepare_login(server, pyodbc))
             if path == "/api/web/auth/login":
                 try:
                     connect_start = time.perf_counter()

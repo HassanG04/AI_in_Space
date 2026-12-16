@@ -39,7 +39,7 @@ def is_transient_connection_error(error):
 def catalog_connection(server, driver, *, verify=False):
     # Retry only connection establishment. A resuming serverless database may
     # initially refuse a login. Permanent authentication failures surface immediately.
-    # A verified login may also get a single browser retry. Bound the entire
+    # The browser separately bounds readiness checks. Bound this individual
     # pre-verification connection phase, including the stale-pool probe.
     deadline = time.monotonic() + 10
     for attempt in range(3):

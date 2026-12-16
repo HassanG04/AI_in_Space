@@ -1,5 +1,7 @@
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { connectionBudget, ConnectionTimeout, prepareLogin } from '../../services/loginReadiness.js';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Compass, Eye, EyeOff, Telescope } from 'lucide-react';
 import { Button } from '../../components/common/primitives.jsx';
@@ -113,6 +115,7 @@ function validateCredentials(form, register) {
 const credentialsRejected = 'Username or password is incorrect';
 
 function accountError(reason, register) {
+  if (reason instanceof ConnectionTimeout) return 'The database is still starting. Please try signing in again.';
   if (reason instanceof ApiError && reason.status === undefined) {
     return 'Could not connect. Check your internet connection and try again.';
   }
@@ -139,6 +142,21 @@ export default function AuthPage({ register = false }) {
   const focusError = useRef(null);
   const pending = useRef(false);
   const [slow, setSlow] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const connection = useRef(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const state = { signal: controller.signal };
+    connection.current = state;
+    if (!register) {
+      state.initial = Promise.resolve().then(() =>
+        controller.signal.aborted ? undefined : prepareLogin(controller.signal));
+    }
+    return () => {
+      controller.abort();
+      state.dispose?.();
+    };
+  }, [register]);
   const roleKey = params.get('role');
   const selectedRole = Object.hasOwn(roles, roleKey) ? roleKey : 'explorer';
   const title = register ? 'Create your account.' : 'Sign in.';
@@ -178,37 +196,58 @@ export default function AuthPage({ register = false }) {
     const start = performance.now();
     const destination = state?.from || '/hub';
     if (destination === '/hub') void import('../exploration/Hub.jsx').catch(() => {});
-    const progress = window.setTimeout(() => setSlow(true), 2500);
-    const pull = beginAuthVerificationPull(authPortal?.layoutRef?.current, authPortal?.diskRef?.current);
-    const minPullDelay = document.documentElement.dataset.reducedMotion === 'true'
-      ? Promise.resolve() : new Promise(resolve => window.setTimeout(resolve, 1300));
+    const current = connection.current;
+    let pull, minPullDelay;
+    function onReady() {
+      if (pull) return;
+      pull = beginAuthVerificationPull(authPortal?.layoutRef?.current, authPortal?.diskRef?.current);
+      minPullDelay = document.documentElement.dataset.reducedMotion === 'true'
+        ? Promise.resolve() : new Promise(resolve => window.setTimeout(resolve, 1300));
+    }
+    const progress = window.setInterval(() => {
+      const seconds = Math.floor((performance.now() - start) / 1000);
+      if (seconds >= 2) setSlow(true);
+      setElapsed(seconds);
+    }, 1000);
+    current.dispose = () => {
+      clearInterval(progress);
+      if (pull) void pull.revert();
+    };
+    const readiness = { signal: current.signal, initial: current.initial, onReady, onWaiting: () => setSlow(true) };
+    current.initial = undefined;
+    if (register) onReady();
     try {
-      const [result] = await Promise.all([
-        authenticate(register ? 'register' : 'login', register
-          ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
-          : { email: fields.email, password: fields.password }),
-        minPullDelay,
-      ]);
+      const result = await authenticate(register ? 'register' : 'login', register
+        ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
+        : { email: fields.email, password: fields.password }, readiness);
+      clearInterval(progress);
+      setSlow(false);
+      await minPullDelay;
+      if (current.signal.aborted) return;
       if (result.verificationRequired) {
         await pull.revert();
         setVerificationEmail(fields.email.trim());
         return;
       }
-      clearTimeout(progress);
       const exitStart = performance.now();
       audio?.infall?.(680);
       await pull.suckIn();
+      if (current.signal.aborted) return;
       performance.measure('nvip:login-exit', { start: exitStart });
       performance.measure('nvip:login-to-navigation', { start });
       navigate(state?.from || '/hub', { replace: true, state: { openGuide: state?.openGuide === true } });
     } catch (reason) {
-      clearTimeout(progress);
-      await pull.revert();
+      if (current.signal.aborted) return;
+      clearInterval(progress);
+      setSlow(false);
+      await pull?.revert();
       audio?.play?.(audioEvents.warning);
       if (register && reason?.status === 409) setRecoveryEmail(fields.email.trim());
       setFormError(accountError(reason, register));
     } finally {
-      clearTimeout(progress);
+      clearInterval(progress);
+      current.dispose = undefined;
+      setElapsed(0);
       pending.current = false;
       setSlow(false);
       setBusy(false);
@@ -259,7 +298,13 @@ export default function AuthPage({ register = false }) {
         {!register && !verificationEmail && capabilities?.verificationMode === 'code' &&
           <p className="auth-recovery"><Link to="/account/verify" state={state}>Enter verification code</Link></p>}
         {!register && capabilities?.recovery && <p className="auth-recovery"><Link to="/account/recover" state={state}>Forgot password?</Link></p>}
-        {slow && <p role="status">Connecting to the account service… Please keep this page open.</p>}
+        {slow && createPortal(
+          <div className="auth-connecting">
+            <p role="status">{register ? 'Creating your account…' : 'Connecting to the database…'}</p>
+            <p>Please keep this page open. {elapsed}s elapsed</p>
+            <progress aria-label="Time spent connecting" max={connectionBudget / 1000} value={elapsed} />
+          </div>, document.body,
+        )}
         <Button className="auth-submit" type="submit" disabled={busy}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>
