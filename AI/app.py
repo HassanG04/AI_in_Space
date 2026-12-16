@@ -41,7 +41,7 @@ from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
 from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
 from AI.pilot_identity import edge_role
 from AI.request_access import scientific_denial, verified_role
-from AI import guide
+from AI import guide, security, account_security
 from AI.rag import feed, paper_snapshot
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
@@ -100,6 +100,8 @@ def record_login_failure(client_ip):
         failures = _recent_login_failures(client_ip, now)
         failures.append(now)
         LOGIN_FAILURES[client_ip] = failures
+        if len(LOGIN_FAILURES) > 8192:
+            LOGIN_FAILURES.pop(next(iter(LOGIN_FAILURES)))
 
 
 def clear_login_failures(client_ip):
@@ -123,14 +125,54 @@ SEARCH_ORIGIN = "https://ai-in-space.azurewebsites.net"
 PUBLIC_PAGES = ("/", "/methodology")
 
 
+_fallback_traffic = security.Traffic()
+
+
 class Handler(BaseHTTPRequestHandler):
+    server_version = "NVIP"
+    sys_version = ""
+
+    def end_headers(self):
+        for name, value in security.browser_headers(getattr(self, "_html", None)).items():
+            self.send_header(name, value)
+        super().end_headers()
+
+    def parse_request(self):
+        self._html = None
+        if not super().parse_request():
+            return False
+        try:
+            path = urlsplit(self.path).path
+        except ValueError:
+            self.send_error(400)
+            return False
+        if self.command in ("POST", "PATCH") and (
+                len(self.headers.get_all("Content-Length", [])) > 1
+                or self.headers.get("Transfer-Encoding") is not None
+        ) and path != ROUTE:
+            self.respond(400, {"error": "Expected a single request length."})
+            return False
+        if not path.startswith("/api/"):
+            return True
+        if self.command in ("POST", "PATCH") and security.foreign_write(self.headers, self.headers.get("Host", "")):
+            self.respond(403, {"error": "Submit through the website."})
+            return False
+        group = security.budget(path, self.command)
+        if not getattr(self.server, "traffic", _fallback_traffic).allow(security.peer(self), group):
+            self.respond(429, {"error": "Too many requests. Please try again later."},
+                         headers={"Retry-After": str(max(1, -(-60 // group[1])))})
+            return False
+        return True
+
     def respond(self, code, body, kind="application/json", *, cookie=None, headers=None, cache="no-store"):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type",kind)
         self.send_header("Content-Length",str(len(body)))
-        self.send_header("X-Content-Type-Options","nosniff")
+        if code in (401, 403) and self.command in ("POST", "PATCH"):
+            self.log_message("security_event=access_denied status=%s", code)
+        self._html = body if kind.startswith("text/html") else None
         self.send_header("Cache-Control",cache)
         if headers:
             for name, value in headers.items():
@@ -139,10 +181,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Set-Cookie",cookie)
         self.end_headers()
         self.wfile.write(body)
+        # An early refusal can race a small POST/PATCH body on Windows. Finish
+        # writing the response and drain only in-flight bytes for a bounded time.
+        if (code >= 400 and self.command in ("POST", "PATCH") and self.close_connection
+                and self.path.split("?", 1)[0] != ROUTE and self.headers.get("Content-Length")):
+            try:
+                self.connection.shutdown(SHUT_WR)
+                self.discard_satellite_body(32768, 0.15)
+            except (OSError, ChangeUploadError):
+                pass
 
     def log_request(self, code="-", size="-"):
         # Query strings may contain research questions or account recovery information.
-        self.log_message("%s %s %s %s", self.command, urlsplit(self.path).path, code, size)
+        try:
+            path = urlsplit(self.path).path
+        except ValueError:
+            path = "/invalid"
+        if path.startswith("/api/workspaces/"):
+            path = "/api/workspaces/[private]"
+        self.log_message("%s %s %s %s", self.command, path, code, size)
 
     def do_GET(self):
         url=urlsplit(self.path)
@@ -179,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path == "/api/pilot/capabilities":
-            return self.respond(200, {"recovery": False, "paper_feed": feed.enabled()})
+            return self.respond(200, {**account_security.capabilities(), "paper_feed": feed.enabled()})
         if url.path == "/api/research/paper-sync":
             sync = feed.request("paper-sync")
             if not sync or not isinstance(sync.get("sources"), list):
@@ -433,11 +490,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(503, {"error": "Registration is temporarily unavailable."})
                 return self.respond(201, {"user": user})
             if url.path == "/api/auth/login":
-                client_ip = self.client_address[0]
+                client_ip = security.peer(self)
                 if login_is_limited(client_ip):
                     return self.respond(429, {"error": "Too many login attempts. Try again later."})
                 try:
-                    result = login_user(payload.get("email"), payload.get("password"))
+                    result = login_user(payload.get("email"), payload.get("password"), payload.get("code"))
                 except RequestError as error:
                     return self.respond(error.status, {"error": str(error)})
                 except Exception as error:
@@ -647,6 +704,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class DemoServer(ThreadingHTTPServer):
     def __init__(self, address, change_predictor=None):
+        self.traffic = security.Traffic()
         self.change_predictor = change_predictor
         self.satellite_models = []
         self.satellite_default_model = None
