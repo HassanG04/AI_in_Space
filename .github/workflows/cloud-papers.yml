@@ -1,0 +1,41 @@
+name: Cloud n8n paper collection
+on:
+  schedule:
+    - cron: '27 2,14 * * *'
+      timezone: 'Africa/Cairo'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: nvip-cloud-paper-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'HassanG04/AI_in_Space' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.NVIP_CLOUD_PAPERS == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_CORE_OUTPUT: none
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reuse the repository deployment identity
+        uses: azure/login@7ddb5af1ef8758cf1353cf3b42f940aee27ba21c
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          audience: api://AzureADTokenExchange
+      - name: Restore, run n8n and publish to the researcher chatbot
+        shell: bash
+        env:
+          NVIP_PAPER_PUSH_TOKEN: ${{ secrets.NVIP_PAPER_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          token="$(az account get-access-token --resource https://management.azure.com/ --query accessToken -o tsv)"
+          test -n "$token"
+          printf '::add-mask::%s\n' "$token"
+          NVIP_CHECKPOINT_TOKEN="$token" bash automation/cloud-run.sh

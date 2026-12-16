@@ -45,6 +45,14 @@ The optional snapshot connection sends paper metadata and eligible arXiv excerpt
 
 Azure searches the most recent 400 works and up to 1,600 eligible excerpts with keyword retrieval. Invalid or older snapshots are rejected and the previous copy remains available. After 48 hours without a fresh export, Azure stops citing snapshot excerpts and uses the original research sources. The local scheduler needs a running PC for new updates. To restore the separate hosted feed mode, configure the existing HTTPS reader URL and token.
 
+## Collect when the PC is off
+
+The [GitHub workflow](../.github/workflows/cloud-papers.yml) runs the existing n8n Resume workflow on an ephemeral Linux runner. It triggers collection and corrections at 02:27 and 14:27 Cairo time, then indexes and sends a licensed snapshot to Azure. It restores and saves a paper-only PostgreSQL checkpoint in Azure App Service storage. No account records, credentials or collection state go into a Git branch, cache or artifact.
+
+Cloud scheduling requires the repository variable `NVIP_CLOUD_PAPERS=true`, the Actions secret `NVIP_PAPER_PUSH_TOKEN`, and the existing Azure deployment identity. The checkpoint is stored separately from the website's published index at `/home/data/nvip/papers.checkpoint`. Use a fresh local checkpoint for the initial cutover and keep one scheduler writing to the live feed. An Actions quota exhaustion pauses collection because the account has a $0 spending cap. The last available snapshot is valid for 48 hours. The local editor is still useful for reviewing the workflows. Monthly training remains a separate reviewed task.
+
+To check a run, open **Cloud n8n paper collection** under repository Actions. A successful run reports the number of papers and passages published, then confirms the collection checkpoint was saved. Compare the published time in the website's health endpoint with the run. A Researcher can also check the Paper feed updates on the literature page.
+
 ## Evidence and evaluation
 
 Bronze stores the permitted normalized source payload for each version in paper_history. Silver groups aliases, DOI relationships and notices in paper_search. Gold indexes currently eligible arXiv abstracts with attribution, CC BY 4.0 or CC0 rights and no known correction or withdrawal. NTRS and Crossref are metadata sources. This implementation does not collect full papers. Updating or withdrawing a record removes stale excerpts from retrieval even if their vectors still exist.
