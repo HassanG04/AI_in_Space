@@ -175,7 +175,7 @@ jobs:
             if jq -e '.[0] == true and .[1] == "AutoPause" and (.[2] == "Paused" or .[2] == "Pausing")' <<<"$state" >/dev/null; then
               echo "::warning::Azure SQL is paused on the free allowance. Catalog check deferred until resume."
               defer_sql=true
-            elif [[ "$state" == null && "$GITHUB_EVENT_BEFORE" == "3437967be30737b3c9400e61167085ed36593f2d" ]]; then
+            elif [[ "$state" == null && "$GITHUB_EVENT_BEFORE" == "d298ba0405f66707d39cd983419b2077b61889b5" ]]; then
               echo "::warning::Cannot read SQL sleep status. Deferring the free SQL check to avoid waking it."
               defer_sql=true
             fi

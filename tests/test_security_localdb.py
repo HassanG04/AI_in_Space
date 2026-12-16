@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 class AccountLifecycle(unittest.TestCase):
     def test_authentication_verification_recovery_and_second_factor(self):
         import pyodbc
+        # SQL Server rejects pooled connection resets under EXECUTE AS.
+        # This opt-in suite runs in a dedicated process with local identities.
+        pyodbc.pooling = False
         from cryptography.fernet import Fernet
         dsn = (r"Driver={ODBC Driver 18 for SQL Server};Server=(localdb)\MSSQLLocalDB;"
                "Database=master;Trusted_Connection=yes;TrustServerCertificate=yes")
@@ -47,10 +50,99 @@ class AccountLifecycle(unittest.TestCase):
                                         NVIP_MAIL_KEY=secrets.token_hex(32)):
                             self.lifecycle(c)
                         c.execute("REVERT")
+                self.mail_round_trip(dsn.replace("Database=master", "Database="+name))
             finally:
                 # Only the unique database created by this run, under the hard-coded local engine.
                 admin.execute(f"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE")
                 admin.execute(f"DROP DATABASE [{name}]")
+
+    def mail_round_trip(self, dsn):
+        """Run the actual HTTP handlers, async worker, SQL and MIME encoding offline."""
+        from email import message_from_bytes, policy
+        from http.client import HTTPConnection
+        import json
+        import pyodbc
+        from queue import Queue
+        from urllib.parse import urlsplit
+        from tests.test_role_access import application
+
+        def local(*args, **kwargs):
+            db = pyodbc.connect(dsn)
+            db.execute("EXECUTE AS USER = 'ai-in-space'")
+            db.commit()
+            return db
+
+        inbox = Queue()
+
+        def capture(message, *, to_addrs):
+            inbox.put((to_addrs, message.as_bytes(policy=policy.SMTP)))
+
+        def receive():
+            recipients, raw = inbox.get(timeout=12)
+            self.assertEqual(recipients, [address])
+            msg = message_from_bytes(raw, policy=policy.default)
+            self.assertEqual(msg["To"], address)
+            self.assertIn("15 minutes", msg.get_content())
+            return msg.get_content()
+
+        def request(action, payload=None, status=200, cookie=""):
+            headers = {"Content-Type": "application/json", "X-NVIP-Request": "1"}
+            if cookie:
+                headers["Cookie"] = cookie
+            with closing(HTTPConnection("127.0.0.1", urlsplit(url).port, timeout=15)) as conn:
+                conn.request("GET" if payload is None else "POST", "/api/web/auth/"+action,
+                             None if payload is None else json.dumps(payload), headers)
+                resp = conn.getresponse()
+                self.assertEqual(resp.status, status, action)
+                self.assertEqual(resp.headers["Cache-Control"], "no-store")
+                return json.loads(resp.read()), resp.getheader("Set-Cookie", "").split(";")[0]
+
+        address = "mail-test@example.org"
+        credentials = dict(email=address, password=secrets.token_hex(16))
+        with (patch.dict(os.environ, NVIP_ACCOUNT_SECURITY="1", NVIP_SQL_SERVER="local.invalid",
+                         NVIP_SQL_CONNECTION_STRING="", NVIP_SMTP_HOST="mail.invalid",
+                         NVIP_SMTP_USER="fixture", NVIP_SMTP_PASSWORD="fixture",
+                         NVIP_SMTP_FROM="test@example.org", NVIP_MAIL_KEY=secrets.token_hex(32)),
+              patch("AI.database.connect", local), patch("AI.web_accounts.connect", local),
+              patch("AI.web_accounts.catalog_connection", local),
+              patch.object(sec.smtplib, "SMTP_SSL") as relay, application() as url):
+            relay.return_value.__enter__.return_value.send_message.side_effect = capture
+            result, cookie = request("register", dict(credentials, role="researcher", name="Test"), 202)
+            self.assertTrue(result["verification_required"])
+            self.assertFalse(cookie)
+            code = re.search(r"verification code is ([0-9]{8})", receive()).group(1)
+            check = dict(email=address, code=code)
+            request("verify-email", check)
+            request("verify-email", check, 400)
+            _, cookie = request("login", credentials)
+            self.assertTrue(cookie)
+            self.assertTrue(request("me", cookie=cookie)[0]["user"])
+            receipt, _ = request("forgot-password", dict(email=address), 202)
+            self.assertTrue(receipt["accepted"])
+            link = re.search(r"https://\S+", receive()).group()
+            self.assertTrue(link.startswith(sec.ORIGIN + "/account/recover#token="))
+            new_password = secrets.token_hex(18)
+            change = dict(token=link.split("#token=")[1], new_password=new_password)
+            request("reset-password", change)
+            request("reset-password", change, 400)
+            self.assertIsNone(request("me", cookie=cookie)[0]["user"])
+            request("login", credentials, 401)
+            self.assertTrue(request("login", dict(credentials, password=new_password))[1])
+            self.assertEqual(relay.call_count, 2)
+            self.assertTrue(relay.call_args.kwargs["context"].check_hostname)
+            self.assertEqual(relay.call_args.args, ("mail.invalid", 465))
+        with closing(pyodbc.connect(dsn)) as db, db, closing(db.cursor()) as c:
+            c.execute("DELETE FROM auth.MailDispatch")
+            c.execute("INSERT auth.MailDispatch(issued) SELECT TOP (280) SYSUTCDATETIME() FROM sys.all_objects")
+            c.execute("EXECUTE AS USER = 'ai-in-space'")
+            def reserve():
+                return c.execute("EXEC auth.IssueChallenge ?,?,?", address, "reset", secrets.token_hex(32)).fetchone().issued
+            self.assertEqual(reserve(), 0)
+            c.execute("REVERT")
+            c.execute("UPDATE auth.MailDispatch SET issued=DATEADD(hour,-25,issued)")
+            c.execute("EXECUTE AS USER = 'ai-in-space'")
+            self.assertEqual(reserve(), 1)
+            c.execute("REVERT")
 
     def lifecycle(self, c):
         email = "fixture@example.org"

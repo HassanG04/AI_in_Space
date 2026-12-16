@@ -20,6 +20,7 @@ export default function AuthProvider({ children }) {
         if (!controller.signal.aborted) setCapabilities({
           mfa: data?.mfa === true, researcherRegistration: data?.researcher_registration !== false,
           recovery: data?.recovery === true, paperFeed: data?.paper_feed === true,
+          resendVerification: data?.resend_verification === true,
           verificationMode: ['link', 'code'].includes(data?.verification_mode) ? data.verification_mode : null,
         });
       })

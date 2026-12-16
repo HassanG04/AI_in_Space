@@ -42,7 +42,7 @@ def mail_enabled():
 
 def capabilities():
     mail = mail_enabled()
-    return {"recovery": mail, "verification_mode": "code" if mail else None,
+    return {"recovery": mail, "resend_verification": mail, "verification_mode": "code" if mail else None,
             "researcher_registration": mail, "mfa": enabled() and bool(os.getenv("NVIP_FACTOR_KEY"))}
 
 

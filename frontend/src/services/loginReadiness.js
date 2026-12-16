@@ -3,7 +3,7 @@ import { apiFetch } from './api.js';
 export const connectionBudget = 90_000;
 export class ConnectionTimeout extends Error {}
 
-// A single anonymous request on page open. No polling until the user submits.
+// Warm up on the first credential edit, never on a passive page view. No polling until the user submits.
 export function prepareLogin(signal) {
   return apiFetch('/web/auth/prepare', {
     method: 'POST', credentials: 'omit', cache: 'no-store',

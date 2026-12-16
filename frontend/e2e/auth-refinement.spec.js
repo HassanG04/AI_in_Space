@@ -59,8 +59,10 @@ test('one mobile submit waits through a minute of database startup', async ({ pa
     return route.fulfill({ json: { user: { user_id: 'cold-login-test', name: 'First Login', role: 'explorer' } } });
   });
   await page.goto('/login');
-  await expect.poll(() => started).toBeTruthy();
+  await expect(page.getByLabel('Email address')).toBeVisible();
+  expect(started).toBeUndefined();
   await page.getByLabel('Email address').fill(email);
+  await expect.poll(() => started).toBeTruthy();
   await page.getByLabel('Password', { exact: true }).fill(password);
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
   await submit.click();

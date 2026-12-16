@@ -150,10 +150,6 @@ export default function AuthPage({ register = false }) {
     const controller = new AbortController();
     const state = { signal: controller.signal };
     connection.current = state;
-    if (!register) {
-      state.initial = Promise.resolve().then(() =>
-        controller.signal.aborted ? undefined : prepareLogin(controller.signal));
-    }
     return () => {
       controller.abort();
       state.dispose?.();
@@ -174,6 +170,10 @@ export default function AuthPage({ register = false }) {
   }, [fieldErrors]);
 
   function editCredentials(event) {
+    const current = connection.current;
+    if (!register && current && !current.initial && !pending.current && !current.signal.aborted) {
+      current.initial = prepareLogin(current.signal);
+    }
     if (formError) setFormError('');
     if (verificationEmail) setVerificationEmail('');
     if (recoveryEmail) setRecoveryEmail('');
