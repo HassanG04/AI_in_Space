@@ -18,6 +18,7 @@ export default function AuthProvider({ children }) {
     apiFetch('/pilot/capabilities', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) })
       .then(data => {
         if (!controller.signal.aborted) setCapabilities({
+          mfa: data?.mfa === true, researcherRegistration: data?.researcher_registration !== false,
           recovery: data?.recovery === true, paperFeed: data?.paper_feed === true,
           verificationMode: ['link', 'code'].includes(data?.verification_mode) ? data.verification_mode : null,
         });
@@ -42,6 +43,7 @@ export default function AuthProvider({ children }) {
       ? await loginWhenReady(submit, readiness)
       : await submit();
     performance.measure('nvip:account-request', { start: started });
+    if (result.factor_required === true) return { factorRequired: true };
     const { user, verification_required } = result;
     if (verification_required === true && user === null) return { verificationRequired: true };
     if (!verifiedUser(user)) throw new Error('The account service returned an invalid session.');
@@ -60,7 +62,7 @@ export default function AuthProvider({ children }) {
     clearSession();
   }
   function updateSessionUser(user) {
-    setSession((current) => current && verifiedUser(user) && user.role === current.role ? user : current);
+    setSession((current) => current && verifiedUser(user) && user.role === current.role ? { ...current, ...user } : current);
   }
   return (
     <AuthContext.Provider value={{ session, checking, capabilities, authenticate, signOut, clearSession, updateSessionUser }}>

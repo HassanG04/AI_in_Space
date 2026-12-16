@@ -14,11 +14,13 @@ from uuid import UUID
 
 from AI.sql_catalog import catalog_connection, connect, is_transient_connection_error, sql_state
 from AI.permissions import researcher_denial
+from AI import account_security as protection
 
 COOKIE = "__Host-nvip-session"
 EDIT_HEADER = "X-NVIP-Request"
 PREPARE_LOGIN = "/api/web/auth/prepare"
 ACCOUNT_PATHS = {
+    *protection.MAIL, *protection.FACTOR,
     PREPARE_LOGIN,
     "/api/web/auth/me",
     "/api/web/auth/register",
@@ -85,7 +87,7 @@ def read_body(handler):
 
 
 def validate_email(email):
-    if not isinstance(email, str) or not email.isascii() or len(email) > 255 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
+    if not isinstance(email, str) or not email.isascii() or re.search(r'[\x00-\x1f\x7f,;<>\\():"\[\]]', email) or len(email) > 255 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
         raise RequestError(400, "Enter a valid email address.")
     return email.strip().lower()
 
@@ -126,7 +128,14 @@ def api_profile(row):
     return {"user_id": row.user_id, "full_name": row.full_name, "email": row.email, "role": role}
 
 
+def registration_policy(body):
+    if body.get("role") == "researcher" and not protection.mail_enabled():
+        raise RequestError(403, "New Researcher accounts are paused until email verification is available.")
+
+
 def authenticate(cursor, body, register, *, browser=True):
+    if register:
+        registration_policy(body)
     email, password = credential_form(body, register)
     if not HASH_SLOTS.acquire(blocking=False):
         raise RequestError(429, "Sign-in is busy. Try again shortly.")
@@ -139,6 +148,9 @@ def authenticate(cursor, body, register, *, browser=True):
             salt = secrets.token_bytes(16)
             verifier = pbkdf2_hmac("sha256", password, salt, 600000).hex()
             registered = cursor.execute("EXEC auth.RegisterWebUser ?,?,?,?,?", email, name.strip(), role, salt, verifier).fetchone()
+            if role == "researcher":
+                cursor.execute("EXEC auth.SecurityState ?,1", email).fetchone()
+                return 202, {"user": None, "verification_required": True}, None
             if not browser:
                 return 201, {"user": api_profile(registered)}, None
         verify_start = time.perf_counter()
@@ -148,15 +160,33 @@ def authenticate(cursor, body, register, *, browser=True):
         if row is None or not compare_digest(row.password_hash, verifier):
             # Caller commits the attempt counter even when verification fails.
             return 401, {"error": "Username or password is incorrect"}, None
+        factor_checked = False
+        if protection.enabled():
+            state = protection.state(cursor, email)
+            if state and state.pending:
+                return 202, {"user": None, "verification_required": True}, None
+            if state and state.factor:
+                if not body.get("code") and browser:
+                    return 200, {"user": None, "factor_required": True}, None
+                if not protection.check_factor(cursor, state, email, body.get("code")):
+                    return 401, {"error": "Username or password is incorrect"}, None
+                factor_checked = True
+                if len(body["code"]) == 32:
+                    cursor.execute("EXEC auth.RecoverFactor ?", email)
+                    state = protection.state(cursor, email)
         token = secrets.token_urlsafe(32)
         session_start = time.perf_counter()
-        current = cursor.execute("EXEC auth.OpenWebSession ?,?,?", row.user_id, verifier, digest(token)).fetchone()
+        statement = "EXEC auth.OpenWebSession ?,?,?,1" if factor_checked else "EXEC auth.OpenWebSession ?,?,?"
+        current = cursor.execute(statement, row.user_id, verifier, digest(token)).fetchone()
         if not register and os.environ.get("NVIP_LOGIN_TIMINGS") == "1":
             logging.getLogger(__name__).info("login verify_ms=%.1f session_ms=%.1f",
                 1000 * (session_start - verify_start), 1000 * (time.perf_counter() - session_start))
         if not browser:
             return 200, {"user": api_profile(current), "session_token": token, "expires_in_seconds": 43200}, None
-        return (201 if register else 200), {"user": profile(current)}, session_cookie(token)
+        user = profile(current)
+        if protection.enabled():
+            user.update(mfa_enabled=bool(state and state.factor), email_verified=bool(state and state.verified_at))
+        return (201 if register else 200), {"user": user}, session_cookie(token)
     finally:
         HASH_SLOTS.release()
 
@@ -237,6 +267,10 @@ def update_password(cursor, body, token):
 
 
 def run_action(cursor, path, method, body, token):
+    if path in protection.MAIL:
+        return protection.mail_action(cursor, path, body, token)
+    if path in protection.FACTOR:
+        return protection.factor_action(cursor, path, body, token)
     if path in ("/api/web/auth/login", "/api/web/auth/register"):
         return authenticate(cursor, body, path.endswith("/register"))
     if path == "/api/web/auth/logout":
@@ -245,7 +279,11 @@ def run_action(cursor, path, method, body, token):
         return 200, {"user": None}, session_cookie("")
     if path == "/api/web/auth/me":
         row = cursor.execute("EXEC auth.WebSession ?", token).fetchone()
-        return 200, {"user": profile(row) if row else None}, None
+        result = profile(row) if row else None
+        if row and protection.enabled():
+            state = protection.state(cursor, row.email)
+            result.update(mfa_enabled=bool(state and state.factor), email_verified=bool(state and state.verified_at))
+        return 200, {"user": result}, None
     if path == "/api/web/auth/profile":
         return update_profile(cursor, body, token)
     if path == "/api/web/auth/delete-check":
@@ -325,12 +363,18 @@ def handle_account(handler, path):
     elif method == "GET" and path not in ("/api/web/auth/me", "/api/workspaces") or method == "POST" and path == "/api/web/auth/me" or method == "PATCH":
         return handler.respond(405, {"error": "Unsupported method."})
     try:
-        if (path in ACCOUNT_EDITS or path == PREPARE_LOGIN) and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+        if method in ("POST", "PATCH") and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             raise RequestError(403, "Submit through the website.")
         token = session_hash(handler.headers)
         if not token and path.startswith("/api/workspaces"):
             return handler.respond(401, {"error": "Sign in to open private workspaces."})
         body = read_body(handler) if method in ("POST", "PATCH") else {}
+        if path == "/api/web/auth/register":
+            registration_policy(body)
+        if path in protection.MAIL and not protection.mail_enabled():
+            raise RequestError(503, "Email services are unavailable.")
+        if path in protection.FACTOR and not protection.capabilities()["mfa"]:
+            raise RequestError(503, "Authenticator settings unavailable.")
         if path == PREPARE_LOGIN and body:
             raise RequestError(400, "Expected an empty object.")
         if not token and path == "/api/web/auth/me":
@@ -363,6 +407,9 @@ def handle_account(handler, path):
             with closing(db), db, closing(db.cursor()) as cursor:
                 db.timeout = 12
                 status, data, cookie = run_action(cursor, path, method, body, token)
+            if data.get("verification_required") and protection.mail_enabled():
+                if not protection.schedule(validate_email(body["email"]), "verify"):
+                    raise RequestError(429, "Email service busy. Sign in again shortly.")
         except pyodbc.Error as exc:
             conflict_msg = "Unable to create this account. Try signing in."
             for n, code, message in (

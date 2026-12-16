@@ -26,11 +26,11 @@ const rolePresentation = {
   },
 };
 
-function RoleChoice({ selectedRole, onChange }) {
+function RoleChoice({ selectedRole, onChange, paused }) {
   function selectAdjacent(event) {
     const direction = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const radios = Array.from(event.currentTarget.form.elements.namedItem('role'));
+    const radios = Array.from(event.currentTarget.form.elements.namedItem('role')).filter(radio => !radio.disabled);
     const index = radios.indexOf(event.currentTarget);
     const next = radios[(index + direction + radios.length) % radios.length];
     event.preventDefault();
@@ -47,14 +47,14 @@ function RoleChoice({ selectedRole, onChange }) {
           return (
             <div key={key} className="role-choice" data-destination={accent}>
               <label className="auth-role">
-                <input type="radio" name="role" value={key} checked={selectedRole === key}
+                <input type="radio" name="role" value={key} checked={selectedRole === key} disabled={paused && key === 'researcher'}
                   aria-labelledby={`role-${key}-label`} aria-describedby={`role-${key}-description`}
                   onKeyDown={selectAdjacent} onChange={() => onChange(key)} />
                 <span className="auth-role-icon"><Icon size={21} aria-hidden="true" /></span>
                 <span className="auth-role-label" id={`role-${key}-label`}>{label}</span>
-                <span className="auth-role-description" id={`role-${key}-description`}>{description}</span>
+                <span className="auth-role-description" id={`role-${key}-description`}>{paused && key === 'researcher' ? 'New Researcher accounts are paused until email verification is available.' : description}</span>
               </label>
-              <RoleDetails role={key} description={description} action={`Choose ${label}`} onSelect={() => onChange(key)} />
+              {!(paused && key === 'researcher') && <RoleDetails role={key} description={description} action={`Choose ${label}`} onSelect={() => onChange(key)} />}
             </div>
           );
         })}
@@ -121,6 +121,7 @@ function accountError(reason, register) {
   }
   if (reason?.status === 429) return 'Too many attempts. Try again shortly.';
   if (!register && reason?.status === 401) return credentialsRejected;
+  if (register && reason?.status === 403) return 'Researcher registration is paused until email verification is available.';
   if (register && reason?.status === 409) return registrationRejected;
   if (register && reason?.status === 400) return 'Check your name, email address and password, then try again.';
   if (reason?.status === 400) return 'Check your email address and password, then try again.';
@@ -138,6 +139,8 @@ export default function AuthPage({ register = false }) {
   const [formError, setFormError] = useState('');
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [factor, setFactor] = useState(false);
+  const paused = capabilities?.researcherRegistration === false;
   const [verificationEmail, setVerificationEmail] = useState('');
   const focusError = useRef(null);
   const pending = useRef(false);
@@ -180,6 +183,7 @@ export default function AuthPage({ register = false }) {
   async function submit(event) {
     event.preventDefault();
     if (pending.current) return;
+    if (register && paused && selectedRole === 'researcher') return;
     const form = event.currentTarget;
     const errors = validateCredentials(form, register);
     const firstError = Object.keys(errors)[0];
@@ -214,11 +218,16 @@ export default function AuthPage({ register = false }) {
     try {
       const result = await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
-        : { email: fields.email, password: fields.password }, readiness);
+        : { email: fields.email, password: fields.password, code: fields.code?.trim() }, readiness);
       clearTimeout(showProgress);
       setSlow(false);
       await minPullDelay;
       if (current.signal.aborted) return;
+      if (result.factorRequired) {
+        await pull.revert();
+        setFactor(true);
+        return;
+      }
       if (result.verificationRequired) {
         await pull.revert();
         setVerificationEmail(fields.email.trim());
@@ -238,7 +247,7 @@ export default function AuthPage({ register = false }) {
       await pull?.revert();
       audio?.play?.(audioEvents.warning);
       if (register && reason?.status === 409) setRecoveryEmail(fields.email.trim());
-      setFormError(accountError(reason, register));
+      setFormError(factor && reason.status === 401 ? 'Check your password and authenticator code.' : accountError(reason, register));
     } finally {
       clearTimeout(showProgress);
       current.dispose = undefined;
@@ -265,7 +274,7 @@ export default function AuthPage({ register = false }) {
         <p>{register ? 'Choose how you want to explore the universe.' : 'Your next discovery awaits.'}</p>
       </header>
       <form aria-labelledby="auth-title" onSubmit={submit} noValidate>
-        {register && <RoleChoice selectedRole={selectedRole} onChange={selectRole} />}
+        {register && <RoleChoice paused={paused} selectedRole={selectedRole} onChange={selectRole} />}
         <fieldset className="auth-credentials" aria-label="Account credentials" onChange={editCredentials} disabled={busy}>
           {register && <CredentialField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} error={fieldErrors.name} />}
           <CredentialField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'}
@@ -274,6 +283,9 @@ export default function AuthPage({ register = false }) {
           <CredentialField id="password" name="password" label="Password" type="password" required
             hint={register ? 'Use 12 to 128 characters.' : undefined} autoCapitalize="none" spellCheck={false}
             autoComplete={register ? 'new-password' : 'current-password'} error={fieldErrors.password} />
+          {!register && factor && <CredentialField id="factor" name="code" label="Authenticator or backup code" type="text"
+            hint="A single-use backup code turns off two-step sign-in. Set it up again after recovery."
+            autoComplete="one-time-code" autoFocus required maxLength={32} />}
           {register && <CredentialField id="confirm-password" name="confirm" label="Confirm password" type="password"
             autoComplete="new-password" autoCapitalize="none" spellCheck={false} required error={fieldErrors.confirm} />}
         </fieldset>
@@ -299,7 +311,7 @@ export default function AuthPage({ register = false }) {
             <progress aria-label="Connecting" />
           </div>, document.body,
         )}
-        <Button className="auth-submit" type="submit" disabled={busy}>
+        <Button className="auth-submit" type="submit" disabled={busy || (register && paused && selectedRole === 'researcher')}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>
       </form>

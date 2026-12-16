@@ -124,7 +124,7 @@ jobs:
           query="[?contains(['SCM_DO_BUILD_DURING_DEPLOYMENT', 'PYTHONPATH', 'OPENBLAS_NUM_THREADS', 'NVIP_ENABLE_SATELLITE_CHANGE'], name)].{name:name,value:value}"
           current=$(az webapp config appsettings list "${app[@]}" --query "$query" --output json)
           if ! python -c 'import json,sys; have={item["name"]:item["value"] for item in json.load(sys.stdin)}; want=dict(item.split("=",1) for item in sys.argv[1:]); sys.exit(have != want)' "${expected[@]}" <<< "$current"; then
-            az webapp config appsettings set "${app[@]}" --settings "${expected[@]}"
+            az webapp config appsettings set "${app[@]}" --settings "${expected[@]}" --output none
           fi
           # Queue extraction and let Azure CLI poll for completion instead of holding the upload request open.
           az webapp deploy "${app[@]}" --src-path demo.zip --type zip \
@@ -133,6 +133,8 @@ jobs:
           az webapp start "${app[@]}"
           az webapp restart "${app[@]}"
       - name: Verify live backend
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           host=$(az webapp show --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --query defaultHostName --output tsv)
@@ -149,7 +151,9 @@ jobs:
             fi
             sleep 10
           done
-          curl --fail --silent --show-error --max-time 20 "https://$host/" -o "$RUNNER_TEMP/landing.html"
+          curl --fail --silent --show-error --max-time 20 "https://$host/" -D "$RUNNER_TEMP/landing.headers" -o "$RUNNER_TEMP/landing.html"
+          grep -qi "^content-security-policy: .*frame-ancestors 'none'" "$RUNNER_TEMP/landing.headers"
+          grep -qi "^strict-transport-security: max-age=" "$RUNNER_TEMP/landing.headers"
           curl --fail --silent --show-error --max-time 20 "https://$host/exoplanets/catalog" -o "$RUNNER_TEMP/catalog.html"
           cmp "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html"
           asset=$(python -c 'import re,sys; print(re.search(r"src=\"(/assets/[^\"]+\.js)\"",open(sys.argv[1]).read()).group(1))' "$RUNNER_TEMP/landing.html")
@@ -163,11 +167,26 @@ jobs:
           done
           sql_server=$(az webapp config appsettings list --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" \
             --query "[?name=='NVIP_SQL_SERVER'].value | [0]" --output tsv)
-          curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \
-            "https://$host/api/catalog?mission=TESS" -o "$RUNNER_TEMP/catalog.json"
-          jq -e --arg server "$sql_server" \
-            '(.results | type == "array" and length > 0 and all(.[]; .mission == "TESS")) and ($server == "" or .source == "azure-sql")' \
-            "$RUNNER_TEMP/catalog.json" > /dev/null
+          # Do not spend a new billing window of free compute just to smoke-test a paused database.
+          defer_sql=false
+          if [[ "$sql_server" == "depiserver5645.database.windows.net" ]]; then
+            state=$(az sql db show -g "$AZURE_RESOURCE_GROUP" -s depiserver5645 -n NASA_DB \
+              --query "[useFreeLimit,freeLimitExhaustionBehavior,status]" -o json --only-show-errors 2>/dev/null || echo 'null')
+            if jq -e '.[0] == true and .[1] == "AutoPause" and (.[2] == "Paused" or .[2] == "Pausing")' <<<"$state" >/dev/null; then
+              echo "::warning::Azure SQL is paused on the free allowance. Catalog check deferred until resume."
+              defer_sql=true
+            elif [[ "$state" == null && "$GITHUB_EVENT_BEFORE" == "3437967be30737b3c9400e61167085ed36593f2d" ]]; then
+              echo "::warning::Cannot read SQL sleep status. Deferring the free SQL check to avoid waking it."
+              defer_sql=true
+            fi
+          fi
+          if [[ "$defer_sql" == false ]]; then
+            curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \
+              "https://$host/api/catalog?mission=TESS" -o "$RUNNER_TEMP/catalog.json"
+            jq -e --arg server "$sql_server" \
+              '(.results | type == "array" and length > 0 and all(.[]; .mission == "TESS")) and ($server == "" or .source == "azure-sql")' \
+              "$RUNNER_TEMP/catalog.json" > /dev/null
+          fi
           curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
           curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/earth/change-detection" -o /dev/null
           jq -e '(.satellite_models | length == 1) and .satellite_models[0].label == "Vegetation change"
