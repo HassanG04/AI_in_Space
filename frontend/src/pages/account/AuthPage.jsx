@@ -1,7 +1,7 @@
 import { RoleDetails } from '../../components/common/RoleDetails.jsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { connectionBudget, ConnectionTimeout, prepareLogin } from '../../services/loginReadiness.js';
+import { ConnectionTimeout, prepareLogin } from '../../services/loginReadiness.js';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Compass, Eye, EyeOff, Telescope } from 'lucide-react';
 import { Button } from '../../components/common/primitives.jsx';
@@ -142,7 +142,6 @@ export default function AuthPage({ register = false }) {
   const focusError = useRef(null);
   const pending = useRef(false);
   const [slow, setSlow] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
   const connection = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -204,13 +203,9 @@ export default function AuthPage({ register = false }) {
       minPullDelay = document.documentElement.dataset.reducedMotion === 'true'
         ? Promise.resolve() : new Promise(resolve => window.setTimeout(resolve, 1300));
     }
-    const progress = window.setInterval(() => {
-      const seconds = Math.floor((performance.now() - start) / 1000);
-      if (seconds >= 2) setSlow(true);
-      setElapsed(seconds);
-    }, 1000);
+    const showProgress = window.setTimeout(() => setSlow(true), 2000);
     current.dispose = () => {
-      clearInterval(progress);
+      clearTimeout(showProgress);
       if (pull) void pull.revert();
     };
     const readiness = { signal: current.signal, initial: current.initial, onReady, onWaiting: () => setSlow(true) };
@@ -220,7 +215,7 @@ export default function AuthPage({ register = false }) {
       const result = await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
         : { email: fields.email, password: fields.password }, readiness);
-      clearInterval(progress);
+      clearTimeout(showProgress);
       setSlow(false);
       await minPullDelay;
       if (current.signal.aborted) return;
@@ -238,16 +233,15 @@ export default function AuthPage({ register = false }) {
       navigate(state?.from || '/hub', { replace: true, state: { openGuide: state?.openGuide === true } });
     } catch (reason) {
       if (current.signal.aborted) return;
-      clearInterval(progress);
+      clearTimeout(showProgress);
       setSlow(false);
       await pull?.revert();
       audio?.play?.(audioEvents.warning);
       if (register && reason?.status === 409) setRecoveryEmail(fields.email.trim());
       setFormError(accountError(reason, register));
     } finally {
-      clearInterval(progress);
+      clearTimeout(showProgress);
       current.dispose = undefined;
-      setElapsed(0);
       pending.current = false;
       setSlow(false);
       setBusy(false);
@@ -301,8 +295,8 @@ export default function AuthPage({ register = false }) {
         {slow && createPortal(
           <div className="auth-connecting">
             <p role="status">{register ? 'Creating your account…' : 'Connecting to the database…'}</p>
-            <p>Please keep this page open. {elapsed}s elapsed</p>
-            <progress aria-label="Time spent connecting" max={connectionBudget / 1000} value={elapsed} />
+            <p>Please keep this page open.</p>
+            <progress aria-label="Connecting" />
           </div>, document.body,
         )}
         <Button className="auth-submit" type="submit" disabled={busy}>

@@ -70,6 +70,26 @@ const pageTitles = [
   ...destinations.flatMap(({ path, name, tools }) => [[path, name], ...tools.map((tool) => [path + '/' + tool.path, tool.name])]),
 ];
 
+const searchOrigin = 'https://ai-in-space.azurewebsites.net';
+const siteInfo = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'NVIP',
+  alternateName: 'NASA Visual Intelligence Platform',
+  url: searchOrigin + '/',
+};
+
+function SearchMetadata({ pathname }) {
+  if (pathname !== '/' && pathname !== '/methodology') return null;
+  return <>
+    <link rel="canonical" href={searchOrigin + pathname} />
+    <meta property="og:site_name" content={siteInfo.name} />
+    {pathname === '/' && <script type="application/ld+json">{JSON.stringify(siteInfo)}</script>}
+  </>;
+}
+
+const defaultDescription = document.querySelector('meta[name="description"]')?.content;
+
 function AppFrame() {
   const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
@@ -92,7 +112,13 @@ function AppFrame() {
 
   useEffect(() => {
     const title = pageTitles.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? 'Page not found';
-    document.title = title + ' | NVIP';
+    document.title = pathname === '/' ? 'NVIP | Space Website for Students and Researchers' : title + ' | NVIP';
+    const description = document.querySelector('meta[name="description"]');
+    if (description && defaultDescription) {
+      description.content = pathname === '/methodology'
+        ? 'See how NVIP processes Kepler and TESS observations, compares satellite imagery and evaluates AI models for scientific research.'
+        : defaultDescription;
+    }
   }, [pathname]);
 
   useLayoutEffect(() => {
@@ -110,6 +136,7 @@ function AppFrame() {
 
   return (
     <RouteTransition>
+      <SearchMetadata pathname={pathname} />
       <SpaceChrome />
       <AccessProvider><Outlet /><GuideLauncher /></AccessProvider>
     </RouteTransition>

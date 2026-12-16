@@ -118,6 +118,11 @@ def satellite_preview(image):
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+# Only public, informational pages belong in the search index.
+SEARCH_ORIGIN = "https://ai-in-space.azurewebsites.net"
+PUBLIC_PAGES = ("/", "/methodology")
+
+
 class Handler(BaseHTTPRequestHandler):
     def respond(self, code, body, kind="application/json", *, cookie=None, headers=None, cache="no-store"):
         if kind=="application/json":
@@ -200,6 +205,13 @@ class Handler(BaseHTTPRequestHandler):
             return handle_messages(self, match[1], url.query)
         frontend_index = FRONTEND / "index.html"
         has_frontend = frontend_index.is_file()
+        if has_frontend and url.path == "/robots.txt":
+            policy = f"User-agent: *\nDisallow: /api/\nSitemap: {SEARCH_ORIGIN}/sitemap.xml\n"
+            return self.respond(200, policy.encode(), "text/plain; charset=utf-8")
+        if has_frontend and url.path == "/sitemap.xml":
+            urls = "".join(f"<url><loc>{SEARCH_ORIGIN}{path}</loc></url>" for path in PUBLIC_PAGES)
+            sitemap = f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+            return self.respond(200, sitemap.encode(), "application/xml; charset=utf-8")
         if url.path == "/satellite-change":
             self.send_response(301)
             self.send_header("Location", "/earth/change-detection")
@@ -252,7 +264,7 @@ class Handler(BaseHTTPRequestHandler):
             if paged:
                 response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
             return self.respond(200,response)
-        if has_frontend and (url.path == "/favicon.svg" or url.path.startswith(
+        if has_frontend and (url.path in ("/favicon.svg", "/favicon.png") or url.path.startswith(
             ("/assets/", "/imagery/", "/audio/music/", "/audio/narration/", "/audio/effects/")
         )):
             relative_path = url.path.lstrip("/")
@@ -277,7 +289,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, asset.read_bytes(), media_type, headers=headers, cache=cache)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
-            return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8")
+            headers = {} if url.path in PUBLIC_PAGES else {"X-Robots-Tag": "noindex"}
+            return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8", headers=headers)
         self.respond(404,{"error":"Unknown endpoint."})
 
     def do_PATCH(self):

@@ -66,7 +66,10 @@ test('one mobile submit waits through a minute of database startup', async ({ pa
   await submit.click();
   await expect(submit).toBeDisabled();
   await expect(page.getByText(/Connecting to the database/)).toBeInViewport();
-  await expect(page.getByRole('progressbar', { name: 'Time spent connecting' })).toBeVisible();
+  const progress = page.getByRole('progressbar', { name: 'Connecting' });
+  await expect(progress).toBeVisible();
+  await expect(progress).not.toHaveAttribute('value');
+  await expect(page.locator('.auth-connecting')).not.toContainText(/elapsed|[0-9]/i);
   expect(logins).toHaveLength(0);
   await expect(page).toHaveURL('/hub', { timeout: 85_000 });
   expect(logins).toEqual([{ ready: true, body: { email, password } }]);
