@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
@@ -28,6 +29,8 @@ class ExoplanetDemoTests(unittest.TestCase):
             (Path(directory) / "outside.mp3").write_bytes(b"private")
             index = b"<title>NVIP React</title>"
             (frontend / "index.html").write_bytes(index)
+            icon = (ROOT / "frontend/public/favicon.png").read_bytes()
+            (frontend / "favicon.png").write_bytes(icon)
             (frontend / "assets").mkdir()
             script = b"export {};" * 100
             asset = frontend / "assets" / "demo-123AbCd_.js"
@@ -54,6 +57,21 @@ class ExoplanetDemoTests(unittest.TestCase):
                         with urlopen(origin + route, timeout=5) as response:
                             self.assertEqual(response.read(), index)
                             self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    with urlopen(origin + "/favicon.png", timeout=5) as response:
+                        self.assertEqual(response.headers.get_content_type(), "image/png")
+                        self.assertEqual(response.read(), icon)
+                    host = "https://ai-in-space.azurewebsites.net"
+                    with urlopen(origin + "/robots.txt", timeout=5) as response:
+                        self.assertEqual(response.headers.get_content_type(), "text/plain")
+                        self.assertIn("Sitemap: " + host + "/sitemap.xml", response.read().decode())
+                    with urlopen(origin + "/sitemap.xml", timeout=5) as response:
+                        self.assertEqual(response.headers.get_content_type(), "application/xml")
+                        self.assertEqual([loc.text for loc in ET.parse(response).iterfind(".//{*}loc")],
+                                         [host + "/", host + "/methodology"])
+                    for path in ("/", "/methodology", "/login", "/hub", "/account", "/unknown"):
+                        with urlopen(origin + path, timeout=5) as response:
+                            self.assertEqual(response.headers.get("X-Robots-Tag"),
+                                             None if path in ("/", "/methodology") else "noindex")
                     script_url = origin + "/assets/" + asset.name
                     for accept, encoding in [("br, gzip", "gzip"), ("gzip;q=0, br", None), ("identity", None)]:
                         with urlopen(Request(script_url, headers={"Accept-Encoding": accept}), timeout=5) as response:
