@@ -1,5 +1,7 @@
 # NVIP private research feed
 
+The separate [Kepler and TESS Gold workflow](lightcurves/README.md) runs independently of this paper service.
+
 This local Compose stack runs independently of Azure SQL. The public backend keeps its local research collection until a private index is configured. Do not enable both this scheduler and the pilot Worker cron for the same data.
 
 For an always-on machine without Docker, use the [private Linux deployment](native/README.md). Choose one active scheduler.
