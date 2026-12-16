@@ -39,6 +39,12 @@ docker compose exec -T feed node -e "fetch('http://feed:8792/jobs/collect',{meth
 
 Set NVIP_PAPER_URL to http://127.0.0.1:8791 and supply the same NVIP_PAPER_TOKEN to the local Python backend through the process environment. Remote use requires HTTPS. Never route Azure to a developer laptop. The scheduler and job endpoints must stay private. Database initialization SQL runs only on an empty volume. Use a backup and reviewed migrations for an existing database.
 
+## Publish to the existing Azure app
+
+The optional snapshot connection sends paper metadata and eligible arXiv excerpts from the existing local scheduler to the website over HTTPS. Set a dedicated random `NVIP_PAPER_PUSH_TOKEN` in the feed's ignored environment file and as a private app setting on Azure. Set Azure's `NVIP_PAPER_SNAPSHOT_PATH` to `/home/data/nvip/papers.json`. Keep the editor and job ports private. Rebuild and recreate only the feed service. The active collect, resume and notices workflows publish automatically after indexing. Running `POST /jobs/index` from inside the feed container publishes immediately without harvesting new sources.
+
+Azure searches the most recent 400 works and up to 1,600 eligible excerpts with keyword retrieval. Invalid or older snapshots are rejected and the previous copy remains available. After 48 hours without a fresh export, Azure stops citing snapshot excerpts and uses the original research sources. The local scheduler needs a running PC for new updates. To restore the separate hosted feed mode, configure the existing HTTPS reader URL and token.
+
 ## Evidence and evaluation
 
 Bronze stores the permitted normalized source payload for each version in paper_history. Silver groups aliases, DOI relationships and notices in paper_search. Gold indexes currently eligible arXiv abstracts with attribution, CC BY 4.0 or CC0 rights and no known correction or withdrawal. NTRS and Crossref are metadata sources. This implementation does not collect full papers. Updating or withdrawing a record removes stale excerpts from retrieval even if their vectors still exist.

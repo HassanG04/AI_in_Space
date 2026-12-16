@@ -22,7 +22,7 @@ for unit in nvip-encoder nvip-feed nvip-n8n; do
   chmod 700 "/var/lib/$unit"
 done
 install -d -m 700 -o nvip-feed -g nvip-feed /var/lib/nvip-feed/review
-install -m 644 automation/{feed.mjs,indexer.mjs,encoder.py,package*.json} "$base/automation/"
+install -m 644 automation/{feed.mjs,indexer.mjs,snapshot.mjs,encoder.py,package*.json} "$base/automation/"
 install -m 644 pilot/package*.json "$base/pilot/"
 install -m 644 pilot/src/{papers,http}.mjs "$base/pilot/src/"
 python3.11 automation/native/render.py "$base/imports"

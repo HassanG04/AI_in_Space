@@ -44,7 +44,7 @@ def knowledge(params):
     if "id" in params:
         passage = next((p for p in model.search.passages if p["passage_id"] == params["id"]), None)
         if passage is None:
-            if re.fullmatch("[a-f0-9]{64}", params["id"]) and feed.endpoint():
+            if re.fullmatch("[a-f0-9]{64}", params["id"]) and feed.enabled():
                 records = feed.citations(feed.request("passage", {"id": params["id"]}) or {})
                 if records and records[0]["passage_id"] == params["id"]:
                     return 200, {"record": reference(records[0], records[0]["quote"])}
@@ -83,8 +83,11 @@ def papers(params):
     if cached is None and feed.endpoint():
         raise OSError("Paper feed unavailable.")
     if cached is not None:
-        if "id" in params and isinstance(cached.get("record"), dict):
-            return 200, cached
+        if "id" in params:
+            if isinstance(cached.get("record"), dict):
+                return 200, cached
+            if cached.get("record") is None and not feed.endpoint():
+                return 404, {"error": "Unknown paper."}
         if "q" in params and isinstance(cached.get("results"), list):
             return 200, cached
         raise OSError("Invalid index response.")
