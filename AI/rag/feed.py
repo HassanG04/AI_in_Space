@@ -5,6 +5,8 @@ from http.client import HTTPException
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
+from AI.rag import paper_snapshot
+
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args):
@@ -26,10 +28,14 @@ def endpoint():
     return None
 
 
+def enabled():
+    return bool(endpoint() or paper_snapshot.configured())
+
+
 def request(route, params=None, *, question=None):
     base = endpoint()
     if not base:
-        return None
+        return paper_snapshot.request(route, params, question=question)
     url = base + "/api/research/" + route
     if params:
         url += "?" + urlencode(params)

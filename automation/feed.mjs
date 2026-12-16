@@ -7,6 +7,8 @@ import { collections, crossref, lookup, refresh, sourcePage } from '../pilot/src
 import { HttpError, textField } from '../pilot/src/http.mjs';
 import { defaultModel, evidence, indexNew, passageId, fuse } from './indexer.mjs';
 
+import { publishSnapshot } from './snapshot.mjs';
+
 const native = process.env.NVIP_NATIVE_HOST === '1';
 const localBind = native ? '127.0.0.1' : undefined;
 const encoder = native ? 'http://127.0.0.1:8793/' : 'http://encoder:8793/';
@@ -126,7 +128,11 @@ export async function runJob(sql,job) {
     indexed+=n;
   } while(n===128);
   const state=await metadata(sql);
-  return {indexed,...state,status:state.sources.some(s=>s.last_error)?'deferred':'ok'};
+  const result = {indexed,...state,status:state.sources.some(s=>s.last_error)?'deferred':'ok'};
+  if (process.env.NVIP_PAPER_PUSH_TOKEN) {
+    result.snapshot = await publishSnapshot(sql, model, process.env.NVIP_PAPER_PUSH_TOKEN);
+  }
+  return result;
 }
 
 const jobs=new Set(['collect','resume','index','notices','train','evaluate','report']);

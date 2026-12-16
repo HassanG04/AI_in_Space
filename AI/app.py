@@ -42,7 +42,7 @@ from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
 from AI.pilot_identity import edge_role
 from AI.request_access import scientific_denial, verified_role
 from AI import guide
-from AI.rag import feed
+from AI.rag import feed, paper_snapshot
 from AI.transit import numeric_features, screen_plot
 from src.nvip_imagery.change_prediction import ChangeModelCatalog
 from src.nvip_imagery.change_upload import (
@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path == "/api/pilot/capabilities":
-            return self.respond(200, {"recovery": False, "paper_feed": bool(feed.endpoint())})
+            return self.respond(200, {"recovery": False, "paper_feed": feed.enabled()})
         if url.path == "/api/research/paper-sync":
             sync = feed.request("paper-sync")
             if not sync or not isinstance(sync.get("sources"), list):
@@ -213,7 +213,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path=="/api/health":
             return self.respond(200,{"status":"ok","version":MANIFEST["version"],"models":list(MODELS),
                                      "deployment_commit":DEPLOYMENT_COMMIT,
-                                     "research_index": "local+feed-configured" if feed.endpoint() else "local",
+                                     "research_index": "local+feed-configured" if feed.enabled() else "local",
+                                     "paper_snapshot": paper_snapshot.counts(),
                                      "satellite_change":self.server.change_predictor is not None,
                                      "satellite_models":self.server.satellite_models,
                                      "urban_vegetation": False,
@@ -312,8 +313,36 @@ class Handler(BaseHTTPRequestHandler):
             self.log_error("Preferences update failed: %s", type(error).__name__)
             return self.respond(503, {"error": "Preferences are temporarily unavailable."})
 
+    def receive_paper_snapshot(self):
+        self.close_connection = True
+        if not paper_snapshot.configured():
+            return self.respond(404, {"error": "Unknown endpoint."})
+        if not paper_snapshot.authorized(self.headers.get("Authorization", "")):
+            return self.respond(401, {"error": "Authentication required."})
+        if self.headers.get_content_type() != "application/json":
+            return self.respond(415, {"error": "Use application/json."})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= paper_snapshot.MAX_BYTES:
+                return self.respond(413, {"error": "Snapshot size is outside the accepted range."})
+            self.connection.settimeout(15)
+            raw = self.rfile.read(size)
+            if len(raw) != size:
+                raise ValueError("Incomplete snapshot.")
+            receipt = paper_snapshot.publish(raw)
+        except FileExistsError:
+            return self.respond(409, {"error": "An equal or newer snapshot is active."})
+        except (ValueError, TypeError):
+            return self.respond(400, {"error": "Invalid paper snapshot."})
+        except OSError as error:
+            self.log_error("Snapshot storage unavailable: %s", type(error).__name__)
+            return self.respond(503, {"error": "Paper snapshot is temporarily unavailable."})
+        return self.respond(200, receipt)
+
     def do_POST(self):
         url = urlsplit(self.path)
+        if url.path == paper_snapshot.ROUTE and not url.query:
+            return self.receive_paper_snapshot()
         if url.path in ACCOUNT_PATHS:
             return handle_account(self, url.path)
         if match := MESSAGE_ROUTE.fullmatch(url.path):

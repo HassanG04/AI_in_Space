@@ -157,7 +157,7 @@ def answer(role,payload):
         refs=[dict(title=p["title"],source_url=p["url"],document_id=p["id"],locator=p.get("publicationDate"),publicationDate=p.get("publicationDate")) for p in data["results"]]
         if not refs: return reply("No papers found.","لم أعثر على مراجع مطابقة.","insufficient_evidence","papers")
         return reply("Matching research publications.","هذه الأبحاث المطابقة لطلبك.","sources","papers",refs)
-    if arabic and (os.environ.get("NVIP_MULTILINGUAL_INDEX") or feed.endpoint()):
+    if arabic and (os.environ.get("NVIP_MULTILINGUAL_INDEX") or feed.enabled()):
         refs = evidence({"question": question, "language": language})
         if not refs:
             return reply("", "لا توجد مقاطع موثوقة لهذا السؤال.", "insufficient_evidence", "assistant")
