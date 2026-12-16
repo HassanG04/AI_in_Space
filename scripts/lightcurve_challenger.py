@@ -126,7 +126,7 @@ def evaluate(root, number, total):
     np.testing.assert_allclose([candidate.score(x) for x in X], model.decision_function(X), atol=1e-8)
     # The first batch exercises scoring. Never re-use these diagnostic stars for release.
     diagnostic = set()
-    if number == total:
+    if number == total and number > 1:
         with zipfile.ZipFile(root / "batch-001.zip") as z:
             diagnostic = {item["group"] for item in json.loads(gzip.decompress(z.read("charts.json.gz")))}
     results = []

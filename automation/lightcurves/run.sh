@@ -27,7 +27,10 @@ docker run --rm --network host -e N8N_DIAGNOSTICS_ENABLED=false \
   -v "$PWD/automation/lightcurves/workflow.json:/workflow.json:ro" \
   --entrypoint /bin/sh "$image" -ec '
     n8n import:workflow --input=/workflow.json
-    n8n execute --id=050a70fd-395a-4e6f-8dd3-5913a991b482 --rawOutput
+    n8n execute --id=050a70fd-395a-4e6f-8dd3-5913a991b482 >/tmp/execution.log 2>&1 || {
+      echo "n8n failed. See the last completed Python stage above." >&2
+      exit 1
+    }
   '
 test -s "$root/$asset"
 wait "$pid"
