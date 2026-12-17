@@ -67,3 +67,30 @@ test('resend needs an email only and leads to verification on mobile', async ({ 
   expect(requests).toEqual([['send-verification', { email }], ['verify-email', { email, code: '00112233' }]]);
   await expect(page).toHaveURL(/\/account\/verify$/);
 });
+
+test('a test account waits for cold SQL and submits registration only once', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => {
+      document.documentElement.dataset.nvipSite = 'test';
+    }, { once: true });
+  });
+  let probes = 0;
+  let submissions = 0;
+  await page.route('**/api/pilot/capabilities', route => route.fulfill({ json: { researcher_registration: false } }));
+  await page.route('**/api/web/auth/me', route => route.fulfill({ json: { user: null } }));
+  await page.route('**/api/web/auth/prepare', route => route.fulfill({ json: { ready: ++probes > 1 } }));
+  await page.route('**/api/web/auth/register', route => {
+    submissions++;
+    expect(probes).toBeGreaterThan(1);
+    return route.fulfill({ status: 201, json: { user: { name: 'Sample Student', role: 'explorer', user_id: 'test-id' } } });
+  });
+  await page.goto('/register');
+  await expect(page.getByText(/Test site only/)).toBeVisible();
+  await page.locator('#name').fill('Sample Student');
+  await page.locator('#email').fill('student@example.test');
+  await page.locator('#password').fill('test-only-password');
+  await page.locator('#confirm-password').fill('test-only-password');
+  await page.locator('.auth-submit').click();
+  await expect(page).toHaveURL('/hub', { timeout: 15000 });
+  expect(submissions).toBe(1);
+});

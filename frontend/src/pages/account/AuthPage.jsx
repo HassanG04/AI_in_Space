@@ -115,7 +115,7 @@ function validateCredentials(form, register) {
 const credentialsRejected = 'Username or password is incorrect';
 
 function accountError(reason, register) {
-  if (reason instanceof ConnectionTimeout) return 'The database is still starting. Please try signing in again.';
+  if (reason instanceof ConnectionTimeout) return 'The database is still starting. Please try again shortly.';
   if (reason instanceof ApiError && reason.status === undefined) {
     return 'Could not connect. Check your internet connection and try again.';
   }
@@ -128,7 +128,7 @@ function accountError(reason, register) {
   return 'The account service is unavailable. Try again shortly.';
 }
 
-export default function AuthPage({ register = false }) {
+export default function AuthPage({ register = false, onRegistering }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -173,7 +173,7 @@ export default function AuthPage({ register = false }) {
 
   function editCredentials(event) {
     const current = connection.current;
-    if (!register && current && !current.initial && !pending.current && !current.signal.aborted) {
+    if ((!register || testSite) && current && !current.initial && !pending.current && !current.signal.aborted) {
       current.initial = prepareLogin(current.signal);
     }
     if (formError) setFormError('');
@@ -200,6 +200,7 @@ export default function AuthPage({ register = false }) {
     }
     const fields = Object.fromEntries(new FormData(form));
     pending.current = true;
+    onRegistering?.(true);
     setBusy(true);
     const start = performance.now();
     const destination = state?.from || '/hub';
@@ -219,7 +220,7 @@ export default function AuthPage({ register = false }) {
     };
     const readiness = { signal: current.signal, initial: current.initial, onReady, onWaiting: () => setSlow(true) };
     current.initial = undefined;
-    if (register) onReady();
+    if (register && !testSite) onReady();
     try {
       const result = await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
@@ -257,6 +258,7 @@ export default function AuthPage({ register = false }) {
       clearTimeout(showProgress);
       current.dispose = undefined;
       pending.current = false;
+      onRegistering?.(false);
       setSlow(false);
       setBusy(false);
     }
