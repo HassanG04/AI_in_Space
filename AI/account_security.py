@@ -1,4 +1,6 @@
 """Optional SQL-backed account factors and transactional email. No email or code logging."""
+from AI.site_mode import test_site
+
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
@@ -22,7 +24,7 @@ ORIGIN = "https://ai-in-space.azurewebsites.net"
 
 
 def enabled():
-    return os.getenv("NVIP_ACCOUNT_SECURITY") == "1"
+    return not test_site() and os.getenv("NVIP_ACCOUNT_SECURITY") == "1"
 
 
 def cipher():

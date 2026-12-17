@@ -15,6 +15,7 @@ from uuid import UUID
 from AI.sql_catalog import catalog_connection, connect, is_transient_connection_error, sql_state
 from AI.permissions import researcher_denial
 from AI import account_security as protection
+from AI.site_mode import test_site
 
 COOKIE = "__Host-nvip-session"
 EDIT_HEADER = "X-NVIP-Request"
@@ -99,6 +100,8 @@ def validate_name(name):
 
 
 def credential_form(body, register):
+    if test_site() and not validate_email(body.get("email")).endswith("@example.test"):
+        raise RequestError(400, "Use a fictional @example.test address.")
     password = body.get("password")
     if not register:
         try:
