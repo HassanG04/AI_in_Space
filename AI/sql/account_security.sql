@@ -9,6 +9,9 @@ IF OBJECT_ID('auth.AccountSecurity','U') IS NULL
         last_step bigint NOT NULL DEFAULT -1,
         backup_hash char(64) NULL
     );
+-- Only store reservation times. One shared budget across restarts and workers.
+IF OBJECT_ID('auth.MailDispatch','U') IS NULL
+    CREATE TABLE auth.MailDispatch (issued datetime2 NOT NULL);
 IF OBJECT_ID('auth.MailChallenges','U') IS NULL
     CREATE TABLE auth.MailChallenges (
         user_id varchar(36) REFERENCES auth.Users(user_id) ON DELETE CASCADE,
@@ -109,6 +112,16 @@ BEGIN
         SELECT 0 AS issued;
         RETURN;
     END;
+    -- app_cursor holds the transaction through issuance. Reserve before replacing
+    -- any still-valid code. Failed SMTP attempts also consume a reservation.
+    IF @@TRANCOUNT=0 THROW 51020, 'Mail issuance requires a transaction.', 1;
+    DELETE FROM auth.MailDispatch WITH(TABLOCKX) WHERE issued<=DATEADD(hour,-24,@now);
+    IF (SELECT COUNT(*) FROM auth.MailDispatch)>=280
+    BEGIN
+        SELECT 0 AS issued;
+        RETURN;
+    END;
+    INSERT auth.MailDispatch(issued) VALUES(@now);
     DELETE FROM auth.MailChallenges WHERE user_id=@id AND purpose=@purpose;
     INSERT auth.MailChallenges(user_id,purpose,token_hash,issued,verifier) VALUES(@id,@purpose,@digest,@now,@verifier);
     SELECT 1 AS issued, email AS recipient FROM auth.Users WHERE user_id=@id;
