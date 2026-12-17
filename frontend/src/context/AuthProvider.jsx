@@ -40,7 +40,8 @@ export default function AuthProvider({ children }) {
     const endpoint = '/web/auth/' + action;
     const started = performance.now();
     const submit = () => submitWorkspace(endpoint, fields);
-    const result = action === 'login' && readiness
+    const testSignup = action === 'register' && document.documentElement.dataset.nvipSite === 'test';
+    const result = (action === 'login' || testSignup) && readiness
       ? await loginWhenReady(submit, readiness)
       : await submit();
     performance.measure('nvip:account-request', { start: started });

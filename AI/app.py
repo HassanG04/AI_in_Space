@@ -35,6 +35,7 @@ from AI.studentchatbot import (
     validate_simulation_payload,
 )
 from AI.sql_catalog import CatalogUnavailable, search_sql_catalog
+from AI.site_mode import quota_pause, test_site
 from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
@@ -157,6 +158,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.command in ("POST", "PATCH") and security.foreign_write(self.headers, self.headers.get("Host", "")):
             self.respond(403, {"error": "Submit through the website."})
             return False
+        if quota_pause() and path.startswith(("/api/web/auth/", "/api/auth/", "/api/user/",
+                                              "/api/workspaces", "/api/science/")):
+            if path == "/api/web/auth/me" and self.command == "GET":
+                self.respond(200, {"user": None})
+            else:
+                self.respond(503, {"error": "Account database paused until January 1, 2027.",
+                                   "code": "database_paused"})
+            return False
         group = security.budget(path, self.command)
         if not getattr(self.server, "traffic", _fallback_traffic).allow(security.peer(self), group):
             self.respond(429, {"error": "Too many requests. Please try again later."},
@@ -236,7 +245,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/api/science/"):
             return serve_science(self, url)
         if url.path == "/api/pilot/capabilities":
-            return self.respond(200, {**account_security.capabilities(), "paper_feed": feed.enabled()})
+            return self.respond(200, {**account_security.capabilities(), "paper_feed": feed.enabled(),
+                                      "accounts_paused": quota_pause(), "test_site": test_site()})
         if url.path == "/api/research/paper-sync":
             sync = feed.request("paper-sync")
             if not sync or not isinstance(sync.get("sources"), list):
@@ -263,6 +273,8 @@ class Handler(BaseHTTPRequestHandler):
         frontend_index = FRONTEND / "index.html"
         has_frontend = frontend_index.is_file()
         if has_frontend and url.path == "/robots.txt":
+            if test_site():
+                return self.respond(200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
             policy = f"User-agent: *\nDisallow: /api/\nSitemap: {SEARCH_ORIGIN}/sitemap.xml\n"
             return self.respond(200, policy.encode(), "text/plain; charset=utf-8")
         if has_frontend and url.path == "/sitemap.xml":
@@ -291,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "satellite_upload_policy":"raster-resize-v1"})
         if url.path=="/api/metrics":
             return self.respond(200,MANIFEST)
-        if url.path=="/api/catalog":
+        if url.path in ("/api/catalog", "/api/catalog/snapshot"):
             q=parse_qs(url.query)
             search=q.get("q",[""])[0].strip().casefold()[:100]
             mission=q.get("mission",[""])[0]
@@ -302,7 +314,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 return self.respond(400, {"error": "Invalid catalog pagination."})
             server = os.environ.get("NVIP_SQL_SERVER")
-            if server:
+            snapshot = url.path.endswith("/snapshot") or quota_pause()
+            if server and not snapshot:
                 try:
                     results = search_sql_catalog(
                         server, MANIFEST["priority_catalog"]["sha256"], search, mission, priority,
@@ -316,7 +329,9 @@ class Handler(BaseHTTPRequestHandler):
                       (not mission or r["mission"]==mission) and (not priority or r["priority"]==priority))
                 results = list(islice(rows, offset, offset+limit+int(paged)))
             response = {"results": results[:limit]}
-            if server:
+            if snapshot:
+                response.update(source="release-snapshot", release_sha=MANIFEST["priority_catalog"]["sha256"])
+            elif server:
                 response["source"] = "azure-sql"
             if paged:
                 response.update(limit=limit, offset=offset, next_offset=offset+limit if len(results)>limit else None)
@@ -346,8 +361,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, asset.read_bytes(), media_type, headers=headers, cache=cache)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
-            headers = {} if url.path in PUBLIC_PAGES else {"X-Robots-Tag": "noindex"}
-            return self.respond(200, frontend_index.read_bytes(), "text/html; charset=utf-8", headers=headers)
+            headers = {} if url.path in PUBLIC_PAGES and not test_site() else {"X-Robots-Tag": "noindex"}
+            html = frontend_index.read_bytes()
+            if test_site() or quota_pause():
+                mode = b"test" if test_site() else b"paused"
+                html = html.replace(b"<html ", b'<html data-nvip-site="' + mode + b'" ', 1)
+            return self.respond(200, html, "text/html; charset=utf-8", headers=headers)
         self.respond(404,{"error":"Unknown endpoint."})
 
     def do_PATCH(self):

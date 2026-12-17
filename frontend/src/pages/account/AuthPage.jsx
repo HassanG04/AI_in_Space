@@ -115,7 +115,7 @@ function validateCredentials(form, register) {
 const credentialsRejected = 'Username or password is incorrect';
 
 function accountError(reason, register) {
-  if (reason instanceof ConnectionTimeout) return 'The database is still starting. Please try signing in again.';
+  if (reason instanceof ConnectionTimeout) return 'The database is still starting. Please try again shortly.';
   if (reason instanceof ApiError && reason.status === undefined) {
     return 'Could not connect. Check your internet connection and try again.';
   }
@@ -128,7 +128,7 @@ function accountError(reason, register) {
   return 'The account service is unavailable. Try again shortly.';
 }
 
-export default function AuthPage({ register = false }) {
+export default function AuthPage({ register = false, onRegistering }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -140,6 +140,8 @@ export default function AuthPage({ register = false }) {
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [factor, setFactor] = useState(false);
+  const testSite = document.documentElement.dataset.nvipSite === 'test';
+  const suspended = document.documentElement.dataset.nvipSite === 'paused';
   const paused = capabilities?.researcherRegistration === false;
   const [verificationEmail, setVerificationEmail] = useState('');
   const focusError = useRef(null);
@@ -171,7 +173,7 @@ export default function AuthPage({ register = false }) {
 
   function editCredentials(event) {
     const current = connection.current;
-    if (!register && current && !current.initial && !pending.current && !current.signal.aborted) {
+    if ((!register || testSite) && current && !current.initial && !pending.current && !current.signal.aborted) {
       current.initial = prepareLogin(current.signal);
     }
     if (formError) setFormError('');
@@ -183,9 +185,12 @@ export default function AuthPage({ register = false }) {
   async function submit(event) {
     event.preventDefault();
     if (pending.current) return;
-    if (register && paused && selectedRole === 'researcher') return;
+    if (suspended || (register && paused && selectedRole === 'researcher')) return;
     const form = event.currentTarget;
     const errors = validateCredentials(form, register);
+    if (testSite && !errors.email && !form.elements.email.value.trim().toLowerCase().endsWith('@example.test')) {
+      errors.email = 'Use a fictional email ending in @example.test on this test site.';
+    }
     const firstError = Object.keys(errors)[0];
     setFormError('');
     setFieldErrors(errors);
@@ -195,6 +200,7 @@ export default function AuthPage({ register = false }) {
     }
     const fields = Object.fromEntries(new FormData(form));
     pending.current = true;
+    onRegistering?.(true);
     setBusy(true);
     const start = performance.now();
     const destination = state?.from || '/hub';
@@ -214,7 +220,7 @@ export default function AuthPage({ register = false }) {
     };
     const readiness = { signal: current.signal, initial: current.initial, onReady, onWaiting: () => setSlow(true) };
     current.initial = undefined;
-    if (register) onReady();
+    if (register && !testSite) onReady();
     try {
       const result = await authenticate(register ? 'register' : 'login', register
         ? { name: fields.name, role: selectedRole, email: fields.email, password: fields.password }
@@ -252,6 +258,7 @@ export default function AuthPage({ register = false }) {
       clearTimeout(showProgress);
       current.dispose = undefined;
       pending.current = false;
+      onRegistering?.(false);
       setSlow(false);
       setBusy(false);
     }
@@ -265,24 +272,38 @@ export default function AuthPage({ register = false }) {
     setParams(next, { replace: true, preventScrollReset: true, state });
   }
 
+  if (suspended) return (
+    <section className="auth-content motion-enter" aria-labelledby="pause-title">
+      <header className="auth-heading">
+        <p className="auth-kicker">NVIP · Account services</p>
+        <h1 id="pause-title">Accounts are paused.</h1>
+        <p>Sign-in and registration are unavailable until the database allowance renews on January 1, 2027. Your existing account stays on this site.</p>
+      </header>
+      <Button to="/catalog" className="auth-submit">Browse the public catalog</Button>
+      <p className="auth-switch"><a href="https://nvip-test-lab.azurewebsites.net/register" referrerPolicy="no-referrer">Create a separate test account</a></p>
+      <p>Use a fictional name, an @example.test address and a unique test password. Private workspaces are separate.</p>
+    </section>
+  );
+
   return (
     <section className="auth-content motion-enter" aria-labelledby="auth-title"
       data-destination={register ? rolePresentation[selectedRole].accent : undefined}>
       <header className="auth-heading">
         <p className="auth-kicker">{register ? 'Join NVIP' : 'Welcome back'}</p>
         <h1 id="auth-title">{title}</h1>
+        {testSite && <p role="note">Test site only. Use a fictional name, a unique address such as orbit42@example.test and a new test password. Never enter real credentials or private research. Test data may be cleared.</p>}
         <p>{register ? 'Choose how you want to explore the universe.' : 'Your next discovery awaits.'}</p>
       </header>
       <form aria-labelledby="auth-title" onSubmit={submit} noValidate>
         {register && <RoleChoice paused={paused} selectedRole={selectedRole} onChange={selectRole} />}
         <fieldset className="auth-credentials" aria-label="Account credentials" onChange={editCredentials} disabled={busy}>
-          {register && <CredentialField id="name" name="name" label="Full name" autoComplete="name" required maxLength={100} error={fieldErrors.name} />}
-          <CredentialField id="email" name="email" label="Email address" type="email" autoComplete={register ? 'email' : 'username'}
+          {register && <CredentialField id="name" name="name" label="Full name" autoComplete={testSite ? 'off' : 'name'} required maxLength={100} error={fieldErrors.name} />}
+          <CredentialField id="email" name="email" label="Email address" type="email" autoComplete={testSite ? 'off' : register ? 'email' : 'username'}
             required maxLength={255} error={fieldErrors.email} defaultValue={!register && typeof state?.signInEmail === 'string'
               ? state.signInEmail : undefined} />
           <CredentialField id="password" name="password" label="Password" type="password" required
             hint={register ? 'Use 12 to 128 characters.' : undefined} autoCapitalize="none" spellCheck={false}
-            autoComplete={register ? 'new-password' : 'current-password'} error={fieldErrors.password} />
+            autoComplete={register || testSite ? 'new-password' : 'current-password'} error={fieldErrors.password} />
           {!register && factor && <CredentialField id="factor" name="code" label="Authenticator or backup code" type="text"
             hint="A single-use backup code turns off two-step sign-in. Set it up again after recovery."
             autoComplete="one-time-code" autoFocus required maxLength={32} />}

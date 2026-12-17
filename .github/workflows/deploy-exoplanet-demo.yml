@@ -133,8 +133,6 @@ jobs:
           az webapp start "${app[@]}"
           az webapp restart "${app[@]}"
       - name: Verify live backend
-        env:
-          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           host=$(az webapp show --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" --query defaultHostName --output tsv)
@@ -175,12 +173,16 @@ jobs:
             if jq -e '.[0] == true and .[1] == "AutoPause" and (.[2] == "Paused" or .[2] == "Pausing")' <<<"$state" >/dev/null; then
               echo "::warning::Azure SQL is paused on the free allowance. Catalog check deferred until resume."
               defer_sql=true
-            elif [[ "$state" == null && "$GITHUB_EVENT_BEFORE" == "d298ba0405f66707d39cd983419b2077b61889b5" ]]; then
+            elif [[ "$state" == null && "$(date -u +%Y%m)" == "202612" ]]; then
               echo "::warning::Cannot read SQL sleep status. Deferring the free SQL check to avoid waking it."
               defer_sql=true
             fi
           fi
-          if [[ "$defer_sql" == false ]]; then
+          if [[ "$defer_sql" == true ]]; then
+            curl --fail --silent --show-error --max-time 20 \
+              "https://$host/api/catalog/snapshot?mission=TESS&limit=1" -o "$RUNNER_TEMP/public-catalog.json"
+            jq -e '.source == "release-snapshot" and .results[0].mission == "TESS"' "$RUNNER_TEMP/public-catalog.json" > /dev/null
+          else
             curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \
               "https://$host/api/catalog?mission=TESS" -o "$RUNNER_TEMP/catalog.json"
             jq -e --arg server "$sql_server" \
