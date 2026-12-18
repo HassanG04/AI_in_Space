@@ -27,6 +27,25 @@ class SiteModeTests(unittest.TestCase):
         with patch.dict(os.environ, WEBSITE_SITE_NAME="ai-in-space"):
             self.assertEqual(site_mode.database_name(), "NASA_DB")
 
+    def test_recovery_writer_is_isolated_and_survives_quota_renewal(self):
+        with patch.dict(os.environ, WEBSITE_SITE_NAME="ai-in-space",
+                        NVIP_SQL_SERVER="depiserver5645.database.windows.net",
+                        NVIP_SQL_RECOVERY="NASA_DB_Review"), \
+                patch.object(site_mode, "datetime", wraps=datetime) as clock:
+            for when in (datetime(2026, 12, 18, tzinfo=timezone.utc),
+                         datetime(2027, 1, 1, tzinfo=timezone.utc)):
+                clock.now.return_value = when
+                self.assertEqual(site_mode.database_name(), "NASA_DB_Review")
+                self.assertFalse(site_mode.quota_pause())
+            with patch.dict(os.environ, WEBSITE_SITE_NAME="nvip-test-lab"):
+                self.assertEqual(site_mode.database_name(), "NVIP_TestLab")
+            with patch.dict(os.environ, NVIP_SQL_SERVER="other.database.windows.net"):
+                self.assertEqual(site_mode.database_name(), "NASA_DB")
+            with patch.dict(os.environ, NVIP_SQL_RECOVERY="NVIP_TestLab"):
+                clock.now.return_value = datetime(2026, 12, 18, tzinfo=timezone.utc)
+                self.assertEqual(site_mode.database_name(), "NASA_DB")
+                self.assertTrue(site_mode.quota_pause())
+
     def test_exhaustion_window_expires_and_catalog_is_available_without_sql(self):
         with patch.dict(os.environ, WEBSITE_SITE_NAME="ai-in-space",
                         NVIP_SQL_SERVER="depiserver5645.database.windows.net"), \
