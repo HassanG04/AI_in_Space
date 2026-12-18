@@ -132,7 +132,7 @@ def api_profile(row):
 
 
 def registration_policy(body):
-    if body.get("role") == "researcher" and not protection.mail_enabled():
+    if body.get("role") == "researcher" and not protection.capabilities()["researcher_registration"]:
         raise RequestError(403, "New Researcher accounts are paused until email verification is available.")
 
 
@@ -151,7 +151,7 @@ def authenticate(cursor, body, register, *, browser=True):
             salt = secrets.token_bytes(16)
             verifier = pbkdf2_hmac("sha256", password, salt, 600000).hex()
             registered = cursor.execute("EXEC auth.RegisterWebUser ?,?,?,?,?", email, name.strip(), role, salt, verifier).fetchone()
-            if role == "researcher":
+            if role == "researcher" and not protection.preproduction_signup():
                 cursor.execute("EXEC auth.SecurityState ?,1", email).fetchone()
                 return 202, {"user": None, "verification_required": True}, None
             if not browser:
