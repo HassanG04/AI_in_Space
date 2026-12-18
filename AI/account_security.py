@@ -42,10 +42,17 @@ def mail_enabled():
         len(os.environ["NVIP_MAIL_KEY"]) >= 32)
 
 
+def preproduction_signup():
+    # Explicit operator opt-in only. Enabling account security restores the mail gate.
+    return (not test_site() and os.getenv("NVIP_ACCOUNT_SECURITY") == "0"
+            and os.getenv("NVIP_PREPRODUCTION_RESEARCHER_SIGNUP") == "1")
+
+
 def capabilities():
     mail = mail_enabled()
     return {"recovery": mail, "resend_verification": mail, "verification_mode": "code" if mail else None,
-            "researcher_registration": mail, "mfa": enabled() and bool(os.getenv("NVIP_FACTOR_KEY"))}
+            "researcher_registration": mail or preproduction_signup(),
+            "mfa": enabled() and bool(os.getenv("NVIP_FACTOR_KEY"))}
 
 
 def state(cursor, email):

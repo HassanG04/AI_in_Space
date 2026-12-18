@@ -71,6 +71,28 @@ class SecurityTests(TestCase):
             self.assertEqual(results[0], results[1])
             self.assertEqual(results[0], (202, {"accepted": True}, None))
 
+    def test_preproduction_researcher_signup_requires_explicit_opt_in(self):
+        from AI.web_accounts import registration_policy, RequestError
+        with patch.dict(os.environ, {"NVIP_PREPRODUCTION_RESEARCHER_SIGNUP": "1"}, clear=True):
+            for settings, allowed in [
+                ({}, False),
+                ({"NVIP_ACCOUNT_SECURITY": "0"}, True),
+                ({"NVIP_ACCOUNT_SECURITY": "0", "WEBSITE_SITE_NAME": "nvip-test-lab"}, False),
+                ({"NVIP_ACCOUNT_SECURITY": "0", "NVIP_PREPRODUCTION_RESEARCHER_SIGNUP": "0"}, False),
+                ({"NVIP_ACCOUNT_SECURITY": "1"}, False),
+            ]:
+                with self.subTest(settings=settings), patch.dict(os.environ, settings):
+                    caps = sec.capabilities()
+                    self.assertEqual(caps["researcher_registration"], allowed)
+                    self.assertFalse(caps["recovery"] or caps["resend_verification"])
+                    registration_policy({"role": "explorer"})
+                    if allowed:
+                        registration_policy({"role": "researcher"})
+                    else:
+                        with self.assertRaises(RequestError) as error:
+                            registration_policy({"role": "researcher", "preproduction": True})
+                        self.assertEqual(error.exception.status, 403)
+
     def test_totp_rfc6238_six_digit_suffix(self):
         secret = b"12345678901234567890"
         self.assertEqual(sec.matching_step(secret, "287082", 59), 1)

@@ -133,7 +133,20 @@ class AccountLifecycle(unittest.TestCase):
               patch("AI.web_accounts.catalog_connection", local),
               patch.object(sec.smtplib, "SMTP_SSL") as relay, application() as url):
             relay.return_value.__enter__.return_value.send_message.side_effect = capture
-            result, cookie = request("register", dict(credentials, role="researcher", name="Test"), 202)
+            with patch.dict(os.environ, NVIP_ACCOUNT_SECURITY="0", NVIP_PREPRODUCTION_RESEARCHER_SIGNUP="1"):
+                for role in ("researcher", "explorer"):
+                    demo = dict(email=role+"@example.invalid", password=secrets.token_hex(18))
+                    result, session = request("register", dict(demo, role=role, name="Preview"), 201)
+                    self.assertEqual(result["user"]["role"], role)
+                    self.assertFalse(result["user"].get("email_verified"))
+                    self.assertTrue(session)
+                    self.assertEqual(request("me", cookie=session)[0]["user"], result["user"])
+                    request("logout", {}, cookie=session)
+                    self.assertIsNone(request("me", cookie=session)[0]["user"])
+                    self.assertEqual(request("login", demo)[0]["user"], result["user"])
+                self.assertTrue(inbox.empty())
+            with patch.dict(os.environ, NVIP_PREPRODUCTION_RESEARCHER_SIGNUP="1"):
+                result, cookie = request("register", dict(credentials, role="researcher", name="Test"), 202)
             self.assertTrue(result["verification_required"])
             self.assertFalse(cookie)
             code = re.search(r"verification code is ([0-9]{8})", receive()).group(1)
