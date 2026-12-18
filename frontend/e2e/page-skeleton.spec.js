@@ -40,6 +40,13 @@ for (const [width, colorScheme] of [[320, 'dark'], [1440, 'light']]) {
       records();
       await expect(signals.getByText('Test signal')).toBeVisible();
       await expect(signals.locator('.sk')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (width === 320) {
+        const table = signals.getByRole('region', { name: 'Signal metadata' });
+        await table.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => table.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+      }
     } finally {
       session();
       records();

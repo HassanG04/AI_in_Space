@@ -14,6 +14,7 @@
   border-radius: var(--radius-card);
   background: var(--midnight);
 }
+.lc-panel { grid-template-columns: minmax(0, 1fr); }
 .lc-panel > a, .lc-panel .button { justify-self: start; }
 .lc-fieldset { margin: 0; background: var(--deep-space); }
 .lc-fieldset legend { padding-inline: var(--space-2); font-weight: 650; }
