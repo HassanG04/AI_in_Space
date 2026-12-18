@@ -22,6 +22,40 @@ from AI.app import DemoServer
 
 
 class ExoplanetDemoTests(unittest.TestCase):
+    def test_public_link_previews(self):
+        with TemporaryDirectory() as directory, DemoServer(("127.0.0.1", 0)) as server:
+            frontend = Path(directory)
+            (frontend / "index.html").write_bytes((ROOT / "frontend/index.html").read_bytes())
+            (frontend / "imagery").mkdir()
+            image = "/imagery/nvip-saturn.jpg"
+            card = (ROOT / "frontend/public" / image[1:]).read_bytes()
+            (frontend / image[1:]).write_bytes(card)
+            origin = f"http://127.0.0.1:{server.server_port}"
+            public = "https://ai-in-space.azurewebsites.net"
+            with patch("AI.app.FRONTEND", frontend):
+                thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+                thread.start()
+                try:
+                    for path in ("/", "/methodology", "/account"):
+                        with urlopen(origin + path + "?query=private", timeout=5) as result:
+                            html = result.read().decode()
+                            self.assertIn(f'property="og:image" content="{public}{image}"', html)
+                            self.assertNotIn("query=private", html)
+                            if path == "/account":
+                                self.assertNotIn('property="og:url"', html)
+                            else:
+                                self.assertIn(f'property="og:url" content="{public}{path}"', html)
+                    for path in ("/", "/methodology", image):
+                        with urlopen(Request(origin + path, method="HEAD"), timeout=5) as result:
+                            self.assertGreater(int(result.headers["Content-Length"]), 0)
+                            self.assertEqual(result.read(), b"")
+                    with urlopen(origin + image, timeout=5) as result:
+                        self.assertEqual(result.headers.get_content_type(), "image/jpeg")
+                        self.assertEqual(result.read(), card)
+                finally:
+                    server.shutdown()
+                    thread.join()
+
     def test_frontend_and_api_share_one_origin(self):
         with TemporaryDirectory() as directory, DemoServer(("127.0.0.1", 0)) as server:
             frontend = Path(directory) / "dist"
