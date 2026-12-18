@@ -91,6 +91,36 @@ async function measure(sql,rows,name) {
 }
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Both arXiv sets use the same OAI-PMH provider. Respect a cooldown across
+// collections and cloud runs, without advancing either source's saved cursor.
+export async function collectSources(sql, now, read=sourcePage, wait=pause) {
+  const arxiv=['arxiv-astronomy','arxiv-imagery'];
+  const [{blocked}] = await sql(`SELECT EXISTS (
+    SELECT 1 FROM nvip.harvest WHERE source = ANY($1::text[]) AND retry_after > now()
+  ) AS blocked`, [arxiv]);
+  let next=0, cooldown=0;
+  if (!blocked) {
+    for (const source of arxiv) {
+      await refresh(sql,now,async (name,date,cursor) => {
+        await wait(Math.max(0,next-Date.now()));
+        try {
+          return await read(name,date,cursor);
+        } catch (err) {
+          if (err.status === 429 || err.status === 503) {
+            cooldown = err.retrySeconds || 900;
+            console.warn('Archive cooldown',name,err.status,cooldown);
+          }
+          throw err;
+        } finally {
+          next=Date.now()+4000;
+        }
+      },[source],12);
+      if (cooldown) break;
+    }
+  }
+  await refresh(sql,now,read,['ntrs'],12);
+}
+
 export async function runJob(sql,job,stage=()=>{}) {
   if(job==='report') return {...await metadata(sql),
     jobs:await sql(`SELECT job,count(*)::int AS runs,count(*) FILTER(WHERE result->>'status'='failed')::int AS failures,
@@ -107,15 +137,8 @@ export async function runJob(sql,job,stage=()=>{}) {
     return candidate;
   }
   if(job==='collect' || job==='resume') {
-    let next=0;
     stage('collection');
-    await refresh(sql,new Date(),async(source,date,cursor)=>{
-      if(source.startsWith('arxiv-')) {
-        await pause(Math.max(0,next-Date.now()));
-        next=Date.now()+3200;
-      }
-      return sourcePage(source,date,cursor);
-    },['arxiv-astronomy','arxiv-imagery','ntrs'],12);
+    await collectSources(sql,new Date());
   }
   if(job==='notices' || job==='resume' || job==='collect') {
     let next=0;
