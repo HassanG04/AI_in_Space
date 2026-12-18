@@ -83,7 +83,6 @@ function SearchMetadata({ pathname }) {
   if (pathname !== '/' && pathname !== '/methodology') return null;
   return <>
     <link rel="canonical" href={searchOrigin + pathname} />
-    <meta property="og:site_name" content={siteInfo.name} />
     {pathname === '/' && <script type="application/ld+json">{JSON.stringify(siteInfo)}</script>}
   </>;
 }

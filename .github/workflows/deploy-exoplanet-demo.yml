@@ -153,7 +153,18 @@ jobs:
           grep -qi "^content-security-policy: .*frame-ancestors 'none'" "$RUNNER_TEMP/landing.headers"
           grep -qi "^strict-transport-security: max-age=" "$RUNNER_TEMP/landing.headers"
           curl --fail --silent --show-error --max-time 20 "https://$host/exoplanets/catalog" -o "$RUNNER_TEMP/catalog.html"
-          cmp "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html"
+          # The homepage adds its public sharing URL. All other markup must match.
+          python - "$RUNNER_TEMP/landing.html" "$RUNNER_TEMP/catalog.html" <<'PY'
+          from pathlib import Path
+          import sys
+          landing, catalog = (Path(path).read_bytes() for path in sys.argv[1:])
+          tag = b'<meta property="og:url" content="https://ai-in-space.azurewebsites.net/" />'
+          if landing.count(tag) != 1 or landing.replace(tag, b"") != catalog:
+              raise SystemExit("Unexpected homepage or catalog markup")
+          PY
+          curl --fail --silent --show-error --max-time 20 \
+            "https://$host/imagery/nvip-saturn.jpg" -o "$RUNNER_TEMP/nvip-saturn.jpg"
+          cmp frontend/public/imagery/nvip-saturn.jpg "$RUNNER_TEMP/nvip-saturn.jpg"
           asset=$(python -c 'import re,sys; print(re.search(r"src=\"(/assets/[^\"]+\.js)\"",open(sys.argv[1]).read()).group(1))' "$RUNNER_TEMP/landing.html")
           curl --fail --silent --show-error --max-time 20 "https://$host$asset" -o /dev/null
           for chapter in 1 2 3; do

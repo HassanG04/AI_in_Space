@@ -189,7 +189,8 @@ class Handler(BaseHTTPRequestHandler):
         if cookie:
             self.send_header("Set-Cookie",cookie)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
         # An early refusal can race a small POST/PATCH body on Windows. Finish
         # writing the response and drain only in-flight bytes for a bounded time.
         if (code >= 400 and self.command in ("POST", "PATCH") and self.close_connection
@@ -209,6 +210,13 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/workspaces/"):
             path = "/api/workspaces/[private]"
         self.log_message("%s %s %s %s", self.command, path, code, size)
+
+    def do_HEAD(self):
+        # Some link preview clients check the page and image before fetching them.
+        path = urlsplit(self.path).path
+        if path in PUBLIC_PAGES or path == "/imagery/nvip-saturn.jpg":
+            return self.do_GET()
+        self.send_error(501)
 
     def do_GET(self):
         url=urlsplit(self.path)
@@ -363,6 +371,10 @@ class Handler(BaseHTTPRequestHandler):
               and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
             headers = {} if url.path in PUBLIC_PAGES and not test_site() else {"X-Robots-Tag": "noindex"}
             html = frontend_index.read_bytes()
+            # Only advertise canonical public URLs. Never copy query strings or private IDs.
+            if url.path in PUBLIC_PAGES and not test_site():
+                tag = f'<meta property="og:url" content="{SEARCH_ORIGIN}{url.path}" />'
+                html = html.replace(b"</head>", tag.encode() + b"</head>", 1)
             if test_site() or quota_pause():
                 mode = b"test" if test_site() else b"paused"
                 html = html.replace(b"<html ", b'<html data-nvip-site="' + mode + b'" ', 1)
