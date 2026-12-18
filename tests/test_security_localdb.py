@@ -18,6 +18,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(os.getenv("NVIP_LOCALDB_SECURITY_TEST") == "1", "Windows LocalDB opt-in")
 class AccountLifecycle(unittest.TestCase):
+    def test_deletion_with_shared_and_private_workspaces(self):
+        import pyodbc
+        pyodbc.pooling = False
+        dsn = (r"Driver={ODBC Driver 18 for SQL Server};Server=(localdb)\MSSQLLocalDB;"
+               "Database=master;Trusted_Connection=yes;TrustServerCertificate=yes")
+        name = "nvip_delete_" + uuid4().hex
+        with closing(pyodbc.connect(dsn, autocommit=True)) as admin:
+            admin.execute(f"CREATE DATABASE [{name}]")
+            try:
+                with closing(pyodbc.connect(dsn.replace("Database=master", "Database="+name),
+                                            autocommit=True)) as db, closing(db.cursor()) as c:
+                    c.execute("CREATE USER [ai-in-space] WITHOUT LOGIN")
+                    for file in ("Database/Users.sql", "AI/sql/research_communication.sql",
+                                 "AI/sql/workspace_accounts.sql", "AI/sql/account_management.sql",
+                                 "AI/sql/delete_account.sql", "AI/sql/delete_account.sql",
+                                 "tests/sql/delete_account.sql"):
+                        text = (ROOT / file).read_text(encoding="utf-8-sig")
+                        for batch in re.split(r"(?mi)^\s*GO\s*$", text.replace("N'NASA_DB'", "N'"+name+"'")):
+                            if batch.strip():
+                                c.execute(batch)
+                                while c.nextset():
+                                    pass
+            finally:
+                admin.execute(f"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE")
+                admin.execute(f"DROP DATABASE [{name}]")
+
     def test_authentication_verification_recovery_and_second_factor(self):
         import pyodbc
         # SQL Server rejects pooled connection resets under EXECUTE AS.

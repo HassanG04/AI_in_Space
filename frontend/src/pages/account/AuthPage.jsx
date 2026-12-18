@@ -280,8 +280,6 @@ export default function AuthPage({ register = false, onRegistering }) {
         <p>Sign-in and registration are unavailable until the database allowance renews on January 1, 2027. Your existing account stays on this site.</p>
       </header>
       <Button to="/catalog" className="auth-submit">Browse the public catalog</Button>
-      <p className="auth-switch"><a href="https://nvip-test-lab.azurewebsites.net/register" referrerPolicy="no-referrer">Create a separate test account</a></p>
-      <p>Use a fictional name, an @example.test address and a unique test password. Private workspaces are separate.</p>
     </section>
   );
 

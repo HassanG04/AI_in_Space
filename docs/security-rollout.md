@@ -30,7 +30,7 @@ For an approved recovery on the same SQL server, first confirm the restored data
 
 After the first write, keep the recovery database as the sole writer across quota renewal. Do not remove the setting, roll back to an older build that ignores it, or run migrations against the stale original. Before switching back, pause writes, back up the active database, reconcile every account, session and workspace change, and verify the destination. Only retire a database after explicit approval. Basic uses subscription credits while provisioned.
 
-The separate nvip-test-lab App Service uses NVIP_TestLab with its own managed identity. Deploy the same application files to that app without production credentials, mail settings or private data. The server chooses the database using the App Service site name, never an HTTP header. The test site accepts only fictional addresses ending in @example.test. Use a pseudonym and a unique test password. Do not enter real data. Student accounts can exercise sign-in and the catalog. Researcher signup stays paused. The test database holds the public priority catalog and test account tables, not the production analytical views. Test data is disposable and never synchronized to production. Free limits apply separately.
+The main site is the only public sign-in destination. The old test database is separate and contains disposable data. Never point production at it or import test credentials. Keep the isolation checks in place if the old test hostname is ever provisioned again.
 
 ## Tests and operations
 
