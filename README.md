@@ -28,13 +28,13 @@
 
 **Contents** · [I. Discover](#chapter-i--discover-nvip) · [II. Data](#chapter-ii--behind-the-data) · [III. Intelligence](#chapter-iii--behind-the-intelligence) · [IV. Platform](#chapter-iv--behind-the-platform) · [V. Engineering](#chapter-v--engineering-reference)
 
-[Editable project handbook](<docs/NVIP Project Documentation.docx>) · [Project slides](docs/NVIP_Presentation.pptx) · [AI services and evaluations](AI/README.md) · [Account migration](docs/setup/account-management.md) · [AI experiments](#model-experiments) · [n8n automation](#scheduled-collection-with-n8n) · [Security](docs/security-rollout.md) · [Cloudflare and Neon pilot](pilot/README.md)
+[Editable project handbook](<docs/NVIP Project Documentation.docx>) · [Project slides](docs/NVIP_Presentation.pptx) · [AI services and evaluations](AI/README.md) · [Account migration](docs/setup/account-management.md) · [AI experiments](#model-experiments) · [n8n automation](#scheduled-collection-with-n8n) · [Security](docs/security-rollout.md)
 
 ## Chapter I — Discover NVIP
 
-NVIP helps students and researchers inspect a transit, compare two satellite observations and follow a scientific answer back to its source. The team explored Kepler and TESS in **Databricks SQL**. **Azure SQL** serves the website, and **n8n** coordinates scheduled research and photometry jobs on GitHub Actions.
+NVIP helps students and researchers inspect a transit, compare two satellite observations and follow a scientific answer back to its source. **Azure App Service** hosts the website and Python API. **Azure SQL** stores the catalog, accounts and private workspaces. The team uses **Databricks SQL** to explore Kepler and TESS data and **n8n** to run scheduled research and photometry jobs on GitHub Actions.
 
-![NVIP project overview with data sources, n8n workflows, security, Azure architecture, AI evaluations, DEPI curriculum and team](docs/assets/readme/Infographic.png)
+![NVIP overview with Azure hosting, Databricks SQL catalog analysis, n8n workflows, security, AI evaluations and the DEPI team](docs/assets/readme/Infographic.png)
 
 The infographic includes optional features and experimental results. See [account security](#account-security) for the current rollout and [model experiments](#model-experiments) for the latest comparisons.
 
@@ -131,7 +131,7 @@ The React application and Python API share one Azure App Service origin. Request
 <details>
 <summary>View the application services and security controls</summary>
 
-![Browser, Python service, Azure SQL, security controls, AI services, n8n and tools outside production](docs/assets/readme/system-architecture.svg)
+![Browser, Python service, Azure SQL, security controls, AI services, n8n and Databricks SQL catalog analysis](docs/assets/readme/system-architecture.svg)
 
 </details>
 
@@ -156,8 +156,6 @@ The [deployment workflow](.github/workflows/deploy-exoplanet-demo.yml) packages 
 The browser handles CSV profiling and chart exports, transit simulation, audio playback and sonification. The server handles account sessions, private research data and scientific model requests. This boundary lets Dashboard Builder analyze local uploads without sending the CSV to the API.
 
 </details>
-
-**Other environments.** The [pipeline design](docs/pipeline.md) proposes a wider Data Factory, ADLS and Databricks/PySpark pipeline. The team used Databricks SQL for catalog exploration. The [Cloudflare and Neon pilot](pilot/README.md) remains separate from Azure production.
 
 ## Chapter V — Engineering Reference
 

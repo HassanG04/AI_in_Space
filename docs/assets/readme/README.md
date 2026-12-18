@@ -11,6 +11,6 @@
 | [Accounts and workspaces](accounts-research-erd.svg) | [SQL definitions](../../../AI/sql) and [security rollout](../../security-rollout.md). Green rows are optional migration tables. |
 | [AI and retrieval](ai-nlp-architecture.svg) | [Serving models](../../../AI/README.md), retrieval and voice. Keep [experiments](../../../AI/evaluations/2026-12-15) separate from production results. |
 | [System overview](NVIP%20End-to-End%20System%20Architecture.png) | Online requests, [n8n research collection](../../../.github/workflows/cloud-papers.yml) and [light-curve processing](../../../.github/workflows/cloud-lightcurves.yml) |
-| [Application details](system-architecture.svg) | Browser, [API](../../../AI/app.py), [security controls](../../../AI/security.py), Azure SQL, model inference and separate pilots |
+| [Application details](system-architecture.svg) | Browser, [API](../../../AI/app.py), [security controls](../../../AI/security.py), Azure SQL, model inference and Databricks SQL catalog exploration |
 
 [Earlier overview](project-infographic.webp) is retained for historical reference. The root README uses the two high-resolution PNGs above and the SVG details. Check text at GitHub reading width and keep credit and status labels visible.

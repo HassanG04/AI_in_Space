@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
   <title id="title">Application, security, n8n automation, and Azure architecture</title>
-  <desc id="desc">Browser client, Azure App Service with security middleware, Python ThreadingHTTPServer, ONNX/RAG/TTS runtime, Azure SQL, n8n cloud automation, external APIs, and Databricks SQL analysis and Cloudflare/Neon pilot code.</desc>
+  <desc id="desc">Browser client, Azure App Service with security middleware, Python ThreadingHTTPServer, ONNX/RAG/TTS runtime, Azure SQL, n8n cloud automation, external APIs and Databricks SQL analysis of Kepler and TESS catalogs.</desc>
   <rect width="1200" height="790" rx="22" fill="#080f21" stroke="#1e3354" stroke-width="2"/>
 
   <text x="38" y="58" fill="#f4f8ff" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700">NVIP services and security on Azure</text>
@@ -84,13 +84,13 @@
   <text x="866" y="473" fill="#6ee7b7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400">• NASA Earth imagery</text>
   <text x="866" y="497" fill="#9bb4d4" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400">• NASA Exoplanet Archive</text>
 
-  <!-- Cloudflare & Neon Staging Pilot -->
-  <rect x="850" y="562" width="312" height="140" rx="12" fill="#0d172c" stroke="#5c7aa6" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <text x="866" y="591" fill="#ffcf78" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Outside production</text>
-  <text x="866" y="616" fill="#9bb4d4" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">SEPARATE TOOLS AND PILOTS</text>
-  <text x="866" y="640" fill="#bed0e6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400">• Databricks SQL · catalog analysis</text>
-  <text x="866" y="663" fill="#bed0e6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400">• Cloudflare + Neon · pilot code</text>
-  <text x="866" y="685" fill="#9bb4d4" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">• MFA and email recovery · disabled</text>
+  <!-- Catalog exploration in Databricks SQL -->
+  <rect x="850" y="562" width="312" height="140" rx="12" fill="#0d172c" stroke="#5c7aa6" stroke-width="1.5"/>
+  <text x="866" y="591" fill="#ffcf78" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Databricks SQL</text>
+  <text x="866" y="616" fill="#9bb4d4" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">CATALOG EXPLORATION</text>
+  <text x="866" y="640" fill="#bed0e6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400">• Kepler and TESS candidate catalogs</text>
+  <text x="866" y="663" fill="#bed0e6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400">• Interactive SQL analysis by the team</text>
+  <text x="866" y="685" fill="#9bb4d4" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="400">The web API queries Azure SQL directly.</text>
 
   <!-- CONNECTORS -->
   <!-- Browser <-> Security Layer -->
@@ -118,7 +118,7 @@
   <path d="M790 384 H 822 V 236 H 847" fill="none" stroke="#ffcf78" stroke-width="2.2"/>
   <polyline points="838.2,231.2 847.0,236.0 838.2,240.8" fill="none" stroke="#ffcf78" stroke-width="2.2"/>
 
-  <!-- Python HTTP Service <-> External APIs & SMTP -->
+  <!-- Python HTTP Service and external data sources -->
   <path d="M790 448 H 847" fill="none" stroke="#34d399" stroke-width="2.2"/>
   <polyline points="838.2,443.2 847.0,448.0 838.2,452.8" fill="none" stroke="#34d399" stroke-width="2.2"/>
 
