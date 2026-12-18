@@ -1,5 +1,6 @@
+import { ContentSkeleton } from '../../components/common/PageSkeleton.jsx';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, LoadingState, ScientificNotice } from '../../components/common/primitives.jsx';
+import { Button, EmptyState, ScientificNotice } from '../../components/common/primitives.jsx';
 import WorkspaceSections from '../../components/common/WorkspaceSections.jsx';
 import AccessLink from '../../features/access/AccessLink.jsx';
 import { useResearcherPresentation } from './useResearcherPresentation.js';
@@ -148,7 +149,7 @@ export default function CandidateObservatory() {
         <Button to={catalog} variant="secondary">Back to Catalog</Button>
       </header>
       {invalid && <EmptyState title="Invalid candidate link" description="Use a catalog identifier and, when supplied, a single supported mission (Kepler or TESS)." />}
-      {loading && <LoadingState message="Looking up the candidate…" />}
+      {loading && <ContentSkeleton kind="cards" message="Looking up the candidate…" />}
       {error && <CatalogError error={error} retry={retry} />}
       {data && (data.state === 'found' ? <CandidateProfile row={data.row} /> : <LookupMessage result={data} id={id} />)}
     </div>

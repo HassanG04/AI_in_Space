@@ -1,6 +1,7 @@
+import { ContentSkeleton } from '../../components/common/PageSkeleton.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import WorkspaceBanner from '../../components/common/WorkspaceBanner.jsx';
-import { Button, EmptyState, FormField, LoadingState } from '../../components/common/primitives.jsx';
+import { Button, EmptyState, FormField } from '../../components/common/primitives.jsx';
 import { imagery } from '../public/imagery.js';
 import { candidatePath, catalogLimit, catalogParams, fetchCatalog, fetchSnapshot, missions, priorities, queryLimit } from './catalogApi.js';
 import { CatalogError, ScientificValue } from './ScientificValues.jsx';
@@ -101,7 +102,7 @@ export default function ExoplanetCatalog({ snapshot = false }) {
           {activeFilters.map(([key, label]) => <li key={key}><span>{label}</span> {filters.get(key)}</li>)}
         </ul>}
       </div>
-      {loading && <LoadingState message="Loading catalog results…" />}
+      {loading && <ContentSkeleton kind="table" message="Loading catalog results…" />}
       {error && <CatalogError error={error} retry={retry} />}
       {data && (data.length ? <CatalogTable rows={data} query={query} snapshot={snapshot} /> :
         <EmptyState title="No matching records returned" description="Try a different identifier or broaden your filters." />)}

@@ -1,3 +1,4 @@
+import { ContentSkeleton } from '../../../components/common/PageSkeleton.jsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -407,7 +408,7 @@ export default function StudentChatbot() {
   }
 
   if (loadingOverview) {
-    return <LoadingState message="Loading Student Learning Cards and Space Mission Simulator…" />;
+    return <ContentSkeleton kind="cards" message="Loading Student Learning Cards and Space Mission Simulator…" />;
   }
   if (loadError) {
     return (

@@ -1,3 +1,4 @@
+import { ContentSkeleton } from '../../components/common/PageSkeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, Copy, KeyRound, Lock, MessageSquarePlus, MessagesSquare, Send, ShieldCheck, Telescope, UserPlus, Users } from 'lucide-react';
@@ -243,7 +244,7 @@ function Rooms({ user }) {
             <KeyRound size={16} aria-hidden="true" /> Join workspace
           </Button>
         </div>
-        {!loaded && !error && <p role="status" className="room-loading">Loading workspaces…</p>}
+        {!loaded && !error && <ContentSkeleton message="Loading workspaces..." />}
         {mode && (
           <form key={mode} className="room-mode-form" onSubmit={submit}>
             {mode === 'create'
