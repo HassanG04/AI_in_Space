@@ -368,7 +368,9 @@ class Handler(BaseHTTPRequestHandler):
                                 break
                 return self.respond(200, asset.read_bytes(), media_type, headers=headers, cache=cache)
         elif (has_frontend and url.path != "/api" and not url.path.startswith("/api/")
-              and "." not in url.path.rstrip("/").rsplit("/", 1)[-1]):
+              # Catalog IDs include a decimal component (TOI-700.02, K00001.01).
+              and ("." not in url.path.rstrip("/").rsplit("/", 1)[-1]
+                   or re.fullmatch(r"/exoplanets/catalog/[A-Za-z0-9][A-Za-z0-9_-]{0,95}\.[0-9]{1,3}/?", url.path))):
             headers = {} if url.path in PUBLIC_PAGES and not test_site() else {"X-Robots-Tag": "noindex"}
             html = frontend_index.read_bytes()
             # Only advertise canonical public URLs. Never copy query strings or private IDs.

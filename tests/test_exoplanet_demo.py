@@ -87,7 +87,9 @@ class ExoplanetDemoTests(unittest.TestCase):
                 thread.start()
                 try:
                     origin = f"http://127.0.0.1:{server.server_port}"
-                    for route in ("/", "/exoplanets/catalog", "/earth/change-detection"):
+                    for route in ("/", "/exoplanets/catalog", "/earth/change-detection",
+                                  "/exoplanets/catalog/TOI-700.02?mission=TESS",
+                                  "/exoplanets/catalog/K00001.01/?mission=Kepler"):
                         with urlopen(origin + route, timeout=5) as response:
                             self.assertEqual(response.read(), index)
                             self.assertEqual(response.headers["Cache-Control"], "no-store")
@@ -130,7 +132,7 @@ class ExoplanetDemoTests(unittest.TestCase):
                         rows = json.load(response)["results"]
                         self.assertTrue(rows)
                         self.assertTrue(all(row["mission"] == "TESS" for row in rows))
-                    for route in ("/api/unknown", "/audio/effects/missing.mp3", "/assets/missing.js", "/assets/" + asset.name + ".gz", "/audio/music/missing.ogg",
+                    for route in ("/api/unknown", "/exoplanets/catalog/missing.js", "/audio/effects/missing.mp3", "/assets/missing.js", "/assets/" + asset.name + ".gz", "/audio/music/missing.ogg",
                                   "/audio/narration/missing.mp3", "/audio/unlisted.mp3",
                                   "/audio/narration/../../../outside.mp3"):
                         with self.assertRaises(HTTPError) as error:
