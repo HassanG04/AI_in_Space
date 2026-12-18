@@ -19,7 +19,7 @@ compose=(docker compose --project-name nvip-cloud -f compose.yaml -f compose.clo
 db() { "${compose[@]}" exec -T database "$@"; }
 finish() {
   "${compose[@]}" down --volumes --timeout 3 >/dev/null 2>&1 || :
-  rm -f -- "$auth" "$dump" "$work/headers"
+  rm -f -- "$auth" "$dump" "$work/headers" "$work/receipt" "$work/health"
 }
 trap finish EXIT
 
@@ -34,35 +34,43 @@ echo "Restored private collection checkpoint."
 
 # Run the same imported n8n workflow and its existing catch-up job. Credentials stay in the feed process.
 "${compose[@]}" run --rm --no-deps n8n import:workflow --input=/workflows/resume.json
+# Read only this execution's committed receipt, never console text or a restored job.
+psql_feed() { db psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d papers "$@"; }
+started="$(psql_feed -c 'SELECT clock_timestamp()')"
+test -n "$started"
+cli_status=0
 "${compose[@]}" run --rm --no-deps n8n execute --id=ab20e6fd-0052-5df1-ba3a-9b1d66ad0382 --rawOutput \
-  | python3 -c '
-import json, sys
-def find(value):
-    if isinstance(value, dict):
-        candidate=value.get("snapshot")
-        if isinstance(candidate,dict) and candidate.get("status") in ("published","unchanged"):
-            return candidate
-        for child in value.values():
-            if result := find(child):
-                return result
-    elif isinstance(value,list):
-        for child in value:
-            if result := find(child):
-                return result
-raw=sys.stdin.read()
-decoder=json.JSONDecoder()
-for i,char in enumerate(raw):
-    if char not in "{[":
-        continue
-    try:
-        parsed,_=decoder.raw_decode(raw,i)
-    except ValueError:
-        continue
-    if receipt := find(parsed):
-        print("n8n published",receipt["papers"],"papers and",receipt["passages"],"passages.")
-        break
-else:
-    raise SystemExit("The n8n execution did not return a publishing receipt.")'
+  >/dev/null || cli_status=$?
+psql_feed -v since="$started" > "$work/receipt" <<'SQL'
+SELECT jsonb_build_object(
+  'state', result->>'status', 'stage', result->>'stage', 'http', result->'httpStatus',
+  'snapshot', result->'snapshot'
+)
+FROM nvip.feed_jobs
+WHERE job='resume' AND started >= :'since'::timestamptz AND finished IS NOT NULL;
+SQL
+if ! python3 verify_receipt.py "$work/receipt"; then
+  echo "No verified publication. n8n exit status $cli_status. Previous checkpoint retained." >&2
+  exit 1
+fi
+if (( cli_status != 0 )); then
+  echo "::warning::n8n exited with status $cli_status after recording a receipt. Confirming delivery directly."
+fi
+
+# A current but older snapshot is not proof that this run reached the site.
+verified=0
+for delay in 0 3 8; do
+  sleep "$delay"
+  if curl --fail --silent --show-error --max-time 20 https://ai-in-space.azurewebsites.net/api/health \
+      --output "$work/health" && python3 verify_receipt.py "$work/receipt" "$work/health"; then
+    verified=1
+    break
+  fi
+done
+if (( !verified )); then
+  echo "Live snapshot does not match this run. Previous checkpoint retained." >&2
+  exit 1
+fi
 
 db pg_dump -Fc --data-only --no-owner --no-privileges --dbname=papers --username=postgres \
   -t nvip.papers -t nvip.paper_history -t nvip.harvest -t nvip.retracted \
@@ -70,6 +78,4 @@ db pg_dump -Fc --data-only --no-owner --no-privileges --dbname=papers --username
 test "$(stat -c %s "$dump")" -le 12582912
 curl --fail --silent --show-error --max-time 60 --retry 2 -X PUT --header "@$auth" \
   --header "If-Match: $etag" --upload-file "$dump" "$checkpoint" > /dev/null
-curl --fail --silent --show-error --max-time 20 https://ai-in-space.azurewebsites.net/api/health \
-  | python3 -c 'import json,sys; result=json.load(sys.stdin)["paper_snapshot"]; assert result["current"]; print("Live index",result)'
 echo "Saved the updated collection checkpoint in Azure."
