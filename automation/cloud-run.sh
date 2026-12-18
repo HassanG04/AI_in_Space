@@ -44,7 +44,8 @@ cli_status=0
 psql_feed -v since="$started" > "$work/receipt" <<'SQL'
 SELECT jsonb_build_object(
   'state', result->>'status', 'stage', result->>'stage', 'http', result->'httpStatus',
-  'snapshot', result->'snapshot'
+  'snapshot', result->'snapshot',
+  'deferred', (SELECT jsonb_agg(source ORDER BY source) FROM nvip.harvest WHERE last_error IS NOT NULL)
 )
 FROM nvip.feed_jobs
 WHERE job='resume' AND started >= :'since'::timestamptz AND finished IS NOT NULL;

@@ -55,4 +55,7 @@ if __name__ == "__main__":
     else:
         print("n8n published", result["papers"], "papers and", result["passages"], "passages.")
         if row["state"] == "deferred":
-            print("::warning::Some sources deferred updates. Check source freshness.")
+            known = {"arxiv-astronomy", "arxiv-imagery", "ntrs", "crossref-updates"}
+            pending = sorted(known.intersection(row.get("deferred") or []))
+            print("::warning::Some sources deferred updates. Check source freshness for",
+                  ", ".join(pending) or "the feed")
