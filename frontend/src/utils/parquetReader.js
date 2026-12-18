@@ -1,5 +1,18 @@
 import { parquetMetadata, parquetRead, parquetSchema } from 'hyparquet';
-import { compressors } from 'hyparquet-compressors';
+import { decompress as decompressZstd } from 'fzstd';
+import { decompressBrotli } from 'hyparquet-compressors/src/brotli.js';
+import { gunzip } from 'hyparquet-compressors/src/gzip.js';
+import { decompressLz4, decompressLz4Raw } from 'hyparquet-compressors/src/lz4.js';
+
+// The aggregate codec import compiles WebAssembly at module load, which our
+// production CSP blocks. Leave Snappy to hyparquet's built-in JS decoder.
+const compressors = {
+  GZIP: (input, length) => gunzip(input, new Uint8Array(length)),
+  BROTLI: decompressBrotli,
+  ZSTD: (input) => decompressZstd(input),
+  LZ4: decompressLz4,
+  LZ4_RAW: decompressLz4Raw,
+};
 
 export const parquetLimits = Object.freeze({
   maxFileBytes: 12 * 1024 * 1024,
