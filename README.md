@@ -34,7 +34,9 @@
 
 NVIP helps students and researchers inspect a transit, compare two satellite observations and follow a scientific answer back to its source. The team explored Kepler and TESS in **Databricks SQL**. **Azure SQL** serves the website, and **n8n** coordinates scheduled research and photometry jobs on GitHub Actions.
 
-![NVIP overview showing dataset counts, Databricks SQL exploration, n8n schedules, data preparation, models, account security and Azure hosting](docs/assets/readme/Infographic.png)
+![NVIP project overview with data sources, n8n workflows, security, Azure architecture, AI evaluations, DEPI curriculum and team](docs/assets/readme/Infographic.png)
+
+The infographic includes optional features and experimental results. See [account security](#account-security) for the current rollout and [model experiments](#model-experiments) for the latest comparisons.
 
 | Destination | What you can do |
 | --- | --- |
