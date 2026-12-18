@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import PageSkeleton from '../../components/common/PageSkeleton.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { accountReturnTo } from '../../components/navigation/workspaceRoutes.js';
 import { Button } from '../../components/common/primitives.jsx';
@@ -20,7 +21,7 @@ export default function RegistrationEntry() {
     finally { setBusy(false); }
   }
 
-  if (checking) return <p role="status">Checking session…</p>;
+  if (checking) return <PageSkeleton message="Checking session..." />;
   // Publishing the new session must not unmount the active exit animation.
   if (!session || registering) return <AuthPage key="register" register onRegistering={setRegistering} />;
 

@@ -1,3 +1,4 @@
+import { ContentSkeleton } from '../../../components/common/PageSkeleton.jsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/common/primitives.jsx';
@@ -15,7 +16,7 @@ export default function SignalMetadata({ mission, candidate }) {
   const { data, loading, error, retry } = useCatalogRequest(loadSignals, query.toString());
   return <section aria-label="Signal metadata">
     <h3>Light curve signals</h3>
-    {loading && <p role="status">Loading signal metadata…</p>}
+    {loading && <ContentSkeleton kind="table" message="Loading signal metadata..." />}
     {error && <p role="status">Signal metadata is unavailable. <Button onClick={retry}>Retry</Button></p>}
     {data && <>
       {data.results.length ? <div className="exo-table-scroll" role="region" aria-label="Signal metadata" tabIndex={0}><table className="exo-table">

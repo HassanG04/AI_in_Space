@@ -370,8 +370,7 @@
   background: color-mix(in srgb, var(--error) 10%, var(--deep-space));
 }
 
-.room-empty-copy,
-.room-loading {
+.room-empty-copy {
   font-size: .9rem;
   color: var(--cosmic-dust);
 }
