@@ -43,8 +43,26 @@ class ExoplanetDemoTests(unittest.TestCase):
                             self.assertNotIn("query=private", html)
                             if path == "/account":
                                 self.assertNotIn('property="og:url"', html)
+                                self.assertIsNone(result.headers.get("Link"))
+                                self.assertEqual(result.headers["X-Robots-Tag"], "noindex")
                             else:
                                 self.assertIn(f'property="og:url" content="{public}{path}"', html)
+                                self.assertEqual(result.headers["Link"], f'<{public}{path}>; rel="canonical"')
+                                self.assertIsNone(result.headers.get("X-Robots-Tag"))
+                                title = ("NVIP | NASA Visual Intelligence Platform | AI in Space" if path == "/"
+                                         else "AI in Space Research | Behind the Science at NVIP")
+                                self.assertIn(f"<title>{title}</title>", html)
+                                self.assertIn(f'property="og:title" content="{title}"', html)
+                                self.assertIn(f'name="twitter:title" content="{title}"', html)
+                                if path == "/":
+                                    self.assertEqual(html.count('type="application/ld+json"'), 1)
+                                    site = json.loads(html.split('id="nvip-site">', 1)[1].split("</script>", 1)[0])
+                                    self.assertEqual(site, {"@context": "https://schema.org", "@type": "WebSite",
+                                                           "name": "NASA Visual Intelligence Platform",
+                                                           "alternateName": "NVIP", "url": public + "/"})
+                                    self.assertIn('property="og:site_name" content="NASA Visual Intelligence Platform"', html)
+                                else:
+                                    self.assertIn('name="description" content="See how researchers use AI in space', html)
                     for path in ("/", "/methodology", image):
                         with urlopen(Request(origin + path, method="HEAD"), timeout=5) as result:
                             self.assertGreater(int(result.headers["Content-Length"]), 0)

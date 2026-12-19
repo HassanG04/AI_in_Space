@@ -28,7 +28,7 @@ import './cinematic.css';
 const destinationCopy = {
   exoplanets: 'Investigate distant planetary systems, follow transit signals, and explore how AI can help identify candidates.',
   earth: 'Compare satellite observations to investigate how landscapes and water systems change over time.',
-  research: 'Frame scientific questions, trace the literature, and explore AI-assisted investigation.',
+  research: 'Search for papers, ask a scientific question and check the sources behind each answer.',
   analytics: 'Look for patterns across observations and explore what population-level analysis can reveal.',
 };
 
@@ -189,7 +189,7 @@ export default function Landing() {
         eyebrow="NASA Visual Intelligence Platform"
         title={<span className="static-headline">Beyond observation.<br /><span>Into discovery.</span></span>}
         decoration={<StardustHeadline />}
-        description="NVIP is a space website for students and researchers. Explore exoplanets, compare satellite images and discover scientific papers."
+        description="Explore AI in space with NVIP, an independent student project. Study exoplanets, compare satellite images and find research papers."
         media={<HeroEnvironment dark={dark} />}
         footer={
           <div className="frame landing-hero-footer">

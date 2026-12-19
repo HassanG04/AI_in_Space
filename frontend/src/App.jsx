@@ -67,23 +67,18 @@ const pageTitles = [
 ];
 
 const searchOrigin = 'https://ai-in-space.azurewebsites.net';
-const siteInfo = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: 'NVIP',
-  alternateName: 'NASA Visual Intelligence Platform',
-  url: searchOrigin + '/',
+// Reuse the initial site name on client navigation without creating a second WebSite.
+const siteInfo = document.getElementById('nvip-site');
+const publicPages = {
+  '/': {
+    title: 'NVIP | NASA Visual Intelligence Platform | AI in Space',
+    description: 'Explore AI in space with NVIP, an independent student project. Study Kepler and TESS exoplanets, compare satellite images and find scientific papers.',
+  },
+  '/methodology': {
+    title: 'AI in Space Research | Behind the Science at NVIP',
+    description: 'See how researchers use AI in space science to study Kepler and TESS light curves, map vegetation change in satellite images and trace answers to published papers.',
+  },
 };
-
-function SearchMetadata({ pathname }) {
-  if (pathname !== '/' && pathname !== '/methodology') return null;
-  return <>
-    <link rel="canonical" href={searchOrigin + pathname} />
-    {pathname === '/' && <script type="application/ld+json">{JSON.stringify(siteInfo)}</script>}
-  </>;
-}
-
-const defaultDescription = document.querySelector('meta[name="description"]')?.content;
 
 function AppFrame() {
   const { pathname, hash, key } = useLocation();
@@ -107,12 +102,29 @@ function AppFrame() {
 
   useEffect(() => {
     const title = pageTitles.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? 'Page not found';
-    document.title = pathname === '/' ? 'NVIP | Space Website for Students and Researchers' : title + ' | NVIP';
-    const description = document.querySelector('meta[name="description"]');
-    if (description && defaultDescription) {
-      description.content = pathname === '/methodology'
-        ? 'See how NVIP processes Kepler and TESS observations, compares satellite imagery and evaluates AI models for scientific research.'
-        : defaultDescription;
+    const page = publicPages[pathname];
+    const isPublic = page && document.documentElement.dataset.nvipSite !== 'test';
+    document.title = page?.title ?? title + ' | NVIP';
+    const preview = page ?? publicPages['/'];
+    for (const meta of document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')) {
+      meta.content = preview.description;
+    }
+    for (const meta of document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]')) {
+      meta.content = preview.title;
+    }
+    if (isPublic && pathname === '/') {
+      if (siteInfo && !siteInfo.isConnected) document.head.append(siteInfo);
+    } else {
+      siteInfo?.remove();
+    }
+    const url = document.querySelector('meta[property="og:url"]');
+    if (isPublic) {
+      const tag = url ?? document.createElement('meta');
+      tag.setAttribute('property', 'og:url');
+      tag.content = searchOrigin + pathname;
+      if (!url) document.head.append(tag);
+    } else {
+      url?.remove();
     }
   }, [pathname]);
 
@@ -133,7 +145,7 @@ function AppFrame() {
     <RouteTransition>
       {document.documentElement.dataset.nvipSite === 'test'
         ? <aside className="test-site-badge">NVIP · Test site · Fictional data only</aside>
-        : <SearchMetadata pathname={pathname} />}
+        : publicPages[pathname] && <link rel="canonical" href={searchOrigin + pathname} />}
       <SpaceChrome />
       <AccessProvider><Outlet /><GuideLauncher /></AccessProvider>
     </RouteTransition>

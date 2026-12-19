@@ -375,6 +375,15 @@ class Handler(BaseHTTPRequestHandler):
             html = frontend_index.read_bytes()
             # Only advertise canonical public URLs. Never copy query strings or private IDs.
             if url.path in PUBLIC_PAGES and not test_site():
+                headers["Link"] = f'<{SEARCH_ORIGIN}{url.path}>; rel="canonical"'
+                if url.path == "/methodology":
+                    # Serve the research page's own search and sharing copy before React starts.
+                    title = b"AI in Space Research | Behind the Science at NVIP"
+                    description = b"See how researchers use AI in space science to study Kepler and TESS light curves, map vegetation change in satellite images and trace answers to published papers."
+                    html = re.sub(rb"<title>[^<]*</title>", b"<title>" + title + b"</title>", html, count=1)
+                    for field, value in ((b"title", title), (b"description", description)):
+                        pattern = rb'(<meta (?:name|property)="(?:og:|twitter:)?' + field + rb'" content=")[^"]*"'
+                        html = re.sub(pattern, rb'\g<1>' + value + b'"', html)
                 tag = f'<meta property="og:url" content="{SEARCH_ORIGIN}{url.path}" />'
                 html = html.replace(b"</head>", tag.encode() + b"</head>", 1)
             if test_site() or quota_pause():
