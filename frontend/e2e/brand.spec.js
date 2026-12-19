@@ -27,22 +27,32 @@ test('shared links expose the NVIP preview without JavaScript', async ({ browser
 test('public search metadata describes NVIP and its square PNG icon', async ({ page }) => {
   const home = 'https://ai-in-space.azurewebsites.net/';
   await page.goto('/');
-  await expect(page).toHaveTitle(/NVIP .* Space Website/);
+  await expect(page).toHaveTitle('NVIP | NASA Visual Intelligence Platform | AI in Space');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Kepler and TESS/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', home);
   const schema = page.locator('script[type="application/ld+json"]');
   await expect(schema).toHaveCount(1);
-  expect(JSON.parse(await schema.textContent())).toMatchObject({ '@type': 'WebSite', name: 'NVIP', url: home });
+  expect(JSON.parse(await schema.textContent())).toMatchObject({ '@type': 'WebSite', name: 'NASA Visual Intelligence Platform', alternateName: 'NVIP', url: home });
   const icon = page.locator('link[rel="icon"][type="image/png"]');
   await expect(icon).toHaveAttribute('sizes', '192x192');
   const png = await page.request.get(await icon.getAttribute('href'));
   expect(png.headers()['content-type']).toContain('image/png');
   const data = await png.body();
   expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([192, 192]);
-  await page.goto('/methodology');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveTitle('AI in Space Research | Behind the Science at NVIP');
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', home + 'methodology');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /researchers use AI in space/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', home + 'methodology');
   await expect(schema).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveTitle('NVIP | NASA Visual Intelligence Platform | AI in Space');
+  await expect(schema).toHaveCount(1);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', home);
   await page.goto('/login');
   await expect(page).toHaveTitle('Sign in | NVIP');
+  await expect(schema).toHaveCount(0);
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 });
 

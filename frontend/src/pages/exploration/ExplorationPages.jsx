@@ -40,7 +40,7 @@ export default function Methodology() {
       <WorkspaceBanner
         eyebrow="Technical Workspace · NVIP Engineering"
         title="Behind the Science"
-        description="Every discovery has a story. Every insight has a pipeline. Trace how NVIP connects astronomical archives, Medallion data pipelines, Azure SQL services, AI inference, and browser-local analytics."
+        description="See how researchers use AI in space science to study Kepler and TESS light curves, map vegetation change in satellite images and trace answers to published papers."
         image={imagery.saturnJewel}
         motif="orbital"
         actions={(
