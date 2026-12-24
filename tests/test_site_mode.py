@@ -46,7 +46,8 @@ class SiteModeTests(unittest.TestCase):
                 self.assertEqual(site_mode.database_name(), "NASA_DB")
                 self.assertTrue(site_mode.quota_pause())
 
-    def test_exhaustion_window_expires_and_catalog_is_available_without_sql(self):
+    def test_exhaustion_window_expires_and_signed_in_catalog_uses_snapshot(self):
+        self.enterContext(patch("AI.app.verified_identity", return_value=("explorer", "test-user")))
         with patch.dict(os.environ, WEBSITE_SITE_NAME="ai-in-space",
                         NVIP_SQL_SERVER="depiserver5645.database.windows.net"), \
                 patch.object(site_mode, "datetime", wraps=datetime) as clock, \

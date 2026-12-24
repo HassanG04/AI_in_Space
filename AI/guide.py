@@ -11,7 +11,6 @@ from AI.rag.discovery import knowledge, papers
 from AI.studentchatbot.simulator import validate_simulation_payload
 
 ROUTE="/api/assistant/ask"
-EVIDENCE_ROUTE="/api/pilot/evidence"
 TOOLS={"student":{"navigate","cards","mission"}, "researcher":{"navigate","papers","research","priority"}}
 CARDS=json.loads((Path(__file__).parent/"studentchatbot"/"arabic_cards.json").read_bytes())
 # Put named destinations before broad terms shared by several tools.

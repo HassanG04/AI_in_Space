@@ -1,5 +1,6 @@
 """Same-origin sign-in, account management, private workspace membership and expiring invitations."""
 from contextlib import closing
+from itertools import islice
 from hashlib import pbkdf2_hmac, sha256
 from hmac import compare_digest
 from http.cookies import SimpleCookie, CookieError
@@ -323,7 +324,7 @@ def run_action(cursor, path, method, body, token):
             raise RequestError(400, "Enter the full invitation code.")
         code_hash = digest(code)
     records = cursor.execute("EXEC research.ManageRooms ?,?,?,?,?", token, action, room, title, code_hash)
-    rooms = [{"id": str(r.workspace_id).lower(), "title": r.title, "owner": bool(r.is_owner)} for r in records]
+    rooms = [{"id": str(r.workspace_id).lower(), "title": r.title, "owner": bool(r.is_owner)} for r in islice(records, 100)]
     result = {"workspaces": rooms}
     if invitation:
         result["code"] = invitation
@@ -369,6 +370,8 @@ def handle_account(handler, path):
         if method in ("POST", "PATCH") and handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             raise RequestError(403, "Submit through the website.")
         token = session_hash(handler.headers)
+        if not token and path in protection.FACTOR:
+            return handler.respond(401, {"error": "Sign in to manage your authenticator."})
         if not token and path.startswith("/api/workspaces"):
             return handler.respond(401, {"error": "Sign in to open private workspaces."})
         body = read_body(handler) if method in ("POST", "PATCH") else {}

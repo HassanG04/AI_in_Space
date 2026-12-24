@@ -66,7 +66,19 @@ def peer(handler):
     return handler.client_address[0]
 
 
+def response_limit(path):
+    if path == "/api/v1/images/predict-change":
+        return 8 * 1024 * 1024
+    if path == "/api/research/speak":
+        return 16 * 1024 * 1024
+    return 1024 * 1024
+
+
 def budget(path, method):
+    if path.startswith(("/api/catalog", "/api/science/")):
+        return "catalog", 30
+    if path in ("/api/research/papers", "/api/research/knowledge"):
+        return "literature", 20
     if path.endswith(("/login", "/prepare")):
         return "signin", 30
     if path.endswith(("/register", "/forgot-password", "/send-verification")):
@@ -75,7 +87,7 @@ def budget(path, method):
         return "identity", 20
     if path.startswith(("/api/v1/images/", "/api/classify/")):
         return "inference", 24
-    if path.startswith(("/api/assistant/", "/api/student/", "/api/research/", "/api/pilot/evidence")):
+    if path.startswith(("/api/assistant/", "/api/student/", "/api/research/")):
         return ("assistant", 35) if method == "POST" else ("search", 100)
     if path.startswith("/api/workspaces") and method != "GET":
         return "workspace", 60

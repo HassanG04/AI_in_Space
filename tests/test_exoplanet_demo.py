@@ -146,11 +146,16 @@ class ExoplanetDemoTests(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "audio/mpeg")
                         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
                         self.assertEqual(response.read(), clip)
-                    with urlopen(origin + "/api/catalog?mission=TESS", timeout=5) as response:
+                    with patch("AI.app.verified_identity", return_value=("explorer", "test-user")), \
+                            urlopen(origin + "/api/catalog?mission=TESS", timeout=5) as response:
                         rows = json.load(response)["results"]
                         self.assertTrue(rows)
                         self.assertTrue(all(row["mission"] == "TESS" for row in rows))
-                    for route in ("/api/unknown", "/exoplanets/catalog/missing.js", "/audio/effects/missing.mp3", "/assets/missing.js", "/assets/" + asset.name + ".gz", "/audio/music/missing.ogg",
+                    with self.assertRaises(HTTPError) as error:
+                        urlopen(origin + "/api/unknown", timeout=5)
+                    self.assertEqual(error.exception.code, 401)
+                    error.exception.close()
+                    for route in ( "/exoplanets/catalog/missing.js", "/audio/effects/missing.mp3", "/assets/missing.js", "/assets/" + asset.name + ".gz", "/audio/music/missing.ogg",
                                   "/audio/narration/missing.mp3", "/audio/unlisted.mp3",
                                   "/audio/narration/../../../outside.mp3"):
                         with self.assertRaises(HTTPError) as error:

@@ -18,6 +18,7 @@ from AI.studentchatbot import (
 class StudentChatbotUnitTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch("AI.app.verified_identity", return_value=("explorer", "test-user")))
         cls.store = StudentKnowledgeStore()
         cls.simulator = MissionSimulator(cls.store)
         cls.chatbot = StudentChatbot(cls.store)
@@ -163,6 +164,7 @@ class StudentChatbotUnitTests(unittest.TestCase):
 class StudentChatbotHttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch("AI.app.verified_identity", return_value=("explorer", "test-user")))
         cls.server = DemoServer(("127.0.0.1", 0))
         cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()

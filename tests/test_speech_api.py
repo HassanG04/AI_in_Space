@@ -40,7 +40,7 @@ def make_sine_pcm_wav(amplitude=0.05, sr=22050, seconds=0.35):
 
 @contextmanager
 def application():
-    with DemoServer(("127.0.0.1", 0)) as server:
+    with patch("AI.app.verified_identity", return_value=("explorer", "test-user")), DemoServer(("127.0.0.1", 0)) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

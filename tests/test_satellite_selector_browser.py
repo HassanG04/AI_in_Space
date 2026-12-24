@@ -30,6 +30,10 @@ class SatelliteSelectorBrowserTests(unittest.TestCase):
         catalog = load_satellite_model()
         with DemoServer(("127.0.0.1", 0), catalog) as server, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
             class TestSessionHandler(Handler):
+                def authorize_api(self, path, group):
+                    self.role = "researcher"
+                    return True
+
                 def do_GET(self):
                     if self.path == "/api/web/auth/me":
                         return self.respond(200, {"user": {"name": "Integration test", "role": "researcher"}})
