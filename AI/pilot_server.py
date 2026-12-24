@@ -5,6 +5,8 @@ import os
 from urllib.parse import urlsplit
 
 from AI.app import DemoServer, Handler, load_satellite_model
+from AI.pilot_identity import edge_role
+from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
 
 GET_PATHS = {"/api/health", "/api/metrics", "/api/student/overview", "/api/research/knowledge"}
 POST_PATHS = {
@@ -15,9 +17,17 @@ POST_PATHS = {
 
 
 class PilotHandler(Handler):
+    extra_post_routes = ("/api/pilot/evidence",)
+
     def parse_request(self):
         if not super().parse_request():
             return False
+        if not urlsplit(self.path).path.startswith("/api/"):
+            self.respond(404, {"error": "Unknown inference route."})
+            return False
+        return True
+
+    def authorize_api(self, path, group):
         presented = self.headers.get("X-NVIP-Origin-Token", "")
         if not hmac.compare_digest(presented.encode("utf-8"), self.server.origin_token):
             self.close_connection = True
@@ -27,6 +37,29 @@ class PilotHandler(Handler):
         if urlsplit(self.path).path not in paths.get(self.command, set()):
             self.close_connection = True
             self.respond(404, {"error": "Unknown inference route."})
+            return False
+        return True
+
+    def assistant_response(self, path, role, payload):
+        if path in self.extra_post_routes:
+            from AI.guide import evidence
+            return 200, {"citations": evidence(payload)}
+        return super().assistant_response(path, role, payload)
+
+    def authorize_payload(self, path, raw):
+        try:
+            self.role = edge_role(self.headers, self.command, path, raw)
+        except PermissionError:
+            self.respond(403, {"error": "Staging identity verification failed."})
+            return False
+        permission = SCIENTIFIC_PERMISSIONS.get((self.command, path))
+        if path in self.extra_post_routes:
+            permission = "research-questions"
+        if permission and (denial := researcher_denial(self.role, permission)):
+            self.respond(*denial)
+            return False
+        if path == "/api/assistant/ask" and not self.role:
+            self.respond(401, {"error": "Sign in to use the assistant."})
             return False
         return True
 

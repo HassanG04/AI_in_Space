@@ -35,12 +35,12 @@ export default function Footer({ landing = false }) {
               </ReferenceInfo>
               <MusicCredits />
             </div>
-            <p className="footer-disclaimer">NVIP is an independent academic project with no official NASA affiliation.</p>
+            <p className="footer-disclaimer">NVIP is an independent academic project with no official NASA affiliation. © 2026 NVIP contributors. <a href="/terms">Terms of use</a></p>
           </>
         ) : (
           <>
             <Link to="/" className="brand-link" onClick={onNavigationClick} data-own-audio=""><Logo variant="primary" size={38} alt="NVIP — NASA Visual Intelligence Platform home" /></Link>
-            <p>Independent academic project</p>
+            <p>© 2026 NVIP contributors. <a href="/terms">Terms of use</a></p>
             <nav className="footer-links" aria-label="Footer navigation">
               <Link to="/methodology" onClick={onNavigationClick} data-own-audio="">Behind the Science</Link>
               <Link to="/accessibility" onClick={onNavigationClick} data-own-audio="">Accessibility and sound</Link>

@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'AI/**'
+      - 'scripts/production-files.txt'
+      - 'scripts/check_release.py'
       - 'frontend/**'
       - 'src/nvip_imagery/__init__.py'
       - 'src/nvip_imagery/city_cover.py'
@@ -54,18 +56,15 @@ jobs:
           npm run lint
           npm test
           npm run build
-      - name: Prepare demo-only package
+      - name: Prepare allowlisted production package
         run: |
           set -euo pipefail
           test -n "$AZURE_RESOURCE_GROUP" && test -n "$AZURE_EXOPLANET_APP"
           package_dir="$RUNNER_TEMP/exoplanet-package"
           mkdir "$package_dir"
-          git archive HEAD AI \
-            src/nvip_imagery/__init__.py src/nvip_imagery/city_cover.py src/nvip_imagery/relative_cover.py src/nvip_imagery/change_prediction.py \
-            src/nvip_imagery/change_upload.py src/nvip_imagery/data_paths.py src/nvip_imagery/yolo_pairs.py \
-            src/nvip_imagery/registered_inference.py src/nvip_imagery/registration.py src/nvip_imagery/lighting.py src/nvip_imagery/robust_policy.py \
-            src/nvip_imagery/vegetation_change.py src/nvip_imagery/translation_inference.py \
-            | tar -x -C "$package_dir"
+          python -B scripts/check_release.py
+          mapfile -t runtime < scripts/production-files.txt
+          git archive HEAD "${runtime[@]}" | tar -x -C "$package_dir"
           mkdir "$package_dir/frontend"
           cp -R frontend/dist "$package_dir/frontend/dist"
           find "$package_dir/frontend/dist/assets" -type f \( -name '*.js' -o -name '*.css' \) -exec gzip -n -k -- {} +
@@ -104,6 +103,35 @@ jobs:
               after.resize((598, 665)).save(temp / 'later.webp', 'WEBP')
           with Image.open(temp / 'earlier.heic') as heic:
               assert heic.format == 'HEIF' and heic.convert('RGB').size == (605, 680)
+          # Exercise the packaged HTTP handler in a loopback-only test process.
+          import json, subprocess
+          from AI.app import DemoServer
+          from threading import Thread
+          from unittest.mock import patch
+          with DemoServer(('127.0.0.1',0), catalog) as local, patch('AI.app.verified_identity', return_value=('explorer','ci')):
+              Thread(target=local.serve_forever,daemon=True).start()
+              base = 'http://127.0.0.1:%s/api/' % local.server_port
+              def fetch(path, *args):
+                  return json.loads(subprocess.check_output(['curl','-fsS','--max-time','90', *args, base+path]))
+              try:
+                  health = fetch('health')
+                  assert health['satellite_models'][0]['label'] == 'Vegetation change'
+                  assert health['satellite_default_model'] == catalog.default
+                  fetch('classify/tabular','-H','Content-Type: application/json','-d',
+                        '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}')
+                  result = fetch('v1/images/predict-change?previews=1&model='+catalog.default,
+                      '-F', f"before=@{temp / 'earlier.heic'};type=image/heic",
+                      '-F', f"after=@{temp / 'later.webp'};type=image/webp")
+              finally:
+                  local.shutdown()
+          assert result["model_id"] == catalog.default
+          geometry = result["input_geometry"]
+          assert geometry["earlier_resized"] and geometry["before_dimensions"] == [605, 680]
+          assert geometry["comparison_dimensions"] == [598, 665]
+          assert result["overlay_png"].startswith("data:image/png;base64,") and len(result["previews"]) == 2
+          assert isinstance(result["alignment"], dict)
+          assert result["valid_pixels"] > 0 or result["inconclusive_reason"]
+          assert result["water_assessment"] == "inconclusive"
           PY
             zip -q -r "$GITHUB_WORKSPACE/demo.zip" AI frontend src .python_packages
           )
@@ -139,8 +167,8 @@ jobs:
           test -n "$host"
           deadline=$((SECONDS + 720))
           while true; do
-            if curl --fail --silent --show-error --max-time 15 "https://$host/api/health" -o "$RUNNER_TEMP/health.json" \
-              && jq -e --arg sha "$GITHUB_SHA" '.satellite_change and .deployment_commit == $sha' "$RUNNER_TEMP/health.json" > /dev/null; then
+            if curl --fail --silent --show-error --head --max-time 15 "https://$host/ready" -D "$RUNNER_TEMP/ready.headers" -o /dev/null \
+              && tr -d '\r' < "$RUNNER_TEMP/ready.headers" | grep -Fxi "X-NVIP-Release: $GITHUB_SHA" >/dev/null; then
               break
             fi
             if (( SECONDS >= deadline )); then
@@ -174,54 +202,16 @@ jobs:
             test "$media_type" = 'audio/mpeg'
             cmp "frontend/public/$asset" "$RUNNER_TEMP/starlight-$chapter.mp3"
           done
-          sql_server=$(az webapp config appsettings list --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_EXOPLANET_APP" \
-            --query "[?name=='NVIP_SQL_SERVER'].value | [0]" --output tsv)
-          # Do not spend a new billing window of free compute just to smoke-test a paused database.
-          defer_sql=false
-          if [[ "$sql_server" == "depiserver5645.database.windows.net" ]]; then
-            state=$(az sql db show -g "$AZURE_RESOURCE_GROUP" -s depiserver5645 -n NASA_DB \
-              --query "[useFreeLimit,freeLimitExhaustionBehavior,status]" -o json --only-show-errors 2>/dev/null || echo 'null')
-            if jq -e '.[0] == true and .[1] == "AutoPause" and (.[2] == "Paused" or .[2] == "Pausing")' <<<"$state" >/dev/null; then
-              echo "::warning::Azure SQL is paused on the free allowance. Catalog check deferred until resume."
-              defer_sql=true
-            elif [[ "$state" == null && "$(date -u +%Y%m)" == "202612" ]]; then
-              echo "::warning::Cannot read SQL sleep status. Deferring the free SQL check to avoid waking it."
-              defer_sql=true
-            fi
-          fi
-          if [[ "$defer_sql" == true ]]; then
-            curl --fail --silent --show-error --max-time 20 \
-              "https://$host/api/catalog/snapshot?mission=TESS&limit=1" -o "$RUNNER_TEMP/public-catalog.json"
-            jq -e '.source == "release-snapshot" and .results[0].mission == "TESS"' "$RUNNER_TEMP/public-catalog.json" > /dev/null
-          else
-            curl --fail --silent --show-error --max-time 30 --retry 4 --retry-max-time 150 \
-              "https://$host/api/catalog?mission=TESS" -o "$RUNNER_TEMP/catalog.json"
-            jq -e --arg server "$sql_server" \
-              '(.results | type == "array" and length > 0 and all(.[]; .mission == "TESS")) and ($server == "" or .source == "azure-sql")' \
-              "$RUNNER_TEMP/catalog.json" > /dev/null
-          fi
-          curl --fail --max-time 20 --retry 3 --retry-all-errors -H 'Content-Type: application/json' -d '{"mission":"Kepler","period_days":9.488,"duration_hr":2.9575,"depth_ppm":615.8}' "https://$host/api/classify/tabular"
-          curl --fail --max-time 30 --retry 2 --retry-all-errors "https://$host/earth/change-detection" -o /dev/null
-          jq -e '(.satellite_models | length == 1) and .satellite_models[0].label == "Vegetation change"
-            and .satellite_models[0].id == .satellite_default_model' "$RUNNER_TEMP/health.json" > /dev/null
-          for model in $(jq -r '.satellite_models[].id' "$RUNNER_TEMP/health.json"); do
-            curl --fail --max-time 60 --retry 2 --retry-all-errors \
-              -F "before=@$RUNNER_TEMP/earlier.heic;type=image/heic" \
-              -F "after=@$RUNNER_TEMP/later.webp;type=image/webp" \
-              "https://$host/api/v1/images/predict-change?previews=1&model=$model" \
-              | python -c '
-          import json, sys
-          result = json.load(sys.stdin)
-          assert result["model_id"] == sys.argv[1]
-          geometry = result["input_geometry"]
-          assert geometry["earlier_resized"] and geometry["before_dimensions"] == [605, 680]
-          assert geometry["comparison_dimensions"] == [598, 665]
-          assert result["overlay_png"].startswith("data:image/png;base64,") and len(result["previews"]) == 2
-          assert isinstance(result["alignment"], dict)
-          assert result["valid_pixels"] > 0 or result["inconclusive_reason"]
-          assert result["water_assessment"] == "inconclusive"
-          print(result["model_id"], geometry)
-          ' "$model"
+          for page in terms third-party-licenses.txt earth/change-detection; do
+            curl -fsS --max-time 30 "https://$host/$page" -o /dev/null
+          done
+          for path in health metrics catalog catalog/snapshot science/summary research/knowledge student/overview; do
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://$host/api/$path")
+            test "$code" = 401
+          done
+          for path in classify/tabular v1/images/predict-change; do
+            code=$(curl -sS --max-time 20 -d '{}' -o /dev/null -w '%{http_code}' "https://$host/api/$path")
+            test "$code" = 401
           done
       - name: Read startup errors if deployment fails
         if: failure() && steps.azure-login.outcome == 'success'

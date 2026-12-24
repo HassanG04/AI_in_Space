@@ -1,3 +1,4 @@
+# Copyright (c) 2026 NVIP contributors. See NOTICE.md and TERMS.md.
 """Same-origin HTTP API and demo, runnable locally or on Azure App Service."""
 import base64
 import binascii
@@ -40,8 +41,7 @@ from AI.science_api import pagination, parameters, serve_science
 from AI.workspace_messages import MESSAGE_ROUTE, handle_messages
 from AI.web_accounts import ACCOUNT_PATHS, RequestError, handle_account
 from AI.permissions import SCIENTIFIC_PERMISSIONS, researcher_denial
-from AI.pilot_identity import edge_role
-from AI.request_access import scientific_denial, verified_role
+from AI.request_access import verified_identity
 from AI import guide, security, account_security
 from AI.rag import feed, paper_snapshot
 from AI.transit import numeric_features, screen_plot
@@ -124,7 +124,17 @@ def satellite_preview(image):
 # Only public, informational pages belong in the search index.
 SEARCH_ORIGIN = "https://ai-in-space.azurewebsites.net"
 PUBLIC_PAGES = ("/", "/methodology")
+PUBLIC_EXTENSIONS = {".js", ".css", ".woff2", ".woff", ".ttf", ".svg", ".png", ".webp", ".avif",
+                     ".jpg", ".jpeg", ".gif", ".webm", ".mp4", ".mp3", ".ogg", ".wav", ".ico"}
 
+
+HANDLER_AUTH = frozenset({
+    ("GET", "/api/pilot/capabilities"),  # flags needed to render the sign-in form
+    ("POST", "/api/auth/login"), ("POST", "/api/auth/register"),
+    ("POST", "/api/auth/logout"), ("GET", "/api/auth/me"),
+    ("GET", "/api/user/preferences"), ("PATCH", "/api/user/preferences"),
+    ("POST", paper_snapshot.ROUTE),
+})
 
 _fallback_traffic = security.Traffic()
 
@@ -158,6 +168,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.command in ("POST", "PATCH") and security.foreign_write(self.headers, self.headers.get("Host", "")):
             self.respond(403, {"error": "Submit through the website."})
             return False
+        traffic = getattr(self.server, "traffic", _fallback_traffic)
+        group = security.budget(path, self.command)
+        if len(self.path) > 4096:
+            self.respond(414, {"error": "Request URL too long."})
+            return False
+        if not self.check_budget(traffic, "ip:" + security.peer(self), group):
+            return False
         if quota_pause() and path.startswith(("/api/web/auth/", "/api/auth/", "/api/user/",
                                               "/api/workspaces", "/api/science/")):
             if path == "/api/web/auth/me" and self.command == "GET":
@@ -166,16 +183,50 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(503, {"error": "Account database paused until January 1, 2027.",
                                    "code": "database_paused"})
             return False
-        group = security.budget(path, self.command)
-        if not getattr(self.server, "traffic", _fallback_traffic).allow(security.peer(self), group):
-            self.respond(429, {"error": "Too many requests. Please try again later."},
-                         headers={"Retry-After": str(max(1, -(-60 // group[1])))})
+        return self.authorize_api(path, group)
+
+    def check_budget(self, traffic, key, group):
+        if traffic.allow(key, group):
+            return True
+        self.respond(429, {"error": "Too many requests. Please try again later."},
+                     headers={"Retry-After": str(max(1, -(-60 // group[1])))})
+        return False
+
+    def assistant_response(self, path, role, payload):
+        return guide.answer(role, payload)
+
+    def authorize_api(self, path, group):
+        # These exact routes verify credentials, scoped service tokens or workspace
+        # membership in their handlers. New endpoints require a verified user by default.
+        if (path in ACCOUNT_PATHS or MESSAGE_ROUTE.fullmatch(path)
+                or (self.command, path) in HANDLER_AUTH):
+            return True
+        try:
+            identity = verified_identity(self.headers)
+        except Exception as error:
+            self.log_error("Session verification unavailable: %s", type(error).__name__)
+            self.respond(503, {"error": "Account verification is unavailable."})
+            return False
+        self.role = str(identity[0]).lower() if identity else None
+        if self.role not in {"explorer", "student", "researcher"}:
+            self.respond(401, {"error": "A valid account session is required."})
+            return False
+        if not self.check_budget(self.server.traffic, "account:" + str(identity[1]), group):
+            return False
+        permission = SCIENTIFIC_PERMISSIONS.get((self.command, path))
+        if permission and (denial := researcher_denial(self.role, permission)):
+            self.respond(*denial)
             return False
         return True
 
     def respond(self, code, body, kind="application/json", *, cookie=None, headers=None, cache="no-store"):
         if kind=="application/json":
             body=json.dumps(body,allow_nan=False).encode("utf-8")
+        path = self.path.partition("?")[0]
+        if path.startswith("/api/") and len(body) > security.response_limit(path):
+            code, kind = 503, "application/json"
+            body = b'{"error":"Result too large. Narrow the request and try again."}'
+            headers, cookie = None, None
         self.send_response(code)
         self.send_header("Content-Type",kind)
         self.send_header("Content-Length",str(len(body)))
@@ -214,15 +265,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         # Some link preview clients check the page and image before fetching them.
         path = urlsplit(self.path).path
-        if path in PUBLIC_PAGES or path == "/imagery/nvip-saturn.jpg":
+        if path == "/ready" and DEPLOYMENT_COMMIT:
+            ready = self.server.change_predictor is not None and bool(MODELS and CATALOG)
+            return self.respond(204 if ready else 503, b"", "text/plain",
+                                headers={"X-NVIP-Release": DEPLOYMENT_COMMIT, "X-Robots-Tag": "noindex"})
+        if path in PUBLIC_PAGES or path in ("/terms", "/third-party-licenses.txt", "/imagery/nvip-saturn.jpg"):
             return self.do_GET()
         self.send_error(501)
 
     def do_GET(self):
         url=urlsplit(self.path)
-        if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
-            if denial := scientific_denial(self, permission):
-                return self.respond(*denial)
         if url.path in ACCOUNT_PATHS:
             return handle_account(self, url.path)
         if url.path == "/api/auth/me":
@@ -280,6 +332,14 @@ class Handler(BaseHTTPRequestHandler):
             return handle_messages(self, match[1], url.query)
         frontend_index = FRONTEND / "index.html"
         has_frontend = frontend_index.is_file()
+        if has_frontend and url.path in ("/terms", "/third-party-licenses.txt"):
+            file = FRONTEND / ("terms.html" if url.path == "/terms" else "third-party-licenses.txt")
+            if file.is_file():
+                mime = "text/html" if url.path == "/terms" else "text/plain"
+                return self.respond(200, file.read_bytes(), mime + "; charset=utf-8",
+                                    headers={"X-Robots-Tag": "noindex"})
+        if url.path.rstrip("/").casefold() in ("/docs", "/redoc", "/swagger", "/swagger-ui", "/api-docs", "/openapi"):
+            return self.respond(404, {"error": "Unknown page."})
         if has_frontend and url.path == "/robots.txt":
             if test_site():
                 return self.respond(200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
@@ -312,15 +372,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path=="/api/metrics":
             return self.respond(200,MANIFEST)
         if url.path in ("/api/catalog", "/api/catalog/snapshot"):
-            q=parse_qs(url.query)
-            search=q.get("q",[""])[0].strip().casefold()[:100]
-            mission=q.get("mission",[""])[0]
-            priority=q.get("priority",[""])[0]
-            paged = any(k in parse_qs(url.query, keep_blank_values=True) for k in ("limit", "offset"))
             try:
-                limit, offset = pagination(parameters(url.query, {"q","mission","priority","limit","offset"})) if paged else (40, 0)
+                q = parameters(url.query, {"q", "mission", "priority", "limit", "offset"})
+                limit, offset = pagination(q, maximum=40)
             except ValueError:
-                return self.respond(400, {"error": "Invalid catalog pagination."})
+                return self.respond(400, {"error": "Invalid catalog query."})
+            search = q.get("q", "").casefold()[:100]
+            mission = q.get("mission", "")
+            priority = q.get("priority", "")
+            paged = "limit" in q or "offset" in q
             server = os.environ.get("NVIP_SQL_SERVER")
             snapshot = url.path.endswith("/snapshot") or quota_pause()
             if server and not snapshot:
@@ -349,7 +409,7 @@ class Handler(BaseHTTPRequestHandler):
         )):
             relative_path = url.path.lstrip("/")
             asset = (FRONTEND / relative_path).resolve()
-            if asset.is_relative_to(FRONTEND.resolve()) and asset.suffix != ".gz" and asset.is_file():
+            if asset.is_relative_to(FRONTEND.resolve()) and asset.suffix.lower() in PUBLIC_EXTENSIONS and ".map" not in asset.name.lower() and asset.is_file():
                 audio_types = {".ogg": "audio/ogg", ".mp3": "audio/mpeg"}
                 media_type = audio_types.get(asset.suffix.lower()) or guess_type(asset.name)[0]
                 media_type = media_type or "application/octet-stream"
@@ -451,6 +511,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(503, {"error": "Paper snapshot is temporarily unavailable."})
         return self.respond(200, receipt)
 
+    def authorize_payload(self, path, raw):
+        return True
+
+    extra_post_routes = ()
+
     def do_POST(self):
         url = urlsplit(self.path)
         if url.path == paper_snapshot.ROUTE and not url.query:
@@ -462,12 +527,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == ROUTE:
             return self.handle_satellite_upload(parse_qs(url.query, keep_blank_values=True))
         if self.path not in ("/api/classify/tabular", "/api/classify/image", "/api/priority", RESEARCH_ROUTE, CONVERSATION,
-                             SPEECH_ROUTE, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE, guide.ROUTE, guide.EVIDENCE_ROUTE,
+                             SPEECH_ROUTE, STUDENT_CHAT_ROUTE, STUDENT_SIMULATE_ROUTE, guide.ROUTE, *self.extra_post_routes,
                              "/api/auth/register", "/api/auth/login", "/api/auth/logout"):
             return self.respond(404,{"error":"Unknown endpoint."})
         try:
             size=int(self.headers.get("Content-Length","0"))
-            if self.path in (guide.ROUTE, guide.EVIDENCE_ROUTE) and size > 32768:
+            if self.path in (guide.ROUTE, *self.extra_post_routes) and size > 32768:
                 return self.respond(413, {"error":"Assistant request exceeds 32 KiB."})
             if self.path == SPEECH_ROUTE and size > 8_192:
                 return self.respond(413, {"error":"Speech request exceeds 8 KiB."})
@@ -480,36 +545,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type()!="application/json":
                 return self.respond(415,{"error":"Use application/json."})
             raw = self.rfile.read(size)
-            try:
-                edge = edge_role(self.headers, self.command, url.path, raw)
-            except PermissionError:
-                return self.respond(403, {"error": "Staging identity verification failed."})
-            if permission := SCIENTIFIC_PERMISSIONS.get((self.command, url.path)):
-                denial = researcher_denial(edge, permission) if edge else scientific_denial(self, permission)
-                if denial:
-                    return self.respond(*denial)
-            if url.path == guide.EVIDENCE_ROUTE and edge != "researcher":
-                return self.respond(403, {"error": "A verified staging Researcher session is required."})
+            if not self.authorize_payload(url.path, raw):
+                return
             payload=json.loads(raw)
             if not isinstance(payload,dict):
                 raise ValueError("Expected a JSON object.")
-            if url.path in (guide.ROUTE, guide.EVIDENCE_ROUTE):
+            if url.path in (guide.ROUTE, *self.extra_post_routes):
                 if self.headers.get("X-NVIP-Request") != "1" or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
                     return self.respond(403, {"error":"Submit through the website."})
-                try:
-                    role = edge or verified_role(self.headers)
-                    role = role.casefold() if isinstance(role, str) else None
-                except Exception as error:
-                    self.log_error("Assistant authorization unavailable: %s", type(error).__name__)
-                    return self.respond(503, {"error":"Account verification is unavailable."})
-                if role not in ("explorer", "student", "researcher"):
-                    return self.respond(401, {"error":"Sign in to use the assistant."})
+                role = self.role
                 if not RESEARCH_SLOT.acquire(blocking=False):
                     return self.respond(429, {"error":"Another question is running. Try again shortly."})
                 try:
-                    if url.path == guide.EVIDENCE_ROUTE:
-                        return self.respond(200, {"citations": guide.evidence(payload)})
-                    status, result = guide.answer(role, payload)
+                    status, result = self.assistant_response(url.path, role, payload)
                     return self.respond(status, result)
                 except (ValueError, TypeError) as error:
                     return self.respond(400, {"error":str(error)[:220]})

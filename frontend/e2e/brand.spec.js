@@ -199,3 +199,16 @@ for (const scheme of ['light', 'dark']) {
     await expect(page).toHaveURL('/earth/gallery');
   });
 }
+
+test('signed-out catalog redirects before requesting data, and terms are linked', async ({ page }) => {
+  await page.route('**/api/web/auth/me', route => route.fulfill({ json: { user: null } }));
+  const queries = [];
+  page.on('request', req => {
+    if (req.url().includes('/api/catalog')) queries.push(req.url());
+  });
+  await page.goto('/catalog');
+  await expect(page).toHaveURL(/\/login(?:[?#]|$)/);
+  expect(queries).toEqual([]);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Terms of use' }).first()).toHaveAttribute('href', '/terms');
+});

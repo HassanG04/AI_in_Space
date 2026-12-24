@@ -99,6 +99,7 @@ class SatelliteUploadTests(unittest.TestCase):
 class SatelliteDemoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch("AI.app.verified_identity", return_value=("explorer", "test-user")))
         cls.before = (STATIC / "examples/satellite-2018.jpg").read_bytes()
         cls.after = (STATIC / "examples/satellite-2019.jpg").read_bytes()
         cls.predictor = load_satellite_model() if importlib.util.find_spec("onnxruntime") else None

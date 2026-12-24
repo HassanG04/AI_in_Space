@@ -16,21 +16,9 @@ The installed runtime includes NumPy, ONNX Runtime and Tokenizers. Installation 
 
 Start the frontend with `npm.cmd ci` and `npm.cmd run dev` from `frontend`. Open `/login`, choose Explorer or Researcher preview, then open Research Center and Ask NVIP. Production retains its existing access guard. Both roles send the same request. Researchers see the model release, document and passage IDs, and the selected sentence where returned. Preview role controls presentation.
 
-## API contract
+## Access
 
-`POST /api/research/ask` expects `Content-Type: application/json` and a JSON object with only `question`. The server accepts 1–2,000 Unicode characters after trimming, with a 32 KiB request-body cap. The browser sends no history, role, catalog context, uploaded data or credentials. There is one inference slot.
-
-| HTTP | Response |
-| --- | --- |
-| 200 answered | `model`, `status: "answered"`, `answer`, `answer_mode`, `focus`, and `citations`. |
-| 200 insufficient evidence | `model`, `status: "insufficient_evidence"`, explanation in `answer`, and an empty `citations` array. |
-| 400 / 413 / 415 | Invalid JSON or question, oversized body, or unsupported content type. |
-| 429 | The inference slot is busy. Retry after a moment. |
-| 503 | The model failed to initialize or answer. Health can still report `ok` because it does not load the research model. |
-
-`source_excerpt` is a verbatim selected passage. `verified_generation` is a complete generated sentence matched against source wording. `focus` is the selected source sentence. The frontend labels both modes and renders answers, quotes and rights notices as plain text. Citations carry passage and document IDs, title, institution, locator, source URL, license URL, required notice and exact quote. The frontend renders credential-free HTTPS links and shows an error if an answered response has no usable attribution and quote. It does not calculate a confidence score.
-
-The browser has a 45-second deadline and keeps the draft on failure. Retry resends the original question. Cancel, clear and navigation abort the browser request and discard stale responses. An inference operation already running on the server may still hold its slot until it finishes. The display history lives in the current page and does not establish model memory. Starter and handoff links can prefill a draft or provide a navigation reference. Opening a prefilled link performs no inference.
+Sign in to use the catalog, scientific tools and assistant. Role and membership checks apply. The site uses same-origin requests and limits request rates and response sizes.
 
 ## Corpus and local verification
 

@@ -21,15 +21,8 @@ class ScienceResearchApiTests(unittest.TestCase):
                     return json.load(response)
             try:
                 base = "/api/catalog?mission=TESS"
-                old = get(base)
-                self.assertEqual(set(old), {"results"})
-                first = get(base + "&limit=3")
-                second = get(base + "&limit=3&offset=" + str(first["next_offset"]))
-                self.assertEqual(first["results"] + second["results"], old["results"][:6])
-                with self.assertRaises(HTTPError) as error:
-                    get(base + "&limit=-2")
-                self.assertEqual(error.exception.code, 400)
-                error.exception.close()
+                with patch("AI.app.verified_identity", return_value=("explorer", "test-user")):
+                    self.check_pagination(get, base)
                 with patch("AI.request_access.get_user_for_token", return_value={"role": "researcher"}), self.assertRaises(HTTPError) as error:
                     get("/api/research/papers?id=invalid", {"Authorization": "Bearer test-token"})
                 self.assertEqual(error.exception.code, 400)
@@ -42,6 +35,19 @@ class ScienceResearchApiTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join()
+
+    def check_pagination(self, get, base):
+        old = get(base)
+        self.assertEqual(set(old), {"results"})
+        self.assertLessEqual(len(old["results"]), 40)
+        first = get(base + "&limit=3")
+        second = get(base + "&limit=3&offset=" + str(first["next_offset"]))
+        self.assertEqual(first["results"] + second["results"], old["results"][:6])
+        for suffix in ("&limit=-2", "&limit=41", "&limit=10&limit=12", "&unknown=123"):
+            with self.assertRaises(HTTPError) as error:
+                get(base + suffix)
+            self.assertEqual(error.exception.code, 400)
+            error.exception.close()
 
     def test_parameter_boundaries(self):
         for query in ("label=a&label=b", "mission=unknown", "linked=maybe", "offset=-1"):

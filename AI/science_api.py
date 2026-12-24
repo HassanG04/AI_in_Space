@@ -39,7 +39,7 @@ def scientific_data(cursor, path, query):
         record = rows(cursor, "SELECT * FROM science.Candidates WHERE mission=? AND candidate_id=?", (mission, candidate_id))
         if not record:
             return 404, {"error": "Candidate absent from the relational catalog."}
-        signals = rows(cursor, "SELECT signal_id FROM science.LightCurveSignals WHERE mission=? AND candidate_id=? ORDER BY signal_id", (mission, candidate_id))
+        signals = rows(cursor, "SELECT TOP (100) signal_id FROM science.LightCurveSignals WHERE mission=? AND candidate_id=? ORDER BY signal_id", (mission, candidate_id))
         return 200, {"candidate": record[0], "signal_ids": [r["signal_id"] for r in signals], "source": "azure-sql"}
     if len(parts) != 1 or kind not in ("candidates", "signals", "summary"):
         return 404, {"error": "Unknown scientific resource."}

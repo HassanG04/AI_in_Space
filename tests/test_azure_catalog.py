@@ -34,6 +34,7 @@ class AzureCatalogTests(unittest.TestCase):
         self.assertEqual(sql_state(Driver.Error("private diagnostic text")), "unknown")
 
     def test_configured_endpoint_uses_sql_and_surfaces_failure(self):
+        self.enterContext(patch("AI.app.verified_identity", return_value=("explorer", "test-user")))
         row = CATALOG[0]
         with patch.dict(os.environ, {"NVIP_SQL_SERVER": "test.database.windows.net"}), \
                 patch("AI.app.search_sql_catalog", return_value=[row]) as search, \

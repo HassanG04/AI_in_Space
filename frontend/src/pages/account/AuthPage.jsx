@@ -279,7 +279,7 @@ export default function AuthPage({ register = false, onRegistering }) {
         <h1 id="pause-title">Accounts are paused.</h1>
         <p>Sign-in and registration are unavailable until the database allowance renews on January 1, 2027. Your existing account stays on this site.</p>
       </header>
-      <Button to="/catalog" className="auth-submit">Browse the public catalog</Button>
+      <Button to="/methodology" className="auth-submit">Explore the science</Button>
     </section>
   );
 
@@ -330,6 +330,7 @@ export default function AuthPage({ register = false, onRegistering }) {
             <progress aria-label="Connecting" />
           </div>, document.body,
         )}
+        {register && <p className="auth-recovery">By creating an account, you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">terms of use</a>.</p>}
         <Button className="auth-submit" type="submit" disabled={busy || (register && paused && selectedRole === 'researcher')}>
           {register ? `Create ${roles[selectedRole].label} account` : 'Sign in'}
         </Button>

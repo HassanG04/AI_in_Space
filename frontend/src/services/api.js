@@ -1,6 +1,6 @@
 import { permissionEvent } from '../features/access/context.js';
 
-const baseUrl = (import.meta.env?.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+const baseUrl = '/api';
 
 export class ApiError extends Error {
   constructor(message, { status, payload = null, cause } = {}) {

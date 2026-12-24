@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 import os
 import re
+from itertools import islice
 from urllib.parse import parse_qs
 from uuid import UUID
 
@@ -67,7 +68,7 @@ def handle_messages(handler, workspace_id, query):
                     rows = cursor.execute("EXEC research.ReadMessages ?,?,?", *args)
                     result = {"messages": [
                         {"message_id": str(r.message_id), "author_id": r.author_id, "author_name": r.author_name,
-                         "body": r.body, "created_at": r.created_at.isoformat() + "Z"} for r in rows
+                         "body": r.body, "created_at": r.created_at.isoformat() + "Z"} for r in islice(rows, 100)
                     ]}
     except (pyodbc.Error, OSError, ValueError) as error:
         for number, status, reason in ((51001, 403, "Workspace access denied."),
