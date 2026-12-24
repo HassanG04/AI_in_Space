@@ -60,7 +60,7 @@ const ScientificAnalytics = lazy(() => import('./pages/analytics/ScientificAnaly
 const DashboardBuilder = lazy(() => import('./pages/analytics/DashboardBuilder.jsx'));
 const Methodology = lazy(() => import('./pages/exploration/ExplorationPages.jsx'));
 const pageTitles = [
-  ['/catalog', 'Public Exoplanet Catalog'], ['/', 'NASA Visual Intelligence Platform'], ['/accessibility', 'Accessibility and sound'],
+  ['/catalog', 'Exoplanet Catalog'], ['/', 'NASA Visual Intelligence Platform'], ['/accessibility', 'Accessibility and sound'],
   ['/login', 'Sign in'], ['/register', 'Create an account'], ['/account/recover', 'Reset password'], ['/account/verify', 'Verify email'], ['/hub', 'Exploration Hub'],
   ['/methodology', 'Behind the Science'], ['/account', 'Account and Settings'],
   ...destinations.flatMap(({ path, name, tools }) => [[path, name], ...tools.map((tool) => [path + '/' + tool.path, tool.name])]),
@@ -156,7 +156,7 @@ const router = createBrowserRouter(createRoutesFromElements(
     <Route element={<AccessibilityProvider><AudioProvider><AuthProvider><AppFrame /></AuthProvider></AudioProvider></AccessibilityProvider>}>
       <Route element={<PublicLayout />}>
         <Route index element={<Suspense fallback={<PageSkeleton />}><Landing /></Suspense>} />
-        <Route path="catalog" element={<Suspense fallback={<PageSkeleton />}><ExoplanetCatalog snapshot /></Suspense>} />
+        <Route path="catalog" element={<Navigate to="/exoplanets/catalog" replace />} />
         <Route path="accessibility" element={<Suspense fallback={<PageSkeleton />}><PreferencesPage /></Suspense>} />
         <Route path="*" element={<Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>} />
       </Route>

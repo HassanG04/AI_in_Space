@@ -9,43 +9,12 @@ The [README quick start](../README.md#run-on-windows) runs the local Python serv
 | Configuration | Purpose |
 | --- | --- |
 | `PORT` | Python service port. Defaults to 8000. |
-| `VITE_API_BASE_URL` | Browser API base. Defaults to relative `/api`. |
-| `API_PROXY_TARGET` | Vite proxy upstream. Defaults to the workstation Python service. |
-| `NVIP_ENABLE_SATELLITE_CHANGE` | Set to `1` to initialize satellite inference. |
-| `NVIP_SQL_SERVER` | Azure SQL logical server DNS name. Browser accounts, relational views and SQL-backed catalog serving require database access. |
-| `NVIP_SQL_CONNECTION_STRING` | Private configuration for the legacy integration path. Follow the account API reference. |
+| API proxy | For local development, point the Vite server at the local Python service. |
+| Hosted access | Use an active session for data, models and workspaces. Keep credentials on the server. |
 
-Local catalog queries can use the packaged file without Azure SQL. The website requires a real session for protected workspaces. To test the production frontend with genuine accounts from a workstation, use the team's approved upstream and bind the preview to loopback.
+## Access
 
-```powershell
-Set-Location frontend
-$env:VITE_API_BASE_URL = '/api'
-$env:API_PROXY_TARGET = 'https://ai-in-space.azurewebsites.net'
-npm.cmd run build
-npm.cmd run preview -- --host localhost --port 4175 --strictPort
-```
-
-Use the same hostname throughout account verification. Enter credentials directly in the browser, visit a protected workspace, reload, test access using the appropriate role or membership, and sign out. Anonymous session checks can pass without a SQL lookup. The browser session cookie is Secure, HttpOnly, host-only and SameSite=Lax. [Account setup and grants](setup/research-communication.md) · [Legacy auth contract](api-contracts-auth.md)
-
-## API map
-
-| Area | Routes | Contract |
-| --- | --- | --- |
-| Service status and model evidence | `GET /api/health`, `GET /api/metrics` | Availability, deployed revision and evaluation manifest |
-| Candidate serving | `GET /api/catalog` | Search, mission, priority, optional limit and offset |
-| SQL scientific views | `GET /api/science/candidates`, `/candidates/{mission}/{id}`, `/signals`, `/summary` under `/api/science` | Read-only relational data with validated query parameters |
-| Exoplanet intelligence | `POST /api/classify/tabular`, `/api/classify/image`, `/api/priority` | Named mission measurements or a base64 plot. See the [input and output contracts](../AI/README.md). |
-| Earth change | `POST /api/v1/images/predict-change` | Multipart `before`, `after` and optional `valid_mask`, with optional model ID |
-| Research | `POST /api/research/ask`, `/api/research/conversations`; `GET /api/research/knowledge`, `/api/research/papers` | Cited answers or evidence limits, curated passage results and Crossref metadata |
-| Web accounts | `GET /api/web/auth/me`; `POST /api/web/auth/register`, `/login`, `/logout` under `/api/web/auth` | Cookie session. JSON writes use `X-NVIP-Request: 1`. |
-| Private collaboration | `/api/workspaces`, `/api/workspaces/invites`, `/api/workspaces/join`, `/api/workspaces/{id}/messages` | Authenticated listing, creation, invitations, joins and messages. Read/write permissions depend on the action. |
-
-```powershell
-Invoke-RestMethod 'http://localhost:8000/api/health'
-Invoke-RestMethod 'http://localhost:8000/api/catalog?mission=TESS&limit=5'
-Invoke-RestMethod 'http://localhost:8000/api/classify/tabular' -Method Post -ContentType 'application/json' -Body '{"mission":"Kepler","period_days":10,"duration_hr":3,"depth_ppm":500}'
-Invoke-RestMethod 'http://localhost:8000/api/research/ask' -Method Post -ContentType 'application/json' -Body '{"question":"Why does a star dim during a planetary transit?"}'
-```
+Sign in to use the catalog, scientific tools and assistant. Role and membership checks apply. The site uses same-origin requests and limits request rates and response sizes.
 
 ## Testing and reproducibility
 

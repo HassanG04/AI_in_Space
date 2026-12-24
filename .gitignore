@@ -129,3 +129,21 @@ output/
 /data/lightcurves/restored-gold/
 /data/lightcurves/mast-restoration/
 !/AI/models/vegetation-change/model.onnx
+
+# Local development notes, AI instructions and private runbooks
+.codex/
+.claude/
+.cursor/
+local-handoffs/
+private-docs/
+prompts/
+AGENTS.md
+ANTIGRAVITY.md
+CLAUDE.md
+*prompt*.md
+*prompt*.txt
+*.prompt
+*.map
+.env
+.env.*
+!.env.example

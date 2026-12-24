@@ -229,7 +229,7 @@ export default function Landing() {
         <div className="landing-account-grid">
           {accountPaths.map((path) => <AccountPath key={path.role} path={path} />)}
         </div>
-        <p className="landing-existing"><Link to="/catalog">Browse the public Kepler and TESS catalog</Link></p>
+        <p className="landing-existing"><Link to="/exoplanets/catalog">Sign in to explore Kepler and TESS</Link></p>
         <p className="landing-existing">Already have an account? <Link to="/login">Sign in</Link></p>
       </section>}
     </div>

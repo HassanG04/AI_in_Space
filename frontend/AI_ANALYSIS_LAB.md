@@ -2,22 +2,9 @@
 
 In development, choose either preview role at /login and open Exoplanet Explorer → AI Analysis Lab. Candidate Observatory links carry a validated id and mission. The Lab uses the bounded catalog query and requires an exact match. Missing values stay blank. Catalog edits are labeled and can be restored. Each prediction is tied to the submitted input snapshot, and changing inputs clears it. Both roles use the same models and endpoints.
 
-## Verified service contracts
+## Access
 
-The Vite proxy forwards these routes to the configured scientific service.
-
-| Route | Contract |
-| --- | --- |
-| GET /api/health | Service status, release version and loaded model names. |
-| GET /api/metrics | Release manifest, model methods, held-out metrics, per-mission results, and example provenance. Loaded on demand. |
-| GET /api/catalog | Identifier substring query with exact mission filter. The client then checks exact identity. The endpoint is capped at 40 rows. |
-| POST /api/classify/tabular | JSON mission, period_days, duration_hr, depth_ppm. Returns classification, decision_score, model and score_type. |
-| POST /api/classify/image | JSON image containing raw Base64 of the original PNG, without a data URL prefix. Returns the same classifier fields. |
-| POST /api/priority | JSON mission, planet_radius, insolation, depth_ppm, magnitude. Optional numeric values can be null. Returns method, score, priority, evidence_coverage, components and interpretation. |
-
-The live nvip-exoplanet-demo-v1 manifest matched the checked-in manifest. Both classifiers returned rbf_svm. The tabular server derives log10(period in days), log10(duration in hours), log10(depth in ppm), log10(duration in days divided by period), then the TESS indicator. The UI sends original quantities and does not duplicate feature extraction. The frontend additionally requires duration shorter than the orbital period and rejects depth above one million ppm for both applicable modes. The current backend does not enforce the duration-to-period relation in tabular inference or the depth ceiling in the priority rubric. The priority-rubric-v1 response uses a score and components on 0–100 and fractional evidence coverage on 0–1. Zero and negative finite magnitude are valid. The returned category is authoritative, including where the score rounds to a threshold.
-
-Model methods are reported as returned. POST responses do not carry per-request release IDs. Release labels and held-out metrics are obtained from the live manifest, with a health/manifest version mismatch suppressed. Estimates describe the released test sets. Margins remain uncalibrated decision values and catalog dispositions remain separate. No prospective accuracy or validated follow-up benefit has been established.
+Sign in to use the catalog, scientific tools and assistant. Role and membership checks apply. The site uses same-origin requests and limits request rates and response sizes.
 
 ## Visual reference provenance
 

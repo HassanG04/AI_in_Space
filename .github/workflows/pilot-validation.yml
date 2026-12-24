@@ -45,6 +45,8 @@ jobs:
           npm --prefix frontend run lint
           npm --prefix frontend test
           npm --prefix pilot run build
+          python -B scripts/check_release.py
+          python -B -m unittest tests.test_api_privacy tests.test_release_assets
       - name: Check runtime dependencies
         run: |
           npm --prefix frontend audit --omit=dev --audit-level=high

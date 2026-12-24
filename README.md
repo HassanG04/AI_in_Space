@@ -73,7 +73,7 @@ GitHub Actions starts a temporary runner for each job. The schedules use Cairo t
 | [Research papers](.github/workflows/cloud-papers.yml) · [Run history](https://github.com/HassanG04/AI_in_Space/actions/workflows/cloud-papers.yml) | Daily at 02:27 and 14:27 | The [cloud job](automation/cloud-run.sh) restores a private PostgreSQL checkpoint from Azure, runs [n8n collection](automation/workflows/resume.json) for arXiv, NASA NTRS and Crossref, then saves progress. The [job environment](automation/compose.cloud.yaml) includes pgvector. |
 | [Kepler and TESS](.github/workflows/cloud-lightcurves.yml) · [Run history](https://github.com/HassanG04/AI_in_Space/actions/workflows/cloud-lightcurves.yml) | Tuesday and Friday at 05:43 | The [workflow](automation/lightcurves/README.md) verifies MAST FITS products, filters and normalizes observations, folds five views, then evaluates a candidate classifier on separate stars. [Batch archives](https://github.com/HassanG04/AI_in_Space/releases/tag/lightcurve-gold-batches) hold processed data, checksums and results separately from the original Gold release. |
 
-**What reaches the site?** The paper job publishes an authenticated [snapshot](AI/rag/paper_snapshot.py) of up to 400 papers. Ask NVIP can use eligible excerpts alongside its curated collection. Snapshots expire after 48 hours. Check `paper_snapshot.current` in [public health](https://ai-in-space.azurewebsites.net/api/health) for freshness. The jobs do not retrain the language model or automatically replace a production classifier.
+**What reaches the site?** The paper job publishes an authenticated [snapshot](AI/rag/paper_snapshot.py) of up to 400 papers. Ask NVIP can use eligible excerpts alongside its curated collection. Snapshots expire after 48 hours. Sign in to check feed freshness. The jobs do not retrain the language model or automatically replace a production classifier.
 
 ### Catalog and account data
 
@@ -126,7 +126,7 @@ The React application and Python API share one Azure App Service origin. Request
 
 - **Browser and API.** [Request controls](AI/security.py) restrict scripts, deny framing, check the origin of writes and rate-limit sensitive requests. The browser uses a secure, HttpOnly session cookie.
 - **Accounts and rooms.** SQL procedures validate sessions and workspace membership. Invitations expire after one use or their time limit. [Account deletion](AI/sql/delete_account.sql) requires reauthentication. [Workspace setup](docs/setup/research-communication.md)
-- **Rollout status, 18 December 2026.** [Email verification, password recovery and TOTP MFA](docs/security-rollout.md) have an [optional SQL migration](AI/sql/account_security.sql). These features are disabled on the public site. New Researcher sign-ups are paused. Existing accounts can sign in. [Current capabilities](https://ai-in-space.azurewebsites.net/api/pilot/capabilities)
+- **Rollout status, 18 December 2026.** [Email verification, password recovery and TOTP MFA](docs/security-rollout.md) have an [optional SQL migration](AI/sql/account_security.sql). These features are disabled on the public site. The sign-up form reflects the current registration policy. [Current capabilities](https://ai-in-space.azurewebsites.net/api/pilot/capabilities)
 
 <details>
 <summary>View the application services and security controls</summary>
@@ -209,3 +209,9 @@ Use the repository data validators, model manifests, local frontend tests and fi
 **Team** · Zeina Emad · Fares Ahmed · Fares Hesham · Hassan Gebril · Shahd Usama
 
 NVIP is an independent academic project and is not an official NASA product. We acknowledge the mission, archive, dataset and open-source teams whose work supports this project. Rights and credit are recorded per source and asset. [Dataset index](data/README.md) · [Frontend asset credits](frontend/ASSET_ATTRIBUTION.md) · [Research corpus rights](<data/last version chatbot/DOCUMENTATION/RIGHTS_AND_ATTRIBUTION.md>) · [Contribution workflow](CONTRIBUTING.md)
+
+## Access and permitted use
+
+Sign in for scientific data and AI tools. Historical examples in the frozen AI reference predate the current access policy. Internal integration guides are maintained privately.
+
+© 2026 NVIP contributors. [Terms of use](TERMS.md) · [Copyright and attribution](NOTICE.md). The Git history records dated contributions.

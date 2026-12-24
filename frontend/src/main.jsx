@@ -1,3 +1,4 @@
+// Copyright (c) 2026 NVIP contributors. See NOTICE.md and TERMS.md.
 import './siteMode.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
